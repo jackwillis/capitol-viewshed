@@ -25,6 +25,7 @@ from rasterio.warp import Resampling, reproject
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gdal_tool  # noqa: E402
+import handoff  # noqa: E402
 import inspect_sources as insp  # noqa: E402
 import terrain_los as tl  # noqa: E402
 import viewshed as vs  # noqa: E402
@@ -158,6 +159,7 @@ def main(argv=None):
 
     mosaic_path = out / "dem_1.5ft.tif"
     mosaic = build_mosaic(src_cfg, cfg["area"], args.cache, mosaic_path)
+    produced = [mosaic_path]          # every file this run writes; the manifest lists only these
     timings["fetch_and_mosaic_s"] = time.perf_counter() - t0
     if mosaic["nodata_cells"]:
         print(f"note: {mosaic['nodata_cells']} no-data cells; they will be classed unknown")
@@ -181,6 +183,8 @@ def main(argv=None):
     vs.write_classes(out / "terrain_only_classes_1.5ft.tif", base_cls, base, tags)
     vs.write_need(out / "terrain_only_min_visible_height_1.5ft.tif", base, tags)
     np.save(out / "_water.npy", water)
+    produced += [out / "terrain_only_classes_1.5ft.tif", out / "terrain_only_min_visible_height_1.5ft.tif",
+                 out / "_water.npy"]
 
     report = {"baseline": {"observer_cell_z_ft": base.observer_cell_z, "oz_ft": base.oz,
                            "summary": summarize(base_cls, water)},
@@ -204,6 +208,7 @@ def main(argv=None):
         if off == min(s["target_offsets_ft"]):
             vs.write_classes(out / f"terrain_only_classes_target{off:+g}ft.tif", c, r,
                              dict(tags, TARGET=f"sensitivity: working target {off:+g} ft"))
+            produced.append(out / f"terrain_only_classes_target{off:+g}ft.tif")
 
     # ---- sensitivity: curvature/refraction, and the uncorrected-GDAL error it guards against
     report["curvature"] = {}
@@ -219,6 +224,7 @@ def main(argv=None):
     for cell in s["cells_ft"]:
         p = out / f"dem_{cell:g}ft.tif"
         resample(mosaic_path, p, cell)
+        produced.append(p)
         r = vs.terrain_visibility(p, target, cc=cc, workdir=out)
         c = vs.classify(r, eye)
         f = int(round(cell / m["native_cell_ft"]))
@@ -227,6 +233,7 @@ def main(argv=None):
                                                "summary": summarize(c, water[::f, ::f]),
                                                "vs_baseline_at_native": compare(base_cls, up, water)}
         vs.write_classes(out / f"terrain_only_classes_{cell:g}ft.tif", c, r, dict(tags, CELL_FT=str(cell)))
+        produced.append(out / f"terrain_only_classes_{cell:g}ft.tif")
 
     # ---- validation: independent checker on random cells and the desk candidates
     t1 = time.perf_counter()
@@ -259,6 +266,7 @@ def main(argv=None):
         "worst": sorted(samples, key=lambda q: -abs(q["gdal_need"] - q["checker_need"]))[:8],
     }
     json.dump(samples, open(out / "validation_samples.json", "w"), indent=1)
+    produced.append(out / "validation_samples.json")
 
     # Candidates: GDAL value at the containing cell, plus the full checker profile.
     import inspect_sources  # noqa: F401  (for clarity: coordinates come from the Slice 0 report)
@@ -280,10 +288,10 @@ def main(argv=None):
         profiles[key] = {"t": sl.t.tolist()[::4], "terrain": sl.terrain.tolist()[::4], "line": sl.line.tolist()[::4],
                          "distance_ft": sl.distance}
     json.dump(profiles, open(out / "candidate_profiles.json", "w"))
+    produced.append(out / "candidate_profiles.json")
 
     timings["total_s"] = time.perf_counter() - t0
-    outputs = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p)}
-               for p in sorted(out.glob("*.tif")) if not p.name.startswith("_")}
+    outputs = handoff.record_outputs(produced)
     manifest = {
         "product": "terrain-only line of sight to the Capitol working target (Slice 1 experiment)",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -299,7 +307,10 @@ def main(argv=None):
                      "rasterio": rasterio.__version__, "numpy": np.__version__},
         "input": mosaic, "outputs": outputs, "timings": timings, "results": report,
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n")
+    handoff.write_manifest(out, manifest)
+    stale = handoff.unlisted_files(out, manifest)
+    if stale:
+        print(f"note: files in {out} not written by this run (not in the manifest): {stale}")
     b = report["baseline"]["summary"]
     print(f"baseline: {b['visible_fraction_all']:.1%} of cells visible ({b['visible_fraction_land']:.1%} of land); "
           f"validation agreement {report['validation']['class_agreement_at_eye']:.3f}; total {timings['total_s']:.0f}s")

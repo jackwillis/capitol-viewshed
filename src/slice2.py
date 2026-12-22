@@ -33,6 +33,7 @@ from shapely.ops import transform as shp_transform, unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gdal_tool  # noqa: E402
+import handoff  # noqa: E402
 import inspect_sources as insp  # noqa: E402
 import slice1  # noqa: E402
 import surface as sf  # noqa: E402
@@ -50,6 +51,9 @@ def rss_mb() -> dict:
     return {"python_peak_mb": s.ru_maxrss / 1024, "largest_child_peak_mb": c.ru_maxrss / 1024}
 
 
+PRODUCED: list[Path] = []   # every file this run writes; the manifest lists only these
+
+
 def write_raster(path: Path, arr, transform, crs, tags: dict, desc: str, nodata=None, cmap=None):
     arr = np.asarray(arr)
     prof = dict(driver="GTiff", width=arr.shape[-1], height=arr.shape[-2], count=1 if arr.ndim == 2 else arr.shape[0],
@@ -63,6 +67,8 @@ def write_raster(path: Path, arr, transform, crs, tags: dict, desc: str, nodata=
             o.write_colormap(1, cmap)
         o.update_tags(**tags)
         o.set_band_description(1, desc)
+    if not Path(path).name.startswith("_"):
+        PRODUCED.append(Path(path))
 
 
 # --- inputs -----------------------------------------------------------------------------------
@@ -423,6 +429,7 @@ def sightlines(points, res, terr_cls, surf_cls, dem, multi_share, transform, tar
                               "surface": surf_line[::k].tolist(), "ground": ground_line[::k].tolist(),
                               "line": sl.line[::k].tolist(), "distance_ft": sl.distance}
     json.dump(profiles, open(out / "sightline_profiles.json", "w"))
+    PRODUCED.append(out / "sightline_profiles.json")
     return results
 
 
@@ -445,21 +452,19 @@ def main(argv=None):
     timings, t0 = {}, time.perf_counter()
 
     # Same grid, target and endpoints as Slice 1.
-    dem_path = args.slice1 / "dem_1.5ft.tif"
-    terr_path = args.slice1 / "terrain_only_classes_1.5ft.tif"
-    s1_manifest = json.loads((args.slice1 / "manifest.json").read_text())
-    for p in (dem_path, terr_path):
-        want = s1_manifest["outputs"][p.name]["sha256"]
-        if slice1.sha256(p) != want:
-            raise SystemExit(f"{p} does not match the Slice 1 manifest; rerun src/slice1.py")
-    with rasterio.open(dem_path) as d:
-        dem, transform, crs = d.read(1), d.transform, d.crs
-    with rasterio.open(terr_path) as d:
-        terr = d.read(1)
-    water = np.load(args.slice1 / "_water.npy")
+    # The recorded Slice 1 run is the source of truth; the current Slice 1 config must agree with it
+    # on every setting that determines the reused DEM, terrain classes and water mask (src/handoff.py).
+    try:
+        run = handoff.load_terrain_run(args.slice1, c1)
+    except handoff.HandoffError as e:
+        raise SystemExit(f"Slice 1 handoff refused: {e}")
+    if run.unlisted:
+        print(f"note: files in {args.slice1} not written by the recorded Slice 1 run (ignored): {run.unlisted}")
+    dem, transform, crs, terr, water = run.dem, run.transform, run.crs, run.terrain_classes, run.water
+    c1 = run.config
     t = c1["target"]
-    target = vs.Target(t["x"], t["y"], t["z"])
-    eye, cc = c1["model"]["eye_height_ft"], c1["model"]["curvature_refraction"]
+    target = vs.Target(*run.target)
+    eye, cc = run.eye_height_ft, run.curvature
     timings["load_slice1_s"] = time.perf_counter() - t0
 
     t1 = time.perf_counter()
@@ -520,6 +525,7 @@ def main(argv=None):
     timings["baseline_model_s"] = time.perf_counter() - t1
     files[0].rename(out / "surface_obstruction_high_1.5ft.tif")
     files[1].rename(out / "surface_obstruction_low_1.5ft.tif")
+    PRODUCED.extend([out / "surface_obstruction_high_1.5ft.tif", out / "surface_obstruction_low_1.5ft.tif"])
     write_raster(out / "surface_classes_1.5ft.tif", cls, transform, crs, {**tags, **class_tags},
                  "surveyed-surface visibility class", cmap=cmap5)
     write_raster(out / "surface_min_eye_height_1.5ft.tif", vs.surface_need_above_ground(res), transform, crs, tags,
@@ -540,6 +546,7 @@ def main(argv=None):
     t1 = time.perf_counter()
     val, samples = validate(res, cls, dem, transform, target, eye, cc, cfg, water)
     json.dump(samples, open(out / "validation_samples.json", "w"), indent=1)
+    PRODUCED.append(out / "validation_samples.json")
     timings["validation_s"] = time.perf_counter() - t1
 
     # ---- representative sightlines
@@ -594,8 +601,7 @@ def main(argv=None):
     timings["sensitivity_s"] = time.perf_counter() - t1
     timings["total_s"] = time.perf_counter() - t0
 
-    outputs = {p.name: {"bytes": p.stat().st_size, "sha256": slice1.sha256(p)}
-               for p in sorted(out.glob("*.tif")) if not p.name.startswith("_")}
+    outputs = handoff.record_outputs(PRODUCED)
     manifest = {
         "product": f"{cfg['surface']['label']} line of sight to the Capitol working target, compared with terrain only (Slice 2 experiment)",
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -612,15 +618,17 @@ def main(argv=None):
         "difference_codes": {str(k): v for k, v in DIFF.items()},
         "software": {"gdal": gdal_tool.version(), "python": sys.version.split()[0], "rasterio": rasterio.__version__,
                      "numpy": np.__version__, "laspy": laspy.__version__},
-        "inputs": {"slice1_dem": {"path": str(dem_path), "sha256": s1_manifest["outputs"][dem_path.name]["sha256"]},
-                   "slice1_terrain_classes": {"path": str(terr_path), "sha256": s1_manifest["outputs"][terr_path.name]["sha256"]},
+        "inputs": {"slice1_run": run.provenance(),
                    "laz_tiles": tiles, "vendor_mshr_tiles": [{"url": r["url"], "sha256": r["sha256"]} for r in mshr],
                    "osm": osm_prov},
         "coverage": coverage, "vendor_mshr_comparison": vendor,
         "outputs": outputs, "timings": timings, "memory": rss_mb(),
         "results": {"baseline": report, "validation": val, "sensitivity": sens, "sightlines": lines},
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n")
+    handoff.write_manifest(out, manifest)
+    stale = handoff.unlisted_files(out, manifest)
+    if stale:
+        print(f"note: files in {out} not written by this run (not in the manifest): {stale}")
     print(f"validation agreement nearest {val['nearest']['class_agreement']:.3f}, bilinear {val['bilinear']['class_agreement']:.3f}; "
           f"total {timings['total_s']:.0f} s; memory {rss_mb()}")
 

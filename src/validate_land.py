@@ -20,7 +20,6 @@ import json
 import math
 import sys
 import time
-import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -55,13 +54,13 @@ def main():
     ap.add_argument("--seed", type=int, default=20261222)
     a = ap.parse_args()
     s1, s2 = ROOT / "data/derived/slice1", ROOT / "data/derived/slice2"
-    c1 = tomllib.loads((ROOT / "config/slice1.toml").read_text())
+    man = json.loads((ROOT / "data/derived/slice2/manifest.json").read_text())
+    c1 = man["slice1_config"]          # the settings the saved Slice 2 outputs were made with
     t = c1["target"]
     target = vs.Target(t["x"], t["y"], t["z"])
     eye, cc = c1["model"]["eye_height_ft"], c1["model"]["curvature_refraction"]
     paths = {"dem": s1 / "dem_1.5ft.tif", "surface_gaps_filled": s2 / "surface_obstruction_high_1.5ft.tif",
              "classes": s2 / "surface_classes_1.5ft.tif"}
-    man = json.loads((s2 / "manifest.json").read_text())
     with rasterio.open(paths["dem"]) as d:
         dem = d.read(1); tr = d.transform
     with rasterio.open(paths["surface_gaps_filled"]) as d:

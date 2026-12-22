@@ -26,7 +26,7 @@ scripts/in-container.sh python -I src/display2.py --figures-only  # redraw figur
 - **Kept returns:** every return that is not withheld and not class 7 or 18. That is 102.7 M of 102.7 M points; 23,261 are excluded as noise.
 - **Surface:** the highest kept return in each 1.5 ft DEM cell, as a solid column down to the ground. It is never below the bare-earth DEM.
 - **Data:** flown 15–16 April 2024, leaf-off. Mean density is 3.1 kept returns per land cell (about 14.7 per m²).
-- **Check against the vendor's own product:** the vendor's 3 ft maximum-surface-height raster agrees with this surface, taken as a 3 ft maximum, within 0.01 ft in **99.25%** of cells and within 0.5 ft in 99.8%. The few large differences have not been investigated.
+- **Check against the vendor's own product:** the vendor's 3 ft maximum-surface-height raster agrees with this surface, taken as a 3 ft maximum, within 0.01 ft in **99.25%** of cells and within 0.5 ft in 99.8%. *Update:* every difference is explained by the cell-edge rule. With the vendor's rule (a point on a horizontal edge goes north) the agreement is 100% of cells. See [slice2-validation-display.md](slice2-validation-display.md) §1.
 - **Raised cells:** 42% of land cells are more than 6 ft above the bare ground. Of those, 46% are mostly returns from multiple-return pulses, an indicator typical of vegetation (*not* a classification).
 
 **What the person and target are.**
@@ -87,6 +87,8 @@ For comparison, terrain only gives 97.0% of land visible.
 All eye heights are classified from **one** needed-height raster, with no GDAL rerun. That is the reuse #4 and #9 ask about.
 
 ### Validation
+
+> *Update:* the 99.1% below is scoped to a uniform sample that was 57% open water. A stratified land sample finds 6–13% of GDAL's land line-of-sight cells blocked when the surface is read as solid columns. GDAL erodes the shadows of thin obstacles and the sides of shadows. See [slice2-validation-display.md](slice2-validation-display.md) §2.
 
 1,112 of 1,500 random cells were neither "inside" nor unknown, and each was checked with the independent line sampler over the gaps-filled surface.
 
@@ -152,7 +154,7 @@ On a 1,500 ft downtown window the surveyed-surface layer is far more fragmented 
 | Option | Size | Build time | What it keeps |
 |---|---|---|---|
 | 6 ft majority-grid GeoJSON (what the local viewer shows) | 14.0 MB, **1.9 MB gzip**; 28,878 polygons, 606k vertices | 24 s | Changes 4.4% of native cells |
-| XYZ raster tiles, z12–18, nearest neighbour, RGBA PNG | **6.1 MB**, 1,387 tiles (4.0 MB of it at z18) | 5 s | Exact native cells at z18 (about 0.44 m pixels) |
+| XYZ raster tiles, z12–18, nearest neighbour, RGBA PNG | ~~6.1 MB~~, 1,387 tiles | 5 s | *Corrected:* that pyramid coloured only two of the five states. Plain `gdal2tiles` matches the source in only 95.7% of z18 pixels. Five-state pyramids measure 6.9–7.7 MB RGBA (4.3–4.8 MB paletted). A single direct warp is exact at z18. See [slice2-validation-display.md](slice2-validation-display.md) §3 |
 
 **What the 6 ft display does to each state.** "Kept" is the share of native cells shown as their own class; "Narrow" is the share in features narrower than about 6 ft.
 
@@ -196,6 +198,8 @@ Measured, not estimated, on this laptop (12 cores, 14 GB RAM, warm cache):
 - At this area, the whole chain takes about 6 minutes, not an hour. Checkpointing matters for larger areas (#9), not for this one.
 
 ## Open
+
+*Superseded in part by [slice2-validation-display.md](slice2-validation-display.md), which covers the vendor differences, GDAL against solid columns, the unknown-preserving display, tile fidelity, canopy approaches, checkpoints, and the Slice 1 → Slice 2 handoff.*
 
 - The column surface misrepresents under-canopy and overhang geometry, and it treats leaf-off branches as solid. Next candidates:
   - a canopy-aware rule: points above the eye-level band only, or a voxel/porosity model
