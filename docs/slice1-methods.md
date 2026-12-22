@@ -58,7 +58,7 @@ At this scale the terrain-only layer is mostly a map of where terrain *blocks* t
 
 ### Sensitivity
 
-Each scenario is compared with the baseline cell by cell. These are scenarios, not uncertainty bounds.
+Each scenario is compared with the baseline cell by cell. These are **scenarios, not calibrated probabilities or uncertainty bounds**: they show which cells are sensitive to an assumption, not how likely any outcome is.
 
 | Scenario | Visible (land) | Cells changed | Direction |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Recommendation: stay with GeoJSON for the small study area. When the area grows,
   2. **build:** fixture site, an assertion that the artifact is synthetic and holds no rasters, then the Pages artifact upload.
   3. **deploy:** only on pushes to the default branch.
 
-  Actions are pinned by commit SHA: checkout v7.0.1, configure-pages v6.0.0, upload-pages-artifact v5.0.1, deploy-pages v5.0.1. Pull requests run test and build but don't deploy. The workflow has **not run yet**: nothing has been pushed.
+  Actions are pinned by commit SHA: checkout v7.0.1, configure-pages v6.0.0, upload-pages-artifact v5.0.1, deploy-pages v5.0.1. Pull requests run test and build but don't deploy. **Run status:** the first run on `main` (run 51174939754, 22 Dec 2026) passed test and build, then failed at `configure-pages` because Pages was not yet enabled. After Pages was enabled with the GitHub Actions source, the re-run passed all three jobs. The synthetic fixture is live at <https://jackwillis.github.io/capitol-viewshed/>. Its assets load under the project subdirectory, and the synthetic banner shows (checked with headless Chromium). It has not been checked on a physical phone.
 - **Required settings:** Settings → Pages → Source: **GitHub Actions**. Restrict the `github-pages` environment, which is created on the first deploy, to the default branch. Nothing else is needed. The repository is public, so its workflow artifacts can be downloaded by others, which is another reason CI never processes real data.
 - **Analysis separate from the site:** `slice1.py` is not run in CI; site builds take about a minute and download no source data. When publishing becomes permitted, add a manually triggered `analysis.yml` that caches `data/raw` by config hash, runs the analysis and publishes `web/data/` as a versioned release asset. The site build would then download that pinned asset instead of the fixture.
 
@@ -133,7 +133,7 @@ Recommendation: stay with GeoJSON for the small study area. When the area grows,
 
 - **No buildings or trees.** Downtown, most places shown as "line of sight" are blocked in reality by buildings, and many other places by trees. This is the dominant error.
 - **The Capitol is absent from its own model.** The target is a point floating above bare ground. The building can't block lines to its own statue here, which is roughly right for the tip, but it would matter for lower dome targets.
-- **A point target.** Seeing the statue tip is not the same as recognising the Capitol. At 1.6 km the 15.4 ft (4.7 m) statue subtends about 10 arcminutes; at 10 km, about 1.6 arcminutes, close to the roughly 1-arcminute limit of normal visual acuity, so recognising it at that range is doubtful.
+- **A point target.** An unobstructed straight line to the statue tip is geometry, not a statement that anyone can see, resolve or recognise the statue or the Capitol. Those are different visual tasks, and they depend on contrast, lighting, haze and the observer. For scale: the 15.4 ft (4.7 m) statue subtends about 10 arcminutes at 1.6 km and about 1.6 arcminutes at 10 km. A single acuity figure such as 1 arcminute does not settle whether it would be detected or recognised at any distance.
 - **Water.** Lakes are flat synthetic surfaces, and the model applies at water level (boats, ice, shore).
 - **Observer position.** Cells are 1.5 ft, but a phone's GPS fix is good to about 5 m. The point precision of the raster is much finer than any field check can confirm.
 - **Desk candidates.** The Olin Park point was chosen by a rule ("land cell nearest the Capitol"). It sits where the John Nolen Drive causeway meets the park, so it may be at or near the roadway. It must be moved to a safe public spot before anyone visits.
@@ -157,7 +157,7 @@ The computation is now precise and verified. Accuracy, meaning agreement with wh
    - Compare against the Madison 2022 city DSM.
 2. **Field validation with geometry, not just yes/no.** At a set of points, take a level, oriented photo or panorama and compare the real skyline with the skyline computed from the DSM at that point. This tests the surfaces at sub-degree precision and catches registration and height errors. Then record visible or not, by part of the building, in a stratified sample (see the plan's field protocol). Report a confusion matrix and make no accuracy claim before then.
 3. **Targets beyond the tip.** Several points on the dome (lantern, drum, the top of the dome) give "how much is visible" rather than "is the tip visible".
-4. **Atmosphere and acuity, for long sightlines.** Refraction over water varies widely. Model k as a range rather than one value, and add a visual-angle threshold for recognition.
+4. **Atmosphere and visual tasks, for long sightlines.** Refraction over water varies widely, so treat k as a range of scenarios. Keep detection, resolution and recognition as separate questions: report angular size as context, and leave "seen or recognised" to field observations.
 
 **Research questions** for a literature search (ChatGPT or Gemini). The named works are leads to verify, not citations I have checked:
 
