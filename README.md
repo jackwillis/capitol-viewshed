@@ -37,5 +37,24 @@ scripts/in-container.sh python -I src/display_tiles.py   # unknown-preserving di
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
 [`docs/slice2-validation-display.md`](docs/slice2-validation-display.md).
 
+### Local map preview (real layers, unpublished)
+
+```sh
+scripts/preview.sh          # builds _preview/ and serves http://127.0.0.1:8000/
+```
+
+Open `http://127.0.0.1:8000/` in a browser. Append `?model=surveyed-surface` or
+`?model=model-difference` to open a given layer. For a phone layout, use the browser's
+responsive/device mode. `BIND=0.0.0.0 scripts/preview.sh` serves it to every device on
+your network while it runs: only do that on a network you trust, because the layers
+are not yet cleared for redistribution (#8). Never publish `_preview/`.
+
+Publishing real layers (only once #8 settles the terms): the CI build stays
+`--fixture` until then. The shortest path is to attach the generated `web/data/`
+layers to a GitHub Release. The Pages workflow would then download them, check
+their SHA-256 against a committed list, and build with `--local-data … --allow-derived-data`.
+That keeps 28 MB of derived data out of git and ties the site to a specific
+analysis version.
+
 The first call builds the image from `Containerfile`. Downloaded source data
 goes to `data/` (gitignored); see [`docs/data-sources.md`](docs/data-sources.md).

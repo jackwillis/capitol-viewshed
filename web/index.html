@@ -22,10 +22,7 @@
       <fieldset id="models">
         <legend>Model layer</legend>
         <!-- filled from layers.json -->
-      </fieldset>
-
-      <fieldset id="overlays">
-        <legend>Overlays</legend>
+        <details id="planned-models"><summary>Planned layers</summary></details>
       </fieldset>
 
       <section id="legend" aria-labelledby="legend-title">
@@ -36,12 +33,21 @@
       <section id="about" aria-labelledby="about-title">
         <h2 id="about-title">About this model</h2>
         <p id="about-text"></p>
+        <div id="limits" hidden>
+          <h3>Limitations</h3>
+          <ul id="about-limitations"></ul>
+        </div>
         <div class="cols">
           <div><h3>Includes</h3><ul id="about-includes"></ul></div>
           <div><h3>Does not include</h3><ul id="about-excludes"></ul></div>
         </div>
         <p id="about-summary" class="small"></p>
+        <p id="about-version" class="small"></p>
       </section>
+
+      <fieldset id="overlays">
+        <legend>Overlays</legend>
+      </fieldset>
 
       <p id="status" class="small" role="status" aria-live="polite"></p>
       <p class="small">Elevation: USGS 3DEP Dane County 2024 lidar (NV5 Geospatial), via WisconsinView. Analysis: this project. Base map © OpenStreetMap contributors.</p>

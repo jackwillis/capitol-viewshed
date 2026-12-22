@@ -2,7 +2,8 @@
 // Layer definitions come from layers.json; generated data from web/data/ (see README).
 "use strict";
 
-const map = L.map("map", { zoomSnap: 0.5 }).setView([43.0705, -89.392], 14);
+// Canvas rendering: the model layers have tens of thousands of polygons, too many for SVG on a phone.
+const map = L.map("map", { zoomSnap: 0.5, preferCanvas: true }).setView([43.0705, -89.392], 14);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -73,7 +74,13 @@ function renderLegend(def, meta) {
   const fill = (id, items) => document.getElementById(id).replaceChildren(...items.map((t) => el("li", {}, t)));
   fill("about-includes", def.includes || []);
   fill("about-excludes", def.excludes || []);
+  fill("about-limitations", def.limitations || []);
+  document.getElementById("limits").hidden = !(def.limitations || []).length;
   document.getElementById("about-summary").textContent = meta ? meta.text_summary : "";
+  const v = meta && meta.source;
+  document.getElementById("about-version").textContent = v
+    ? `Data version: analysis of ${meta.generated_utc}; drawn from ${v.raster} (SHA-256 ${v.raster_sha256.slice(0, 12)}…), ${meta.display_cell_ft} ft display cells.`
+    : (meta && meta.generated_utc ? `Data version: analysis of ${meta.generated_utc}.` : "");
   document.getElementById("synthetic-banner").hidden = !(meta && meta.synthetic);
 }
 
@@ -91,9 +98,24 @@ async function showModel(def) {
 // Outside-the-analysis veil: world polygon with the analysis area as a hole.
 function veil(areaFeature) {
   const ring = areaFeature.geometry.coordinates[0].map(([x, y]) => [y, x]);
-  const world = [[-89.9, -90], [89.9, -90], [89.9, 90], [-89.9, 90]];
+  // A frame a few degrees around the area, not the whole world: a world-sized ring projects
+  // to huge coordinates and renders as seams instead of a fill.
+  const lats = ring.map((p) => p[0]), lons = ring.map((p) => p[1]);
+  const [s0, n0, w0, e0] = [Math.min(...lats) - 3, Math.max(...lats) + 3, Math.min(...lons) - 4, Math.max(...lons) + 4];
+  const world = [[s0, w0], [n0, w0], [n0, e0], [s0, e0]];
   const c = registry.classSets.terrain.out_of_range;
-  return L.polygon([world, ring], { pane: "overlays", stroke: false, fillColor: c.fill, fillOpacity: c.opacity, interactive: false });
+  return L.polygon([world, ring], { pane: "overlays", stroke: false, fillColor: c.fill, fillOpacity: c.opacity,
+                                     interactive: false });
+}
+
+// Fit the analysis area into the part of the map the panel does not cover.
+let fitted = false;
+function fitToArea(bounds) {
+  if (fitted) return;
+  fitted = true;
+  const p = document.getElementById("panel").getBoundingClientRect();
+  const phone = window.matchMedia("(max-width: 640px)").matches;
+  map.fitBounds(bounds, { paddingTopLeft: [10, 10], paddingBottomRight: phone ? [10, p.height + 10] : [p.width + 20, 10] });
 }
 
 const overlayBuilders = {
@@ -102,6 +124,7 @@ const overlayBuilders = {
     for (const f of gj.features) {
       if (f.geometry.type === "Polygon") {
         veil(f).addTo(g);
+        fitToArea(L.geoJSON(f).getBounds());
         L.geoJSON(f, { pane: "overlays", style: { color: "#333", weight: 1.5, dashArray: "6 4", fill: false } }).addTo(g);
       } else {
         L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
@@ -136,14 +159,20 @@ function addControl(container, def, type, name) {
 async function init() {
   try { registry = await getJSON("layers.json"); } catch (e) { status(`Could not load layers.json: ${e.message}`); return; }
   const models = document.getElementById("models");
+  const wanted = new URLSearchParams(location.search).get("model");   // e.g. ?model=surveyed-surface
   let first = null;
+  const inputs = {};
+  const planned = document.getElementById("planned-models");
   for (const def of registry.models) {
-    const input = addControl(models, def, "radio", "model");
+    const input = addControl(def.status === "available" ? models : planned, def, "radio", "model");
     if (def.status === "available") {
       input.addEventListener("change", () => input.checked && showModel(def));
-      if (!first) { first = def; input.checked = true; }
+      inputs[def.id] = input;
+      if (!first || def.id === wanted) first = def;
     }
   }
+  models.append(planned);
+  if (first) inputs[first.id].checked = true;
   const overlays = document.getElementById("overlays");
   for (const def of registry.overlays) {
     const input = addControl(overlays, def, "checkbox");

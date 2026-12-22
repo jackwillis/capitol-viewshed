@@ -227,3 +227,6 @@ data/
 
 # Built static site
 _site/
+
+# Local preview with real derived data: never publish (issue #8)
+_preview/

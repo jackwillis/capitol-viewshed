@@ -30,6 +30,7 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 4px; }
 .layer { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
 .layer input { margin-top: 3px; }
 .layer.planned label { color: var(--muted); }
+#planned-models summary { font-size: .8rem; color: var(--muted); cursor: pointer; padding: 2px 0; }
 .layer .note { display: block; font-size: .75rem; color: var(--muted); }
 button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background: #fff; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -41,9 +42,15 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cols ul { padding-left: 16px; margin: 0; font-size: .8rem; }
 #about-text { margin: 4px 0; font-size: .88rem; }
+#limits { background: #fbf3e4; border-left: 3px solid #c58a1d; padding: 4px 8px 6px; margin: 8px 0; border-radius: 4px; }
+#limits h3 { color: #6a4500; }
+#limits ul { padding-left: 16px; margin: 0; font-size: .8rem; }
+#limits li { margin: 2px 0; }
 
 @media (max-width: 640px) {
-  #panel { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 55%; border-radius: 10px 10px 0 0; }
+  #panel { top: auto; bottom: 0; right: 0; left: 0; width: auto; max-height: 42%; border-radius: 10px 10px 0 0;
+           padding: 8px 12px; }
+  .lede { font-size: .85rem; margin: 4px 0; }
   .cols { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

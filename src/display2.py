@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import shutil
 import subprocess
@@ -184,11 +185,17 @@ def main(argv=None):
         fc = {"type": "FeatureCollection", "name": lid,
               "properties": {"model": lid, "target": t, "generated_utc": man["generated_utc"]}, "features": feats}
         (webd / f"{lid}.geojson").write_text(json.dumps(fc, separators=(",", ":")))
+    man_sha = hashlib.sha256((d / "manifest.json").read_bytes()).hexdigest()
+
+    def source(name):
+        """Version match: the analysis raster this layer was drawn from, as the Slice 2 manifest records it."""
+        return {"slice2_manifest_sha256": man_sha, "raster": name, "raster_sha256": man["outputs"][name]["sha256"]}
+
     cells = s["cells"]
     sfrac = {SURF_KEYS[k]: s[vs.SURFACE_CLASS_NAMES[k]] / cells for k in SURF_KEYS}
     (webd / "surveyed-surface.meta.json").write_text(json.dumps({
         "synthetic": False, "class_area_fraction": sfrac, "generated_utc": man["generated_utc"],
-        "display_cell_ft": args.display_cell_ft,
+        "display_cell_ft": args.display_cell_ft, "source": source("surface_classes_1.5ft.tif"),
         "text_summary": (f"Over the 2024 surveyed surface, a straight line from eye level on the ground to the statue tip "
                          f"clears every recorded object from {s['visible_fraction_land']:.0%} of land in this area "
                          f"(terrain alone: 97%). For {s['inside_fraction_land']:.0%} of land, eye level is inside the "
@@ -198,7 +205,7 @@ def main(argv=None):
     dfrac = {DIFF_KEYS[k]: dd[diff_labels[k]] / cells for k in DIFF_KEYS}
     (webd / "model-difference.meta.json").write_text(json.dumps({
         "synthetic": False, "class_area_fraction": dfrac, "generated_utc": man["generated_utc"],
-        "display_cell_ft": args.display_cell_ft,
+        "display_cell_ft": args.display_cell_ft, "source": source("difference_terrain_vs_surface_1.5ft.tif"),
         "text_summary": (f"Where adding the surveyed surface changes the terrain-only answer. It blocks the line for "
                          f"{dfrac['surface_blocks']:.0%} of the area, and puts eye level inside the surface for "
                          f"{dfrac['surface_inside']:.0%}. Neither model has been checked against field observations.")},

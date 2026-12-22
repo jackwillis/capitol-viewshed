@@ -9,8 +9,21 @@
       "data": "data/terrain-only.geojson",
       "meta": "data/terrain-only.meta.json",
       "about": "Shaded where a straight line from a person's eyes (5.25 ft above the bare ground) to the top of the Capitol statue clears the ground surface. Buildings, trees and the Capitol building itself are not included, so many places that look open here are blocked in reality. This is a model, not an observation; no place shown has been checked.",
-      "includes": ["2024 USGS 3DEP bare-earth DEM (1.5 ft cells), lakes hydro-flattened", "Earth curvature and refraction (coefficient 0.857)", "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"],
-      "excludes": ["Buildings and bridges", "Trees and other vegetation", "The Capitol building's own walls and dome", "Weather, haze, and whether anyone could detect or recognise the statue"]
+      "includes": [
+        "2024 USGS 3DEP bare-earth DEM (1.5 ft cells), lakes hydro-flattened",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Buildings and bridges",
+        "Trees and other vegetation",
+        "The Capitol building's own walls and dome",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Bare ground only: almost every place shown with line of sight is blocked by buildings or trees in reality.",
+        "Computed with GDAL's viewshed. An independent line check agreed on 1,499 of 1,500 random cells, 46% of them open water; it has not been repeated on a land-only sample."
+      ]
     },
     {
       "id": "surveyed-surface",
@@ -19,9 +32,27 @@
       "classes": "surface",
       "data": "data/surveyed-surface.geojson",
       "meta": "data/surveyed-surface.meta.json",
-      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested against everything the April 2024 LiDAR survey recorded: buildings, trees, wires, vehicles and other objects. The survey does not label which is which. Each 1.5 ft cell is treated as solid up to its highest return, so leaf-off trees, whose branches let some light through, block as much as walls do. This is a model of one dated survey, not an observation; no place shown has been checked.",
-      "includes": ["Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)", "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)", "Earth curvature and refraction (coefficient 0.857)", "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"],
-      "excludes": ["Leaf-on foliage, and how see-through bare branches are", "Changes since April 2024: new buildings, demolitions, tree growth or removal", "Vehicles and other temporary objects at any other time", "Space under overhangs, bridges and canopies (filled as solid)", "Weather, haze, and whether anyone could detect or recognise the statue"]
+      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested against everything the April 2024 LiDAR survey recorded: buildings, trees, wires, vehicles and other objects. The survey does not label which is which. This is a model of one dated survey, not an observation; no place shown has been checked.",
+      "includes": [
+        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
+        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Leaf-on foliage, and how see-through bare branches are",
+        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
+        "Vehicles and other temporary objects at any other time",
+        "Space under overhangs, bridges and canopies (filled as solid)",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
+        "Computed with GDAL, an approximation that is optimistic compared with reading each cell as a solid column: in a land sample, 6-13% of cells shown with line of sight were blocked under solid columns (more for thin features such as poles and branches).",
+        "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
+        "Display: drawn on 6 ft cells, which hides many thin unknown strips (about 60% of unknown cells); zooming in does not restore them."
+      ],
+      "note": "GDAL approximation; leaf-off trees treated as solid."
     },
     {
       "id": "model-difference",
@@ -31,40 +62,161 @@
       "data": "data/model-difference.geojson",
       "meta": "data/model-difference.meta.json",
       "about": "Where adding the 2024 surveyed surface changes the terrain-only answer, on the same 1.5 ft grid with the same eye height and target. It compares two models; it is not a measure of either model's accuracy.",
-      "includes": ["Both models' inputs (see each model)"],
-      "excludes": ["Any field observation"]
+      "includes": [
+        "Both models' inputs (see each model)"
+      ],
+      "excludes": [
+        "Any field observation"
+      ],
+      "limitations": [
+        "Inherits both models' limitations, including the surveyed surface's solid trees and GDAL's optimism.",
+        "Displayed on 6 ft cells, which hides many thin unknown strips."
+      ]
     },
-    { "id": "terrain-buildings", "title": "Terrain + buildings", "status": "planned", "note": "The 2024 LiDAR does not separate buildings from trees; needs a building source or a validated separation." },
-    { "id": "terrain-buildings-vegetation", "title": "Terrain + buildings + seasonal vegetation", "status": "planned", "note": "Needs a definition of how see-through trees are, by season." }
+    {
+      "id": "terrain-buildings",
+      "title": "Terrain + buildings",
+      "status": "planned",
+      "note": "The 2024 LiDAR does not separate buildings from trees; needs a building source or a validated separation."
+    },
+    {
+      "id": "terrain-buildings-vegetation",
+      "title": "Terrain + buildings + seasonal vegetation",
+      "status": "planned",
+      "note": "Needs a definition of how see-through trees are, by season."
+    }
   ],
   "overlays": [
-    { "id": "field-observations", "title": "Field observations", "status": "planned", "note": "Dated records from field visits. None exist yet." },
-    { "id": "desk-candidates", "title": "Desk candidates (not checked)", "status": "available", "default": false, "data": "data/desk-candidates.geojson", "note": "Points chosen on a map as possible places to check. Nobody has visited them for this project; they are not known to be safe or accessible." },
-    { "id": "analysis-area", "title": "Analysis area and target", "status": "available", "default": true, "data": "data/analysis-area.geojson" }
+    {
+      "id": "field-observations",
+      "title": "Field observations",
+      "status": "planned",
+      "note": "Dated records from field visits. None exist yet."
+    },
+    {
+      "id": "desk-candidates",
+      "title": "Desk candidates (not checked)",
+      "status": "available",
+      "default": false,
+      "data": "data/desk-candidates.geojson",
+      "note": "Points chosen on a map as possible places to check. Nobody has visited them for this project; they are not known to be safe or accessible."
+    },
+    {
+      "id": "analysis-area",
+      "title": "Analysis area and target",
+      "status": "available",
+      "default": true,
+      "data": "data/analysis-area.geojson"
+    }
   ],
   "classSets": {
     "terrain": {
-      "visible": { "label": "Terrain permits line of sight", "fill": "#e08a00", "opacity": 0.22, "pattern": "solid" },
-      "blocked": { "label": "Terrain blocks the line", "fill": "#2e3168", "opacity": 0.45, "pattern": "solid" },
-      "unknown": { "label": "Unknown (missing input data)", "fill": "#8a8a8a", "opacity": 0.35, "pattern": "dashed outline" },
-      "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#7d838c", "opacity": 0.28, "pattern": "grey veil" }
+      "visible": {
+        "label": "Terrain permits line of sight",
+        "fill": "#e08a00",
+        "opacity": 0.22,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Terrain blocks the line",
+        "fill": "#2e3168",
+        "opacity": 0.45,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown (missing input data)",
+        "fill": "#8a8a8a",
+        "opacity": 0.35,
+        "pattern": "dashed outline"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
     },
     "surface": {
-      "visible": { "label": "Surveyed surface permits line of sight", "fill": "#e08a00", "opacity": 0.30, "pattern": "solid" },
-      "blocked": { "label": "Surveyed surface blocks the line", "fill": "#2e3168", "opacity": 0.45, "pattern": "solid" },
-      "inside": { "label": "Eye level is inside the surface (roof, canopy, vehicle): not computed", "fill": "#5a8a5a", "opacity": 0.35, "pattern": "solid" },
-      "unknown": { "label": "Unknown (no LiDAR return where it matters)", "fill": "#8a8a8a", "opacity": 0.35, "pattern": "dashed outline" },
-      "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#7d838c", "opacity": 0.28, "pattern": "grey veil" }
+      "visible": {
+        "label": "Surveyed surface permits line of sight",
+        "fill": "#e08a00",
+        "opacity": 0.3,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Surveyed surface blocks the line",
+        "fill": "#2e3168",
+        "opacity": 0.45,
+        "pattern": "solid"
+      },
+      "inside": {
+        "label": "Eye level inside the surface (roof, canopy, vehicle): not computed",
+        "fill": "#5a8a5a",
+        "opacity": 0.35,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown: the answer depends on how gaps in the survey are filled",
+        "fill": "#8a8a8a",
+        "opacity": 0.35,
+        "pattern": "dashed outline"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
     },
     "difference": {
-      "surface_blocks": { "label": "Terrain allows; surveyed surface blocks", "fill": "#c2185b", "opacity": 0.45, "pattern": "solid" },
-      "surface_inside": { "label": "Terrain allows; eye level inside the surface", "fill": "#5a8a5a", "opacity": 0.35, "pattern": "solid" },
-      "both_visible": { "label": "Line of sight in both models", "fill": "#e08a00", "opacity": 0.18, "pattern": "solid" },
-      "both_blocked": { "label": "Blocked in both models", "fill": "#2e3168", "opacity": 0.30, "pattern": "solid" },
-      "blocked_inside": { "label": "Terrain blocks; eye level inside the surface", "fill": "#3a5a3a", "opacity": 0.30, "pattern": "solid" },
-      "surface_allows": { "label": "Terrain blocks; surveyed surface allows (should not happen)", "fill": "#00bcd4", "opacity": 0.9, "pattern": "solid" },
-      "unknown": { "label": "Unknown in either model", "fill": "#8a8a8a", "opacity": 0.35, "pattern": "dashed outline" },
-      "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#7d838c", "opacity": 0.28, "pattern": "grey veil" }
+      "surface_blocks": {
+        "label": "Terrain allows; surveyed surface blocks",
+        "fill": "#c2185b",
+        "opacity": 0.45,
+        "pattern": "solid"
+      },
+      "surface_inside": {
+        "label": "Terrain allows; eye level inside the surface",
+        "fill": "#5a8a5a",
+        "opacity": 0.35,
+        "pattern": "solid"
+      },
+      "both_visible": {
+        "label": "Line of sight in both models",
+        "fill": "#e08a00",
+        "opacity": 0.18,
+        "pattern": "solid"
+      },
+      "both_blocked": {
+        "label": "Blocked in both models",
+        "fill": "#2e3168",
+        "opacity": 0.3,
+        "pattern": "solid"
+      },
+      "blocked_inside": {
+        "label": "Terrain blocks; eye level inside the surface",
+        "fill": "#3a5a3a",
+        "opacity": 0.3,
+        "pattern": "solid"
+      },
+      "surface_allows": {
+        "label": "Terrain blocks; surveyed surface allows (should not happen)",
+        "fill": "#00bcd4",
+        "opacity": 0.9,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown in either model",
+        "fill": "#8a8a8a",
+        "opacity": 0.35,
+        "pattern": "dashed outline"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
     }
   }
 }

@@ -46,7 +46,9 @@ In all 24 sampled discrepancies, the point that set the cell's maximum lay exact
 - 56,510 cells (0.17%) by more than 1 ft
 - the data/gap pattern of 20,492 cells
 
-Neither rule is physically better: a point on an edge is equally in both cells. Adopting the vendor's rule would make our surface reproducible cell for cell against an independent product. **That would mean rerunning Slice 2, so it is left for a decision. It is not done here.**
+Neither rule is physically better: a point on an edge is equally in both cells. Adopting the vendor's rule would make our surface reproducible cell for cell against an independent product.
+
+**Decision (steering, 22 Dec):** keep our rule, which sends a point on a horizontal edge to the south cell, for now. Both conventions and the sensitivity above are recorded here. Revisit if matching the vendor offers a concrete benefit.
 
 **Nothing remains unexplained** in this comparison. It is a check of our gridding only; it says nothing about the accuracy of the LiDAR itself.
 
@@ -239,11 +241,17 @@ An **exact** solid-column answer clips each sight line against each obstacle squ
 | Truncated manifest | Rejected (JSON error) |
 | Classes rewritten after the manifest | Rejected (hash check) |
 
-**The real runs were not affected:**
+**The saved real runs: what the evidence supports.**
 
-- The recorded Slice 1 config equals the current file.
-- Every listed TIFF is one the current code writes.
-- The water mask's cell count (24,428,748) equals the count the manifest recorded.
+- **Config:** the Slice 1 config recorded in the Slice 1 manifest, and the one recorded in the Slice 2 manifest, are both equal to the current `config/slice1.toml`. So Slice 2 used the same target, eye height, curvature and area as the Slice 1 classes.
+- **Listed TIFFs:** every TIFF either manifest listed is one the current code writes. No unrelated file was recorded.
+- **Water mask:** before the rerun, the mask was not hashed, so its identity could not be proven. The supporting evidence:
+  - it was written in the same minute as the Slice 1 outputs, after the classes and before the manifest
+  - its cell count (24,428,748) equals the count that run recorded
+
+  Equal counts do not by themselves prove two masks are identical.
+- **After the rerun:** the Slice 1 rerun regenerated the mask from the same (byte-identical) DEM. The mask is a deterministic function of the DEM, but the old file was overwritten, so the old mask can no longer be compared directly. The Slice 2 rerun with the new, now-hashed mask reproduced every Slice 2 raster byte for byte. That is strong evidence the old mask matched the new one in every cell that affects the outputs, but it is not proof that the two files were identical.
+- **Conclusion:** the reported Slice 2 results are reproduced with a verified handoff. Whether the earlier unhashed mask file was bit-identical stays unproven.
 
 **Change made** (`src/handoff.py`, used by `slice1.py` and `slice2.py`):
 
@@ -286,5 +294,5 @@ The first attempt at that rerun crashed: removing the old loader also removed a 
   - the display choice for coarse zooms
   - the tap-result source and how it is served
   - vector tiles not yet measured
-- **#4:** manifest checks for the consumers downstream of Slice 2.
+- **#4:** manifest checks for the consumers downstream of Slice 2 (`display2.py`, `display_tiles.py`, `validate_land.py`, `build_site.py`). Tracked on #4. No general checkpoint system or GPU work: the 6-minute measurement does not justify it.
 - **#8:** publication of any real layer.
