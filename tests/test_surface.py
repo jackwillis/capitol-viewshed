@@ -287,3 +287,46 @@ def test_checker_and_gdal_on_blocky_surface(tmp_path):
     print("class agreement", rate, "n", len(agree["nearest"]))
     assert len(agree["nearest"]) > 300
     assert rate["nearest"] > 0.9 and rate["bilinear"] > 0.9
+
+
+# --- thin obstacles: GDAL and the sampler against an exact solid-column answer --------------
+
+def test_exact_solid_column_clipping_hand_cases():
+    import thin_obstacles as T
+    # Target at (0, 0, 100); one 1x1 column with its lower-left corner at (10, -0.5), top 60.
+    sq, h = np.array([[10.0, -0.5]]), np.array([60.0])
+    ox = np.array([20.0, 20.0, 20.0, 100.0])
+    oy = np.array([0.0, 1.6, 0.0, 0.0])
+    oz = np.array([5.0, 5.0, 50.0, 5.0])
+    blk, chord, depth = T.exact_blocked(0.0, 0.0, 100.0, ox, oy, oz, sq, h, 1.0)
+    # 1: straight through; line height at x=11 is 100 - 95*11/20 = 47.75 < 60 -> blocked, chord 1.
+    # 2: passes above the square in plan (y at x=10..11 is 0.8..0.88 > 0.5) -> clear.
+    # 3: eye 50 ft: line at x=11 is 100 - 50*11/20 = 72.5 > 60 -> clear.
+    # 4: far observer: line at x=11 is 100 - 95*11/100 = 89.55 > 60 -> clear.
+    assert blk.tolist() == [True, False, False, False]
+    assert chord[0] == pytest.approx(1.0) and depth[0] == pytest.approx(60 - 47.75)
+
+
+@requires_gdal
+def test_gdal_erodes_thin_obstacle_shadows_and_sampler_does_not(tmp_path):
+    """Characterises the pinned GDAL: a single-cell pole at an oblique bearing
+    casts almost no shadow in GDAL, while the solid-column sampler at a 1/8-cell
+    step misses only lines that clip a corner. If a GDAL update changes this, the test says so."""
+    import thin_obstacles as T
+    rng = np.random.default_rng(3)
+    b = np.deg2rad(22.5)
+    rc = (int(round(200 - 100 * np.sin(b))), int(round(200 + 100 * np.cos(b))))
+    pole = T.scenario("pole", [rc], 30.0, 401, 1.5, 200, 60.0, tmp_path, rng, n_check=200)
+    assert pole["truth_blocked_cells"] > 100
+    assert pole["gdal"]["false_visible"] > 0.5 * pole["truth_blocked_cells"]
+    # The sampler's few misses are corner clips (short chords); GDAL's cross most of the cell.
+    nb = pole["nearest_step_1/8"]
+    assert nb["false_visible"] <= 0.15 * nb["sampled_truth_blocked"]
+    assert nb["false_visible_chord_cells_median"] is None or nb["false_visible_chord_cells_median"] < 0.25
+    assert pole["gdal"]["false_visible_chord_cells"]["median"] > 0.5
+    # A wall square to a grid-aligned line of sight: GDAL keeps the central shadow but
+    # narrows its spreading sides; it never shows open ground blocked by much.
+    wall = T.scenario("wall", T.raster_wall(401, (200, 300), 40, 90.0, 1), 30.0, 401, 1.5, 200, 60.0,
+                      tmp_path, rng, n_check=200)
+    assert 0.03 < wall["gdal"]["false_visible"] / wall["truth_blocked_cells"] < 0.25
+    assert wall["gdal"]["false_blocked"] < 0.01 * wall["truth_blocked_cells"]

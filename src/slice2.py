@@ -123,8 +123,10 @@ def grid_points(laz_records, dem, transform, raised_ft):
 
 def mshr_check(mshr_records, zmax, transform):
     """Compare our 1.5 ft surface, as a 3 ft maximum, with the vendor's 3 ft
-    maximum-surface-height raster (which carries no CRS; it is assumed to be on
-    the same WISCRS grid, and the comparison tests that)."""
+    maximum-surface-height raster (same WISCRS Dane grid; its GeoTIFF carries the
+    CRS). The vendor assigns a point on a horizontal cell edge to the cell north
+    of it; our gridding assigns it south. src/audit_vendor_mshr.py shows that this
+    edge rule alone explains every difference reported here."""
     diffs, nodata_mismatch, cells = [], 0, 0
     x0, y0 = transform.c, transform.f
     for rec in mshr_records:
