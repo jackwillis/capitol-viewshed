@@ -37,7 +37,7 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 #legend-items li { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: .85rem; }
 .swatch { width: 26px; height: 16px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.35); }
 .swatch.dashed { border: 2px dashed #555; }
-.swatch.veil { background-image: repeating-linear-gradient(45deg, #fff 0 3px, #ccc 3px 5px) !important; }
+.swatch.veil { background-image: repeating-linear-gradient(45deg, #c9ccd1 0 3px, #9aa0a8 3px 5px) !important; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cols ul { padding-left: 16px; margin: 0; font-size: .8rem; }
 #about-text { margin: 4px 0; font-size: .88rem; }

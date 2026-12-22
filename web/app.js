@@ -59,9 +59,10 @@ function renderLegend(def, meta) {
     const sw = el("span", { class: "swatch", "aria-hidden": "true" });
     sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
     if (c.pattern === "dashed outline") sw.classList.add("dashed");
-    if (c.pattern === "white veil") sw.classList.add("veil");
+    if (c.pattern === "grey veil") sw.classList.add("veil");
     const present = meta && meta.class_area_fraction ? meta.class_area_fraction[key] : undefined;
-    const suffix = present === undefined ? "" : present === 0 ? " (none in this area)" : "";
+    // Out-of-range is drawn as the veil outside the analysis area, so it is never "none".
+    const suffix = key === "out_of_range" || present === undefined ? "" : present === 0 ? " (none in this area)" : "";
     li.append(sw, el("span", {}, c.label + suffix));
     ul.append(li);
   }

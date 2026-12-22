@@ -24,6 +24,6 @@
     "visible": { "label": "Terrain permits line of sight", "fill": "#e08a00", "opacity": 0.22, "pattern": "solid" },
     "blocked": { "label": "Terrain blocks the line", "fill": "#2e3168", "opacity": 0.45, "pattern": "solid" },
     "unknown": { "label": "Unknown (missing input data)", "fill": "#8a8a8a", "opacity": 0.35, "pattern": "dashed outline" },
-    "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#ffffff", "opacity": 0.55, "pattern": "white veil" }
+    "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#7d838c", "opacity": 0.28, "pattern": "grey veil" }
   }
 }
