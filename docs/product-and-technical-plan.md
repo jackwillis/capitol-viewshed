@@ -1,15 +1,17 @@
 # Capitol Views: a local atlas of Madison
 
 **Working title.** Product concept, research notes, and implementation plan  
-**Status:** Exploratory draft for Jack, 22 December 2026. Recommendations and proposed acceptance criteria are not yet decisions. No application or viewshed has been built or validated.
+**Status:** Exploratory draft for Jack, 22 December 2026. Revised the same day after product steering: the first product is a **map with switchable model layers**, not a curated guide of featured places. Recommendations and proposed acceptance criteria are not yet decisions. Slice 0 (data audit) is done; see [`data-sources.md`](data-sources.md). Slice 1 (terrain-only experiment) is in progress; see [`slice1-methods.md`](slice1-methods.md).
 
 ## 1. The idea
 
 A local atlas that helps people discover lovely, surprising views of the Wisconsin State Capitol—and understand the geography that makes those views possible.
 
-Imagine opening a map of Madison and choosing **Find a view**. A handful of inviting places appear: a shoreline, a park, a hill, a street where the dome suddenly comes into view. Open a place and get a short description, an honest note about what can be seen and when it was last checked, and enough information to visit. Explore further and the landscape reveals itself: hills, lakes, and modeled corridors where a line toward the Capitol may clear the terrain.
+Imagine opening an ordinary, readable map of Madison (streets, lakes, parks) with a few translucent layers you can switch on. The first layer shades where a straight line from a standing person to the top of the Capitol clears the bare-earth terrain. Turn it on and the landscape explains itself: the lakes open long corridors, the isthmus ridges close others, and some hillsides a mile or more away turn out to face the dome. Later layers add buildings, then trees, and let you compare models or see what people actually observed in the field.
 
-The first question the atlas should answer is **“Where might I enjoy a view?”** Its underlying calculation answers the narrower question **“Does a modeled line between specific points clear a selected elevation surface?”** The distinction should be present in the product without making users learn GIS before they can explore.
+The map is the interface. There is no "find a view" list of featured places to start with. Interesting places are things the map helps people **notice** and someone may later **check**, not things the atlas asserts.
+
+The underlying calculation answers a narrow question: **"Does a modeled straight line between a person here and a specific Capitol point clear a selected surface?"** Each layer must say which surface it uses and what it leaves out, in plain words, so nobody needs GIS training to read it honestly.
 
 ### Why this belongs in Madison
 
@@ -19,71 +21,73 @@ This project began with the idea of a **topographical Capitol terrain-shadow map
 
 ## 2. The product promise
 
-> Find an inviting place to see the Capitol, discover another side of Madison, and understand what shapes the view.
+> Explore how Madison's hills, lakes and streets shape where the Capitol could be seen, one clearly labelled model at a time.
 
-The atlas should feel like a friendly local guide and a thoughtfully printed map: human, curious, legible, and rooted in places. The technical model serves the guide. A person who has never heard the word viewshed should be able to enjoy it.
+The atlas should feel like a well-made reference map: calm, legible, and honest about what each layer means. The technical model serves exploration. A person who has never heard the word viewshed should still be able to switch a layer on, read the legend and understand what it does and does not show.
 
 ### People and situations
 
-- **The curious local:** “Where is a view I haven't noticed before?”
-- **The walker or visitor:** “Can I find a pleasant public spot nearby, and what should I expect?”
-- **The map lover:** “How do Madison's lakes and hills shape what I can see?”
-- **The researcher or maker:** “Can I inspect the assumptions and export the results?”
+- **The curious local:** "Where else might I see the dome from? Why can I see it from here but not from there?"
+- **The map lover:** "How do the lakes and ridges shape the sightlines?"
+- **The field checker:** "Which places are worth going to look, and what should I record?"
+- **The researcher or maker:** "What exactly did the model assume, and can I get the raster?"
 
 ### Experience principles
 
-1. **Lead with places.** A small, carefully checked collection is more useful than a large unverified list.
-2. **Show the landscape.** Water, contours, terrain shading, street names, and neighborhood context should help users orient themselves.
-3. **Make discovery feel human.** Use brief, specific place notes and, where rights permit, photographs made for this atlas.
-4. **Explain without overselling.** Distinguish field observations from computer predictions. A terrain-only prediction does not prove a view is unobstructed.
-5. **Respect the places and people.** Prefer legal public vantage points; never send visitors into roads, rail corridors, private land, or places with uncertain access. Do not describe a place as accessible without evidence.
-6. **Let it be small.** No account, social network, live GIS backend, or elaborate 3D scene is required to make the first release worthwhile.
+1. **The map is the interface.** Pan, zoom and toggle layers. Anything else (lists, place notes) is secondary and comes later, if at all.
+2. **Layers are models, and each one says so.** Every layer names its surface (terrain only, plus buildings, plus vegetation), its target point, eye height and data date. Switching layers is how people compare assumptions.
+3. **Keep the base map readable.** Translucent fills, restrained colour, no heavy hillshade by default. Street names and water must stay legible under every layer.
+4. **Four states, never merged.** *Line of sight under this model*, *blocked under this model*, *unknown* (missing input) and *outside the analysis area* are always distinct, in the data and in the legend.
+5. **Predictions are not observations.** A coloured area is a model result. Field observations, when they exist, are their own layer with dates and are never inferred from a model.
+6. **Respect places and people.** Do not suggest that a coloured area is publicly accessible or safe to stand in. Never encourage stopping in roads, rail corridors or private land.
+7. **Let it be small.** No accounts, no live GIS backend, no 3D scene. A static site over a standard base map is enough.
 
 ### What success looks like
 
-A person can open the map on a phone, select a field-checked public viewpoint, understand what they might see, and use external directions to find it. A curious reader can reveal an experimental terrain layer and understand that it leaves out buildings and trees. An interested maker can reproduce and export the analysis with source and settings intact.
+A person opens the map on a phone or laptop, switches on the terrain-only layer, and can say in their own words what the colours mean and what they leave out. A curious reader spots an unexpected corridor and notes it as a place worth checking. A maker can download the analytical raster and manifest and reproduce it.
 
-## 3. Proposed first experience
+## 3. Proposed first experience: map and layers
 
-### Opening map
+### The map
 
-A Madison-centered map, calm lake color, muted street network, restrained hillshade, readable labels, and a clear Capitol marker. The initial state presents a short introduction and a small set of **checked views**. Viewers can pan, zoom, and select a point or browse a corresponding list. An easy-to-find legend avoids relying on color alone.
+A Madison-centred OpenStreetMap-style base map with the analysis area outlined and the Capitol target marked. One layer panel, one legend, one short "about this layer" note. No splash screen and no featured places.
 
-### Place card
+### Layer panel
 
-Each checked place gets:
+Layers are listed as a fixed set of models, so new results slot in without redesign. Only layers whose data and method exist are switchable; the rest are shown as "not yet available" so people can see where the project is going.
 
-- A useful name and short, human description of the view.
-- The exact point from which it was observed, with a location uncertainty note when needed.
-- What was actually seen: statue, dome, other parts, or downtown skyline. A skyline sighting alone is not a verified Capitol sighting.
-- Observation date, season or leaf conditions if recorded, and field-check status.
-- Public access information **only when verified**, including meaningful surface, steps, or other route details where known. Unknown is an acceptable value.
-- A photo if we have the right to use it, with attribution and an observation date.
-- A link to directions, clearly leaving the atlas if it opens another service.
+| Layer | Status | Notes |
+|---|---|---|
+| **Terrain only** | Slice 1 | Bare-earth 2024 DEM, statue-tip working target, 5.25 ft eye height. On by default. |
+| Terrain + buildings | planned (Slice 4) | Needs a validated building surface; the 2022 city DSM and 2024 LAZ class 1 are candidates. |
+| Terrain + buildings + vegetation | planned (Slice 4) | Leaf-off 2024 LiDAR; trees are not opaque, so this needs its own semantics. |
+| Difference between models | planned | e.g. "visible over terrain, blocked once buildings are added". Only after two models exist on the same grid. |
+| Field observations | planned (Slice 3) | Dated point records from the field protocol (section 8). Never generated from a model. |
+| Desk candidates | optional overlay | Points chosen on a map for future checks, labelled "not checked". Off by default. |
 
-Example copy (illustrative only, not a real verified record): “Across the water: from this stretch of shoreline, the dome can appear beyond the lake. Trees and sightlines change; last checked [date].”
+Comparison is by toggling, and later by an explicit difference layer, never by stacking several translucent models into an unreadable blend.
 
-### Optional map layers
+### Each model layer shows
 
-- **Places:** checked locations; on by default.
-- **Landscape:** contours or subtle hillshade; optional or understated by default.
-- **Where terrain allows a view:** off by default or introduced with a clear explainer. A terrain-only result is not a street-level recommendation.
-- **Experimental built surface:** a later layer, only after its data and method have been evaluated.
+- **Fills:** translucent vector polygons derived from the analytical raster, for *line of sight* and *blocked*, with *unknown* and *outside the analysis area* styled distinctly (hatch or grey) rather than left blank. Blank must never mean "visible" or "blocked".
+- **Legend** that does not rely on colour alone (pattern or outline differences, plus text).
+- **About this model:** two or three sentences, e.g. "Shaded areas are where a straight line from a person's eyes (5.25 ft above the ground) to the top of the Capitol statue clears the bare ground surface. Buildings and trees are not included, so most of downtown that looks open here is blocked in reality. This is a model, not an observation."
+- Provenance: data source and date, target definition, eye height, version.
 
-Clicking an unverified colored area must not create a field-checked place card. Suggested copy: “The model suggests a line to the statue clears the terrain here. Buildings and trees are not included. This location has not been checked.” A blocked terrain result means the chosen line is blocked under the model—not that every part of the Capitol is impossible to see.
+### Vector display and the analytical raster
 
-### Accessibility and access
+The GeoTIFF is the source of record and is what exports use. Vector polygons exist only for display: they are generated from the raster, possibly at a coarser display grid, and simplified. Any aggregation or simplification must be measured and documented, especially its effect on narrow corridors and slivers (see `slice1-methods.md`). If a feature is too narrow to survive display simplification, the documentation says so rather than the display silently hiding it.
 
-Design for keyboard use, screen readers, clear text contrast, zoomable text, touch targets, and a browseable list that does not require operating a map. Provide text equivalents for visual layers. Respect reduced motion. Record access notes as observations with dates; do not infer accessibility or public access from an OSM footpath alone. Test the page on mobile and desktop with keyboard and assistive technology.
+### Accessibility
+
+Keyboard-operable layer controls, labelled form elements, visible focus, sufficient contrast of the legend and text, zoomable text, and a text alternative that summarises each layer (area covered, what it includes). Respect reduced motion. Do not imply access or accessibility from the map.
 
 ### Publication and export
 
-Two related but distinct outputs:
+1. **Maker's export:** the analytical GeoTIFF clipped to a region, plus the manifest (class codes, no-data semantics, target, eye height, curvature setting, inputs and software). Clipping never recomputes; the full sightline is always inside the analysis.
+2. **Print:** a composed map image of a chosen extent with title, legend, scale, source and date, later.
 
-1. **An atlas visitor's print:** a visually composed PDF or image of a selected extent with map title, legend, scale, north indication where needed, source and date. Start with a curated preset or viewport, then add richer region selection.
-2. **A maker's data export:** an area or polygon exported as GeoTIFF and manifest; optionally GeoJSON where it represents discrete features sensibly. It includes visibility class and no-data semantics, model and input versions, CRS, resolution, target, assumed eye height, bounds, and calculation date.
-
-A static site can publish precomputed regions and let a user download existing files; arbitrary server-side region generation is a later capability. Browser print of a current view should be prototyped separately from publication-quality print. If arbitrary client-side clipping proves awkward, ship preset regions first. An export rectangle must not truncate the underlying line-of-sight input between the Capitol and that rectangle.
+Host derived data only after redistribution terms are confirmed.
 
 ## 4. What the research found
 
@@ -153,7 +157,7 @@ Start with explicit layers and labels, not an invented confidence score. Compare
 2. **Prepare:** read metadata and headers; verify actual extent; transform horizontal and vertical references deliberately; mosaic to a single aligned metric projected grid. Store the original source values as well as transformed outputs. Do not mix WISCRS US survey feet with meters implicitly.
 3. **Calculate:** require an explicitly recorded target coordinate and elevation, observer height, distance, curvature/refraction choice, grid spacing and method. Ensure the analysis extent contains each complete line from the Capitol to the output region. Validate no-data corridor handling rather than assuming a mask after calculation repairs unknown inputs.
 4. **Validate:** run controlled synthetic cases, then compare selected predictions against separately recorded observations. Save results with failures and unresolved cases.
-5. **Publish:** colorize the analytical result into static web tiles or a bounded image overlay; retain source class distinctions and an accessible legend. Author place cards from a small reviewed data file.
+5. **Publish:** derive translucent vector display polygons (or tiles) from each analytical raster, one layer per model; retain all four class distinctions and an accessible legend. Field observations come from a small reviewed data file and form their own layer.
 6. **Export:** package a clipped analysis GeoTIFF, manifest, and documented legend. Provide a visual map as a separate rendering product.
 
 **Working organization**, adjustable once the repository exists:
@@ -165,7 +169,7 @@ docs/data-sources.md              source details and verification log
 docs/validation.md                fixtures, field protocol, results
 observations/                     small reviewed place and survey records
 src/                              Python preparation and analysis
-web/                              static atlas, styles, and place cards
+web/                              static map viewer, layer definitions, styles
 config/                           named regions and analysis parameters
 tests/                            meaningful synthetic and contract tests
 ```
@@ -208,18 +212,20 @@ A static site minimizes operating cost; map tiles, search, and external routing 
 - Test synthetic flat terrain, an intervening ridge, height changes, missing input and an export region separated from the Capitol. Independently inspect a handful of line profiles.
 - **Done when:** tests and spot checks match the stated definition; an exported GeoTIFF can be opened in a GIS; the preview clearly calls the layer terrain-only. Stop and document a blocker if the height/datum cannot be established.
 
-### Slice 2 — A tiny local atlas
+### Slice 2 — A small map with switchable layers
 
-**Deliver:** a static mobile-friendly website with a map, list and at least three independently field-checked public viewpoints, subject to actual availability.
+**Deliver:** a static, mobile-friendly web map over an OpenStreetMap-based base map, with the layer panel structure from section 3, the terrain-only layer as translucent vector fills, legend and "about this model" text, and the analytical raster plus manifest available alongside.
 
-- Each card includes an observation, date, exact point, what was seen, access status and source/photo credit where applicable. Do not manufacture content to satisfy the count.
-- Show the terrain prediction only as an optional layer with a plain-language legend; unverified locations remain unverified.
-- Check keyboard navigation, screen reader labels, contrast, mobile layout and failure behavior when tiles are unavailable.
-- **Done when:** someone unfamiliar with the project can choose a place, understand what is verified, and navigate to it using the recorded access information. If fewer than three points can be field-checked, deliver a smaller honest prototype and document the gap.
+- Only layers backed by existing data and methods are switchable; planned layers are visibly marked as not yet available.
+- Visible, blocked, unknown and outside-analysis states are all distinguishable in the layer and the legend.
+- Record the display simplification and its measured effect on narrow features.
+- Choose a base-map tile provider whose terms fit the expected use before any public deployment; the OSMF standard tile server is for light interactive use only.
+- Check keyboard navigation, screen reader labels, contrast, mobile layout and behaviour when tiles fail to load.
+- **Done when:** someone unfamiliar with the project can switch the layer on, explain what it shows and omits, and find a place they would like to check. No place is presented as verified.
 
 ### Slice 3 — Export and field comparison
 
-**Deliver:** reproducible geographic region export and one attractive printable map preset; validation notes.
+**Deliver:** reproducible region export, a **field observations layer** built from dated field records, one printable map preset, and validation notes.
 
 - Export data and manifest for a named region with correct clipping and no-data distinctions. Verify in an independent GIS and compare with the parent raster.
 - Make a print layout including title, legend, scale, credits, settings and data vintage. Use map resources whose terms permit the output.
@@ -249,12 +255,16 @@ No need to put private home locations, personal information, or unsafe stopping 
 
 ## 9. Decisions for Jack
 
-1. **Name:** The standalone public repository is `jackwillis/capitol-viewshed`. Is “Capitol Views” the preferred public-facing title?
-2. **Geography:** Start with Madison and surrounding lake shores, then expand outward according to data and field checks? Exact extent remains open.
-3. **Editorial scope:** Is the first release exclusively the Capitol, with landscape and lakes as context, or a broader local-view atlas from the outset? Recommendation: Capitol first.
-4. **First visual promise:** A curated guide with the terrain layer optional is the recommended direction. Does Jack want a photographic guide, a map-led atlas, or both? Photography depends on rights and actual fieldwork.
-5. **First delivery:** Static web atlas plus downloadable data, with a print preset next; agree on priority and hosting after the first map and data audit.
-6. **Model target:** statue tip is proposed for the first reproducible test; choose additional dome targets after reliable elevations and visible-fraction semantics are established.
+Decided on 22 December 2026 (product steering): the first product is a map with switchable translucent model layers; terrain-only is the first layer; the analytical raster is kept as the source of record, with vector polygons for display.
+
+Still open:
+
+1. **Name:** the repository is `jackwillis/capitol-viewshed`. Is "Capitol Views" the public title?
+2. **Geography:** start with the Slice 1 study area, then expand according to data, performance and field checks? Exact extent remains open.
+3. **Base map provider** for any public deployment (OSMF tiles are fine for local review only).
+4. **Second model layer:** buildings from the 2022 city DSM or from 2024 LAZ class 1? Decide after a small comparison (Slice 4).
+5. **Target points:** the statue tip is the working target; add dome targets once their elevations are established.
+6. **Hosting derived data:** after the redistribution terms are confirmed with SCO/WisconsinView.
 
 ## 10. A first assignment for Claude
 
