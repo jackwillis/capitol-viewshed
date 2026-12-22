@@ -14,5 +14,16 @@ scripts/in-container.sh python -I src/inspect_sources.py   # Slice 0 source insp
 scripts/in-container.sh pytest -q                          # synthetic tests
 ```
 
+Slice 1 (terrain-only experiment, layered map viewer):
+
+```sh
+scripts/in-container.sh python -I src/slice1.py        # analysis -> data/derived/slice1/
+scripts/in-container.sh python -I src/display.py       # display polygons -> web/data/
+scripts/in-container.sh python -I src/build_site.py --out _site --fixture   # what Pages publishes
+```
+
+See [`docs/slice1-methods.md`](docs/slice1-methods.md). GitHub Pages publishes only a synthetic
+fixture until the redistribution terms for derived data are confirmed.
+
 The first call builds the image from `Containerfile`. Downloaded source data
 goes to `data/` (gitignored); see [`docs/data-sources.md`](docs/data-sources.md).

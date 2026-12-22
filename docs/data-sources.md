@@ -71,7 +71,7 @@ The catalog GeoJSON tile indexes are simplified copies of the vendor index: the 
 
 | Candidate | Point (NAD83(2011)) | Ground (DEM) | Distance to target | How chosen |
 |---|---|---|---|---|
-| Olin Park, north shoreline | 43.059947, −89.385317 | 846.43 ft (lake at 844.42) | 1640 m | The DEM land cell (at least lake level + 1 ft) inside OSM way 390547257 (v14) nearest the target. It is a shoreline cell; public access and the actual standing spot are unchecked. |
+| Olin Park, north shoreline | 43.059947, −89.385317 | 846.43 ft (lake at 844.42) | 1640 m | The DEM land cell (at least lake level + 1 ft) inside OSM way 390547257 (v14) nearest the target. **On the Slice 1 map it sits where the John Nolen Drive causeway meets the park, possibly at the roadway: move it to a safe public spot before any visit.** Public access and the actual standing spot are unchecked. |
 | Bascom Hill summit | 43.075332, −89.403803 | 956.32 ft | 1601 m | OSM node 349451685 (v8, `natural=peak`, GNIS 1842317), taken as-is. A hillside on the State Street axis. It is not a surveyed standing point. |
 
 Both sightlines lie entirely within the index and have DEM and LAZ coverage. Olin's line crosses tiles 819477, 819479 and 819481; Bascom's crosses 814481, 816481 and 819481. All of it was flown on 2024-04-15 or 16. These checks establish that data exist along the lines. **They say nothing about visibility.**
