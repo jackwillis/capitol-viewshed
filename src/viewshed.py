@@ -31,9 +31,14 @@ import gdal_tool
 from terrain_los import US_FT_M
 
 # Class codes in the categorical raster.
-VISIBLE, BLOCKED, UNKNOWN, OUT_OF_RANGE = 1, 2, 3, 4
+VISIBLE, BLOCKED, UNKNOWN, OUT_OF_RANGE, INSIDE = 1, 2, 3, 4, 5
 CLASS_NAMES = {VISIBLE: "terrain permits line of sight", BLOCKED: "terrain blocks the line",
                UNKNOWN: "unknown (input no data on the line)", OUT_OF_RANGE: "outside analysis range"}
+SURFACE_CLASS_NAMES = {VISIBLE: "surveyed surface permits line of sight",
+                       BLOCKED: "surveyed surface blocks the line",
+                       UNKNOWN: "unknown (depends on cells with no LiDAR return)",
+                       OUT_OF_RANGE: "outside analysis range",
+                       INSIDE: "eye position is inside the surveyed surface (roof, canopy, vehicle or other object)"}
 NODATA_FILL = 1.0e6  # replaces input nodata, once high and once low, to bound its influence
 
 
@@ -168,3 +173,82 @@ def export_region(src: Path, dst: Path, bounds: tuple[float, float, float, float
             if cmap:
                 o.write_colormap(1, cmap)
             o.update_tags(**tags, EXPORT_BOUNDS=",".join(map(repr, bounds)), EXPORTED_FROM=src.name)
+
+
+# --- Surface model: obstacles from a surface, person standing on bare ground ---------------
+
+@dataclass
+class SurfaceResult:
+    need_hi: np.ndarray       # height above the HIGH surface at which the target is in line of sight
+    need_lo: np.ndarray       # the same over the LOW surface (identical when the surface has no gaps)
+    surf_hi: np.ndarray
+    surf_lo: np.ndarray
+    ground: np.ndarray        # bare-earth DEM: where the person stands
+    out_of_range: np.ndarray
+    transform: object
+    crs: object
+    observer_cell_z: float    # surface value in the target's own cell (after any capping)
+    oz: float
+    seconds: float
+
+
+def surface_visibility(ground: np.ndarray, surf_hi: Path, surf_lo: Path, target: Target, *, cc: float,
+                       workdir: Path, max_distance: float | None = None,
+                       unit_m: float = US_FT_M) -> SurfaceResult:
+    """Run GDAL from the target over the high and low obstruction surfaces.
+
+    gdal_viewshed GROUND mode returns, per cell, the height above that cell's own
+    input value at which the target is in view; the cell's own value is not an
+    obstacle. A person whose eyes are `eye` above bare ground therefore sees the
+    target iff need <= ground + eye - surface (see classify_surface).
+    """
+    t0 = time.perf_counter()
+    need = {}
+    for tag, p in (("hi", surf_hi), ("lo", surf_lo)):
+        n, zc, oz = _ground_run(p, target, cc, unit_m, workdir, f"s{tag}")
+        if oz < 0:
+            raise ValueError(f"target lies {-oz:.2f} below the surface in its own cell ({tag})")
+        need[tag] = (n, zc, oz)
+    if not np.isclose(need["hi"][2], need["lo"][2]):
+        raise ValueError("the target cell differs between the high and low surfaces")
+    with rasterio.open(surf_hi) as d:
+        s_hi, transform, crs = d.read(1), d.transform, d.crs
+    with rasterio.open(surf_lo) as d:
+        s_lo = d.read(1)
+    shape = s_hi.shape
+    if max_distance:
+        xc = transform.c + transform.a * (np.arange(shape[1]) + 0.5)
+        yc = transform.f + transform.e * (np.arange(shape[0]) + 0.5)
+        oor = np.hypot(xc[None, :] - target.x, yc[:, None] - target.y) > max_distance
+    else:
+        oor = np.zeros(shape, bool)
+    return SurfaceResult(need["hi"][0], need["lo"][0], s_hi, s_lo, ground, oor, transform, crs,
+                         need["hi"][1], need["hi"][2], time.perf_counter() - t0)
+
+
+def _surface_class(need, surf, ground, eye):
+    cls = np.full(need.shape, BLOCKED, np.uint8)
+    cls[need <= ground + eye - surf] = VISIBLE
+    cls[surf - ground > eye] = INSIDE
+    return cls
+
+
+def classify_surface(res: SurfaceResult, eye: float) -> np.ndarray:
+    """Visible / blocked / inside the surface at eye height `eye` above bare ground.
+    A cell whose class differs between the high and low surfaces is unknown."""
+    hi = _surface_class(res.need_hi, res.surf_hi, res.ground, eye)
+    lo = _surface_class(res.need_lo, res.surf_lo, res.ground, eye)
+    cls = np.where(hi == lo, hi, UNKNOWN).astype(np.uint8)
+    cls[res.out_of_range] = OUT_OF_RANGE
+    return cls
+
+
+def surface_need_above_ground(res: SurfaceResult) -> np.ndarray:
+    """Eye height above bare ground at which the line clears the surface, where
+    it does not depend on gaps. Where GDAL reports 0 (the surface point itself
+    is in view), the true value is at most surface - ground; that upper bound is
+    stored. NaN where unknown or out of range."""
+    v = res.surf_hi + res.need_hi - res.ground
+    ok = (~res.out_of_range & np.isclose(res.need_hi, res.need_lo, atol=1e-3)
+          & np.isclose(res.surf_hi, res.surf_lo, atol=1e-3))
+    return np.where(ok, v, np.nan).astype(np.float32)

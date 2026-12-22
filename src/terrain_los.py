@@ -28,10 +28,27 @@ class Grid:
     nodata: float | None = None
     unit_m: float = US_FT_M  # metres per horizontal/vertical unit
 
-    def sample(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        """Bilinear sample at map coordinates. NaN for nodata; +inf outside the grid."""
+    def sample(self, x: np.ndarray, y: np.ndarray, method: str = "bilinear") -> np.ndarray:
+        """Sample at map coordinates. NaN for nodata; +inf outside the grid.
+
+        bilinear: interpolate between cell centres (a smooth surface).
+        nearest:  the value of the containing cell (each cell a solid column),
+                  the natural reading of a highest-return-per-cell surface.
+        """
         inv = ~self.transform
         col, row = inv * (np.asarray(x, float), np.asarray(y, float))
+        if method == "nearest":
+            h, w = self.z.shape
+            ci, ri = np.floor(col).astype(int), np.floor(row).astype(int)
+            out = np.full(np.shape(ci), np.inf)
+            ok = (ci >= 0) & (ci < w) & (ri >= 0) & (ri < h)
+            v = self.z[ri[ok], ci[ok]].astype(float)
+            if self.nodata is not None:
+                v[self.z[ri[ok], ci[ok]] == self.nodata] = np.nan
+            out[ok] = v
+            return out
+        if method != "bilinear":
+            raise ValueError(method)
         c, r = col - 0.5, row - 0.5  # cell-centre index space
         h, w = self.z.shape
         out = np.full(np.shape(c), np.inf)
@@ -77,17 +94,22 @@ class SightLine:
 
 def sight_line(grid: Grid, viewpoint_xy, viewpoint_z: float, observer_xy,
                observer_height: float, cc: float = 0.0, step: float | None = None,
-               skip_cells: float = 0.5) -> SightLine:
+               skip_cells: float = 0.5, ground: Grid | None = None,
+               method: str = "bilinear") -> SightLine:
     """Line of sight between an absolute viewpoint (the Capitol target) and a
-    person standing at observer_xy, observer_height above interpolated ground.
+    person standing at observer_xy, observer_height above the ground.
 
+    `grid` is the obstruction surface sampled along the line. The person stands
+    on `ground` (default: the same grid), so a surface model can keep the
+    observer on bare earth while testing the line against buildings and trees.
     Samples closer than `skip_cells` cells to either end are ignored, so the
-    observer's own ground and the viewpoint's own cell cannot block the line.
+    observer's own cell and the viewpoint's own cell cannot block the line.
+    `min_visible_height` is always relative to the ground the person stands on.
     """
     (ax, ay), (bx, by) = viewpoint_xy, observer_xy
     dist = float(np.hypot(bx - ax, by - ay))
     step = step or grid.cell / 2
-    ground_b = float(grid.sample(np.array([bx]), np.array([by]))[0])
+    ground_b = float((grid if ground is None else ground).sample(np.array([bx]), np.array([by]), method)[0])
     if not np.isfinite(ground_b):
         st = "outside" if np.isinf(ground_b) else "nodata"
         return SightLine(st, np.nan, None, np.nan, dist, np.array([]), np.array([]), np.array([]))
@@ -96,7 +118,7 @@ def sight_line(grid: Grid, viewpoint_xy, viewpoint_z: float, observer_xy,
     margin = skip_cells * grid.cell / dist if dist > 0 else 1
     t = t[(t > margin) & (t < 1 - margin)]
     xs, ys = ax + t * (bx - ax), ay + t * (by - ay)
-    raw = grid.sample(xs, ys)
+    raw = grid.sample(xs, ys, method)
     zb = ground_b - curvature_drop(dist, cc, grid.unit_m)
     terrain = raw - curvature_drop(t * dist, cc, grid.unit_m)
     line = viewpoint_z + t * (zb + observer_height - viewpoint_z)
