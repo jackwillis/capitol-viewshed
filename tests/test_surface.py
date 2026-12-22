@@ -330,3 +330,27 @@ def test_gdal_erodes_thin_obstacle_shadows_and_sampler_does_not(tmp_path):
                       tmp_path, rng, n_check=200)
     assert 0.03 < wall["gdal"]["false_visible"] / wall["truth_blocked_cells"] < 0.25
     assert wall["gdal"]["false_blocked"] < 0.01 * wall["truth_blocked_cells"]
+
+
+# --- display aggregation rules -------------------------------------------------------------
+
+def test_display_rules_keep_or_hide_unknown_as_defined():
+    import display_tiles as D
+    V, B, U, I = vs.VISIBLE, vs.BLOCKED, vs.UNKNOWN, vs.INSIDE
+    # Four 2x2 blocks: one unknown cell among visibles; 2 unknown + 2 blocked (a tie);
+    # all inside; one blocked, three visible. Plus a ragged edge (padded, not counted).
+    a = np.array([[V, V, U, U, I, I, B, V, V],
+                  [V, U, B, B, I, I, V, V, B]], np.uint8)
+    maj = D.aggregate(a, 2, "majority")
+    anyu = D.aggregate(a, 2, "any_unknown")
+    q25 = D.aggregate(a, 2, "unknown_25")
+    assert maj.tolist() == [[V, U, I, V, V]]          # tie goes to unknown; lone unknown hidden
+    assert anyu.tolist() == [[U, U, I, V, V]]
+    assert q25.tolist() == [[U, U, I, V, V]]          # 1 of 4 = 25%
+    # The ragged last block holds two native cells (V over B): a tie between known classes
+    # follows the priority order (visible before blocked) and padding is not a class.
+    shown = D.expand(anyu, 2, a.shape)
+    m = D.agg_metrics(a, shown)
+    assert m["unknown_hidden_fraction"] == 0.0
+    assert m["known_shown_unknown_fraction_of_known"] == pytest.approx(5 / 15)
+    assert D.agg_metrics(a, D.expand(maj, 2, a.shape))["unknown_hidden_fraction"] == pytest.approx(1 / 3)
