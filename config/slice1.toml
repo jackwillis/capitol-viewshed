@@ -1,0 +1,41 @@
+# Slice 1: terrain-only visibility of the Capitol statue tip, small study area.
+# Units: WISCRS Dane (EPSG:7599) US survey feet, horizontal and vertical (NAVD88/GEOID18).
+# Used by src/slice1.py.
+
+[area]
+# 5 x 5 DEM tiles (11,250 ft = 3.43 km square). Contains the target and both
+# desk candidates, so every sightline from the area to the target lies inside it.
+xmin = 814500.0
+ymin = 474750.0
+xmax = 825750.0
+ymax = 486000.0
+
+[target]
+# Working assumption, not a measured tip: the highest observed LiDAR return on the
+# statue (docs/data-sources.md). Horizontal position: centroid of returns within 2 ft
+# of that height.
+label = "Capitol statue tip (working target: highest observed return)"
+x = 821170.33
+y = 482830.98
+z = 1208.46
+
+[model]
+eye_height_ft = 5.25        # about 1.6 m
+curvature_refraction = 0.85714  # physical coefficient (1 - k, k = 1/7); gdal_tool scales for feet
+native_cell_ft = 1.5
+
+# Sensitivity experiments. These are scenarios, not uncertainty bounds.
+[sensitivity]
+target_offsets_ft = [3.0, -15.4, -46.0]   # +3 ft; statue base (NGS: statue 15.4 ft); below the 30.6 ft cupola
+eye_heights_ft = [3.5, 5.25, 10.0]
+cells_ft = [3.0, 6.0, 15.0]                # resampled from 1.5 ft by averaging
+curvature = [0.0]                          # compare with no curvature/refraction correction
+
+[validation]
+random_cells = 1500
+seed = 20261222
+
+[display]
+# Vector display layer is derived from a resampled copy of the class raster.
+vector_cell_ft = 6.0        # majority-free: a display cell is "visible" if any native cell in it is
+simplify_tolerance_ft = 3.0

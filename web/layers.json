@@ -1,0 +1,29 @@
+{
+  "about": "Layer registry for the Capitol Views map. Model layers are mutually exclusive (one shown at a time); overlays can be combined. Layers with status 'planned' are listed but cannot be switched on.",
+  "models": [
+    {
+      "id": "terrain-only",
+      "title": "Terrain only",
+      "status": "available",
+      "data": "data/terrain-only.geojson",
+      "meta": "data/terrain-only.meta.json",
+      "about": "Shaded where a straight line from a person's eyes (5.25 ft above the bare ground) to the top of the Capitol statue clears the ground surface. Buildings, trees and the Capitol building itself are not included, so many places that look open here are blocked in reality. This is a model, not an observation; no place shown has been checked.",
+      "includes": ["2024 USGS 3DEP bare-earth DEM (1.5 ft cells), lakes hydro-flattened", "Earth curvature and refraction (coefficient 0.857)", "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"],
+      "excludes": ["Buildings and bridges", "Trees and other vegetation", "The Capitol building's own walls and dome", "Weather, haze and whether the statue is recognisable at a distance"]
+    },
+    { "id": "terrain-buildings", "title": "Terrain + buildings", "status": "planned", "note": "Needs a validated building surface (Slice 4)." },
+    { "id": "terrain-buildings-vegetation", "title": "Terrain + buildings + vegetation", "status": "planned", "note": "Leaf-off 2024 LiDAR; trees are not opaque, so this needs its own definition." },
+    { "id": "model-difference", "title": "Difference between models", "status": "planned", "note": "Available once two models exist on the same grid." }
+  ],
+  "overlays": [
+    { "id": "field-observations", "title": "Field observations", "status": "planned", "note": "Dated records from field visits. None exist yet." },
+    { "id": "desk-candidates", "title": "Desk candidates (not checked)", "status": "available", "default": false, "data": "data/desk-candidates.geojson", "note": "Points chosen on a map as possible places to check. Nobody has visited them for this project." },
+    { "id": "analysis-area", "title": "Analysis area and target", "status": "available", "default": true, "data": "data/analysis-area.geojson" }
+  ],
+  "classes": {
+    "visible": { "label": "Terrain permits line of sight", "fill": "#e08a00", "opacity": 0.22, "pattern": "solid" },
+    "blocked": { "label": "Terrain blocks the line", "fill": "#2e3168", "opacity": 0.45, "pattern": "solid" },
+    "unknown": { "label": "Unknown (missing input data)", "fill": "#8a8a8a", "opacity": 0.35, "pattern": "dashed outline" },
+    "out_of_range": { "label": "Outside the analysis area (not computed)", "fill": "#ffffff", "opacity": 0.55, "pattern": "white veil" }
+  }
+}

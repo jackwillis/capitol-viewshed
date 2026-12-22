@@ -224,3 +224,6 @@ __marimo__/
 
 # Downloaded source data (see docs/data-sources.md to retrieve)
 data/
+
+# Built static site
+_site/

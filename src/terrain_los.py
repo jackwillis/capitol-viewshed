@@ -40,11 +40,15 @@ class Grid:
         r0 = np.clip(np.floor(r[inside]).astype(int), 0, max(h - 2, 0))
         c1, r1 = np.minimum(c0 + 1, w - 1), np.minimum(r0 + 1, h - 1)
         fc, fr = c[inside] - c0, r[inside] - r0
-        z = self.z.astype(float)
-        if self.nodata is not None:
-            z = np.where(self.z == self.nodata, np.nan, z)
-        v = (z[r0, c0] * (1 - fc) * (1 - fr) + z[r0, c1] * fc * (1 - fr)
-             + z[r1, c0] * (1 - fc) * fr + z[r1, c1] * fc * fr)
+
+        def at(rr, cc):  # gather only the cells needed; never copy the whole grid
+            v = self.z[rr, cc].astype(float)
+            if self.nodata is not None:
+                v[self.z[rr, cc] == self.nodata] = np.nan
+            return v
+
+        v = (at(r0, c0) * (1 - fc) * (1 - fr) + at(r0, c1) * fc * (1 - fr)
+             + at(r1, c0) * (1 - fc) * fr + at(r1, c1) * fc * fr)
         out[inside] = v
         return out
 

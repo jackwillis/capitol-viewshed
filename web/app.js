@@ -1,0 +1,164 @@
+// Capitol Views experimental map: one model layer at a time over an OSM base map.
+// Layer definitions come from layers.json; generated data from web/data/ (see README).
+"use strict";
+
+const map = L.map("map", { zoomSnap: 0.5 }).setView([43.0705, -89.392], 14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
+// Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
+map.createPane("models").style.zIndex = 410;
+map.createPane("overlays").style.zIndex = 420;
+
+const status = (msg) => { document.getElementById("status").textContent = msg; };
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+let registry, activeModel = null;
+const loaded = {};
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+}
+
+function styleFor(cls) {
+  const c = registry.classes[cls] || { fill: "#000", opacity: 0.2 };
+  return {
+    pane: "models", stroke: cls === "unknown", color: "#555", weight: 1, dashArray: "4 3",
+    fillColor: c.fill, fillOpacity: c.opacity,
+  };
+}
+
+async function loadModel(def) {
+  if (loaded[def.id]) return loaded[def.id];
+  status(`Loading ${def.title}…`);
+  const [gj, meta] = await Promise.all([getJSON(def.data), def.meta ? getJSON(def.meta).catch(() => null) : null]);
+  const layer = L.geoJSON(gj, {
+    pane: "models",
+    style: (f) => styleFor(f.properties.class),
+    onEachFeature: (f, l) => l.bindTooltip(
+      `${registry.classes[f.properties.class].label} — ${def.title.toLowerCase()} model, not checked`, { sticky: true }),
+  });
+  loaded[def.id] = { layer, meta };
+  status("");
+  return loaded[def.id];
+}
+
+function renderLegend(def, meta) {
+  const ul = document.getElementById("legend-items");
+  ul.replaceChildren();
+  for (const [key, c] of Object.entries(registry.classes)) {
+    const li = el("li");
+    const sw = el("span", { class: "swatch", "aria-hidden": "true" });
+    sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
+    if (c.pattern === "dashed outline") sw.classList.add("dashed");
+    if (c.pattern === "white veil") sw.classList.add("veil");
+    const present = meta && meta.class_area_fraction ? meta.class_area_fraction[key] : undefined;
+    const suffix = present === undefined ? "" : present === 0 ? " (none in this area)" : "";
+    li.append(sw, el("span", {}, c.label + suffix));
+    ul.append(li);
+  }
+  document.getElementById("about-text").textContent = def.about;
+  const fill = (id, items) => document.getElementById(id).replaceChildren(...items.map((t) => el("li", {}, t)));
+  fill("about-includes", def.includes || []);
+  fill("about-excludes", def.excludes || []);
+  document.getElementById("about-summary").textContent = meta ? meta.text_summary : "";
+}
+
+async function showModel(def) {
+  try {
+    const m = await loadModel(def);
+    if (activeModel) map.removeLayer(loaded[activeModel].layer);
+    m.layer.addTo(map); activeModel = def.id;
+    renderLegend(def, m.meta);
+  } catch (e) {
+    status(`Could not load ${def.title}: ${e.message}. Generate it with src/display.py (see README).`);
+  }
+}
+
+// Outside-the-analysis veil: world polygon with the analysis area as a hole.
+function veil(areaFeature) {
+  const ring = areaFeature.geometry.coordinates[0].map(([x, y]) => [y, x]);
+  const world = [[-89.9, -90], [89.9, -90], [89.9, 90], [-89.9, 90]];
+  const c = registry.classes.out_of_range;
+  return L.polygon([world, ring], { pane: "overlays", stroke: false, fillColor: c.fill, fillOpacity: c.opacity, interactive: false });
+}
+
+const overlayBuilders = {
+  "analysis-area": (gj) => {
+    const g = L.layerGroup();
+    for (const f of gj.features) {
+      if (f.geometry.type === "Polygon") {
+        veil(f).addTo(g);
+        L.geoJSON(f, { pane: "overlays", style: { color: "#333", weight: 1.5, dashArray: "6 4", fill: false } }).addTo(g);
+      } else {
+        L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
+          pane: "overlays", radius: 6, color: "#222", weight: 2, fillColor: "#ffd23f", fillOpacity: 1,
+        }).bindTooltip(`${f.properties.label}: ${f.properties.z_ft} ft NAVD88`).addTo(g);
+      }
+    }
+    return g;
+  },
+  "desk-candidates": (gj) => L.geoJSON(gj, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, { pane: "overlays", radius: 6, color: "#222", weight: 2, fillColor: "#fff", fillOpacity: 1 }),
+    onEachFeature: (f, l) => l.bindTooltip(`${f.properties.label}<br>${f.properties.status}<br>Terrain-only model: ${f.properties.terrain_only_result}`),
+  }),
+};
+
+function addControl(container, def, type, name) {
+  const row = el("div", { class: `layer ${def.status}` });
+  const id = `layer-${def.id}`;
+  const input = el("input", { type, id, name });
+  const label = el("label", { for: id }, def.title);
+  if (def.status !== "available") {
+    input.disabled = true;
+    label.append(el("span", { class: "note" }, `Not yet available. ${def.note || ""}`));
+  } else if (def.note) {
+    label.append(el("span", { class: "note" }, def.note));
+  }
+  row.append(input, label);
+  container.append(row);
+  return input;
+}
+
+async function init() {
+  try { registry = await getJSON("layers.json"); } catch (e) { status(`Could not load layers.json: ${e.message}`); return; }
+  const models = document.getElementById("models");
+  let first = null;
+  for (const def of registry.models) {
+    const input = addControl(models, def, "radio", "model");
+    if (def.status === "available") {
+      input.addEventListener("change", () => input.checked && showModel(def));
+      if (!first) { first = def; input.checked = true; }
+    }
+  }
+  const overlays = document.getElementById("overlays");
+  for (const def of registry.overlays) {
+    const input = addControl(overlays, def, "checkbox");
+    if (def.status !== "available") continue;
+    let layer = null;
+    const set = async (on) => {
+      try {
+        if (on && !layer) layer = overlayBuilders[def.id](await getJSON(def.data));
+        if (layer) (on ? layer.addTo(map) : map.removeLayer(layer));
+      } catch (e) { status(`Could not load ${def.title}: ${e.message}`); input.checked = false; }
+    };
+    input.addEventListener("change", () => set(input.checked));
+    if (def.default) { input.checked = true; set(true); }
+  }
+  if (first) showModel(first);
+
+  const btn = document.getElementById("panel-toggle"), body = document.getElementById("panel-body");
+  btn.addEventListener("click", () => {
+    const open = body.hidden; body.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "Hide panel" : "Show panel";
+  });
+}
+init();
