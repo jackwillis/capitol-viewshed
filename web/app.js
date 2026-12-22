@@ -28,8 +28,10 @@ async function getJSON(url) {
   return r.json();
 }
 
-function styleFor(cls) {
-  const c = registry.classes[cls] || { fill: "#000", opacity: 0.2 };
+const classesOf = (def) => registry.classSets[def.classes || "terrain"];
+
+function styleFor(def, cls) {
+  const c = classesOf(def)[cls] || { fill: "#000", opacity: 0.2 };
   return {
     pane: "models", stroke: cls === "unknown", color: "#555", weight: 1, dashArray: "4 3",
     fillColor: c.fill, fillOpacity: c.opacity,
@@ -42,9 +44,9 @@ async function loadModel(def) {
   const [gj, meta] = await Promise.all([getJSON(def.data), def.meta ? getJSON(def.meta).catch(() => null) : null]);
   const layer = L.geoJSON(gj, {
     pane: "models",
-    style: (f) => styleFor(f.properties.class),
+    style: (f) => styleFor(def, f.properties.class),
     onEachFeature: (f, l) => l.bindTooltip(
-      `${registry.classes[f.properties.class].label} — ${def.title.toLowerCase()} model, not checked`, { sticky: true }),
+      `${(classesOf(def)[f.properties.class] || {}).label || f.properties.class} — ${def.title}: model, not checked`, { sticky: true }),
   });
   loaded[def.id] = { layer, meta };
   status("");
@@ -54,7 +56,7 @@ async function loadModel(def) {
 function renderLegend(def, meta) {
   const ul = document.getElementById("legend-items");
   ul.replaceChildren();
-  for (const [key, c] of Object.entries(registry.classes)) {
+  for (const [key, c] of Object.entries(classesOf(def))) {
     const li = el("li");
     const sw = el("span", { class: "swatch", "aria-hidden": "true" });
     sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
@@ -62,8 +64,9 @@ function renderLegend(def, meta) {
     if (c.pattern === "grey veil") sw.classList.add("veil");
     const present = meta && meta.class_area_fraction ? meta.class_area_fraction[key] : undefined;
     // Out-of-range is drawn as the veil outside the analysis area, so it is never "none".
-    const suffix = key === "out_of_range" || present === undefined ? "" : present === 0 ? " (none in this area)" : "";
-    li.append(sw, el("span", {}, c.label + suffix));
+    // Classes absent from this layer are left out of its legend.
+    if (key !== "out_of_range" && present === 0) continue;
+    li.append(sw, el("span", {}, c.label));
     ul.append(li);
   }
   document.getElementById("about-text").textContent = def.about;
@@ -89,7 +92,7 @@ async function showModel(def) {
 function veil(areaFeature) {
   const ring = areaFeature.geometry.coordinates[0].map(([x, y]) => [y, x]);
   const world = [[-89.9, -90], [89.9, -90], [89.9, 90], [-89.9, 90]];
-  const c = registry.classes.out_of_range;
+  const c = registry.classSets.terrain.out_of_range;
   return L.polygon([world, ring], { pane: "overlays", stroke: false, fillColor: c.fill, fillOpacity: c.opacity, interactive: false });
 }
 

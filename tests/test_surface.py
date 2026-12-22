@@ -69,13 +69,26 @@ def test_gap_bounds_water_neighbours_and_unbounded():
     dsm[9, 5] = np.nan                 # one missing cell in a wall
     dsm[2:12, 8:12] = np.nan           # a wide gap on land
     dsm[:, 16:] = np.nan               # no returns from the lake
-    hi, lo, info = sf.gap_bounds(dsm, ground, water, grow=1, unbounded=1e6)
+    hi, lo, info = sf.gap_bounds(dsm, ground, water, grow=1, min_grow=1, unbounded=1e6)
     assert hi[9, 5] == 30.0 and lo[9, 5] == 0.0      # bounded by the wall either side
     assert hi[5, 9] == 1e6 and lo[5, 9] == 0.0       # interior of the wide gap: unbounded
     assert hi[5, 8] == 0.0                           # edge of the wide gap: open ground is within its 3x3 window
     assert hi[2, 10] == 0.0                          # edge away from the wall: bounded by open ground
     assert (hi[:, 16:] == 0).all() and (lo[:, 16:] == 0).all()   # water: the known level
     assert info["water_gap_cells"] == 80 and info["land_gap_unbounded"] > 0
+
+
+def test_gap_fill_grows_only_where_the_window_is_empty():
+    ground = np.zeros((15, 15), np.float32)
+    dsm = np.zeros((15, 15), np.float32)
+    dsm[4:11, 4:11] = np.nan       # 7x7 gap
+    dsm[2, :] = 60.0               # a tall wall 2 cells beyond the gap's north edge
+    dsm[4:11, 3] = 20.0            # a low roof edge right beside its west edge
+    hi, lo, info = sf.gap_bounds(dsm, ground, np.zeros_like(dsm, bool), grow=5)
+    assert hi[7, 4] == 20.0        # 5x5 window holds the roof edge (and open ground)
+    assert hi[4, 7] == 60.0        # 5x5 window reaches the wall two cells beyond the edge
+    assert hi[7, 7] == 20.0        # centre: nothing within 3 rings; ring 4 reaches the roof edge only
+    assert info["land_gap_unbounded"] == 0 and lo[7, 7] == 0.0
 
 
 def test_surface_never_below_ground():
@@ -104,8 +117,26 @@ def test_cap_target_object_only_inside_radius():
     s[9:11, 9:11] = 130.0
     n = sf.cap_target_object([s], tr, (15.0, 15.0), radius=3.0, cap_z=110.0)
     assert n > 0
-    assert (s[9:11, 9:11] == 110).all()       # the statue is lowered to the cap
-    assert s[0, 0] == 100 and s.min() == 100  # nothing below the cap changes
+    assert (s[9:11, 9:11] == 110).all()       # the statue is replaced by a disc at the cap
+    yy, xx = np.mgrid[0:20, 0:20]
+    inside = np.hypot((xx + 0.5) * 1.5 - 15.0, 30.0 - (yy + 0.5) * 1.5 - 15.0) <= 3.0
+    assert (s[inside] == 110).all() and (s[~inside] == 100).all() and inside.sum() == n
+
+
+def test_gap_beside_target_object_does_not_borrow_its_height():
+    """A cell with no kept return next to the statue must be bounded by what
+    remains after the statue is removed, not by the statue itself."""
+    tr = from_origin(0.0, 60.0, 1.5, 1.5)
+    ground = np.zeros((40, 40), np.float32)
+    z = np.full((40, 40), 50.0, np.float32)       # roof
+    z[18:22, 18:22] = 80.0                         # statue, top at the target
+    z[19:21, 23] = np.nan                          # gap just outside the cap radius (noise withheld)
+    txy = (0.0 + 20 * 1.5, 60.0 - 20 * 1.5)
+    hi, lo, info = sf.prepare(z, ground, np.zeros_like(z, bool), tr, txy, 80.0, grow=2,
+                              cap_radius=4.0, cap_ring=3.0)
+    assert info["cap"]["cap_z_ft"] == 50.0
+    assert hi[19, 23] == 50.0 and lo[19, 23] == 0.0  # bounded by the roof, not the 80 ft statue
+    assert hi.max() == 50.0
 
 
 # --- endpoint geometry with GDAL --------------------------------------------------------------

@@ -36,12 +36,12 @@ CLASS_KEYS = {vs.VISIBLE: "visible", vs.BLOCKED: "blocked", vs.UNKNOWN: "unknown
 PRIORITY = [vs.UNKNOWN, vs.VISIBLE, vs.BLOCKED, vs.OUT_OF_RANGE]
 
 
-def aggregate_majority(cls: np.ndarray, f: int) -> np.ndarray:
-    """Display cell = most common native class among its f x f cells (ties by PRIORITY)."""
+def aggregate_majority(cls: np.ndarray, f: int, priority=PRIORITY) -> np.ndarray:
+    """Display cell = most common native class among its f x f cells (ties by `priority`)."""
     h, w = cls.shape[0] // f * f, cls.shape[1] // f * f
     blocks = cls[:h, :w].reshape(h // f, f, w // f, f)
-    counts = np.stack([(blocks == k).sum(axis=(1, 3)) for k in PRIORITY])  # (k, H, W)
-    return np.asarray(PRIORITY, np.uint8)[np.argmax(counts, axis=0)]
+    counts = np.stack([(blocks == k).sum(axis=(1, 3)) for k in priority])  # (k, H, W)
+    return np.asarray(priority, np.uint8)[np.argmax(counts, axis=0)]
 
 
 def erode(mask: np.ndarray, r: int) -> np.ndarray:
@@ -70,9 +70,12 @@ def narrow_feature_stats(native_vis: np.ndarray, cell_ft: float, display_ft: flo
             "narrow_mask": narrow}
 
 
-def polygonize(cls: np.ndarray, transform, tolerance: float, to_geo) -> tuple[list[dict], dict]:
+def polygonize(cls: np.ndarray, transform, tolerance: float, to_geo, keys=None,
+               labels=None) -> tuple[list[dict], dict]:
+    keys = CLASS_KEYS if keys is None else keys
+    labels = vs.CLASS_NAMES if labels is None else labels
     feats, stats = [], {}
-    for k, name in CLASS_KEYS.items():
+    for k, name in keys.items():
         mask = cls == k
         if not mask.any():
             stats[name] = {"polygons": 0, "vertices": 0}
@@ -86,7 +89,7 @@ def polygonize(cls: np.ndarray, transform, tolerance: float, to_geo) -> tuple[li
         stats[name] = {"polygons": n, "vertices": int(shapely.get_num_coordinates(geo)),
                        "area_ft2_raster": float(mask.sum() * abs(transform.a * transform.e)),
                        "area_ft2_vector_before_projection": float(simp.area)}
-        feats.append({"type": "Feature", "properties": {"class": name, "label": vs.CLASS_NAMES[k]},
+        feats.append({"type": "Feature", "properties": {"class": name, "label": labels[k]},
                       "geometry": mapping(geo)})
     return feats, stats
 

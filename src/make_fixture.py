@@ -62,6 +62,27 @@ def main(argv=None):
         "class_area_fraction": counts,
         "text_summary": "SYNTHETIC TEST PATTERN. These rings are not a model of anything; real results are not published yet.",
         "polygons": stats}, indent=1))
+    # Synthetic versions of the other model layers: same rings, with square "buildings".
+    import display2
+    surf = cls.copy()
+    surf[(cls == vs.VISIBLE) & ((np.indices(cls.shape)[0] // 12 + np.indices(cls.shape)[1] // 12) % 5 == 0)] = vs.BLOCKED
+    surf[::40, ::40] = vs.INSIDE
+    diff = np.where(cls == vs.VISIBLE, np.where(surf == vs.BLOCKED, 3, np.where(surf == vs.INSIDE, 4, 1)),
+                    np.where(surf == vs.INSIDE, 6, 2)).astype(np.uint8)
+    diff[cls == vs.UNKNOWN] = 7
+    diff[cls == vs.OUT_OF_RANGE] = 8
+    for lid, c, keys, labels in (("surveyed-surface", surf, display2.SURF_KEYS, vs.SURFACE_CLASS_NAMES),
+                                 ("model-difference", diff, display2.DIFF_KEYS,
+                                  {k: f"synthetic {v}" for k, v in display2.DIFF_KEYS.items()})):
+        fs, st = display.polygonize(c, tr, tolerance=CELL / 2, to_geo=to_geo, keys=keys, labels=labels)
+        for f in fs:
+            f["properties"]["synthetic"] = True
+        (out / f"{lid}.geojson").write_text(json.dumps(
+            {"type": "FeatureCollection", "name": f"{lid} (SYNTHETIC FIXTURE)", "features": fs}, separators=(",", ":")))
+        (out / f"{lid}.meta.json").write_text(json.dumps({
+            "synthetic": True, "class_area_fraction": {keys[k]: float((c == k).mean()) for k in keys},
+            "text_summary": "SYNTHETIC TEST PATTERN. Rings and squares, not a model of anything; real results are not published yet.",
+            "polygons": st}, indent=1))
     area = shapely.transform(shapely.segmentize(box(*AREA), 100.0),
                              lambda c: np.column_stack(to_geo.transform(c[:, 0], c[:, 1])))
     lon, lat = to_geo.transform(*TARGET)

@@ -1,0 +1,64 @@
+# Slice 2 experiment: the "2024 surveyed surface" model in the Slice 1 study area.
+# Used by src/slice2.py. Units: WISCRS Dane (EPSG:7599) US survey feet, NAVD88 (GEOID18).
+# Area, target, eye height, curvature and cell size are taken from config/slice1.toml so
+# that the two models are compared on exactly the same grid and endpoints.
+
+[surface]
+label = "2024 surveyed surface"
+# Kept returns: not withheld, and not class 7 (low noise) or 18 (high noise).
+# Everything else (1 unclassified, 2 ground, 9 water, 17 bridge deck, 20 ignored ground)
+# is kept; in this delivery buildings, trees, wires and vehicles are all class 1.
+excluded_classes = [7, 18]
+# Land cells with no kept return get two gap SCENARIOS (assumptions, not bounds):
+#   "gaps empty"  = bare ground;
+#   "gaps filled" = highest kept return in the nearest ring of cells that has any, searching
+#                   up to gap_grow_cells (60 ft); a wall of unlimited height beyond that.
+# A cell whose answer differs between the scenarios is reported as unknown.
+gap_grow_cells = 40
+# A return this far above bare ground counts as "raised" for the multiple-return indicator.
+raised_ft = 3.0
+
+[target_object]
+# The statue is the target. Its own returns, extruded into solid columns, would block steep
+# lines to its tip (tests/test_surface.py). Inside this radius of the target, the surface is set
+# to the highest kept return in the ring from radius to radius + cap_ring_ft (the
+# lantern top). The lantern, dome and building outside the radius are unchanged.
+radius_ft = 6.0
+cap_ring_ft = 3.0
+
+[sensitivity]
+# Scenarios, not uncertainty bounds or probabilities.
+cap_radius_ft = [0.0, 4.5, 9.0]   # 0 = no cap: the statue's own returns are obstacles
+open_thin = true                  # remove features narrower than 3 cells (4.5 ft)
+eye_heights_ft = [3.5, 10.0]
+gap_grow_cells = [2]              # fill only from returns within 3 ft; unlimited wall beyond
+
+[validation]
+random_cells = 1500
+seed = 20261223
+step_cells = 0.25
+
+[sightlines]
+# Representative analysis samples, chosen by rule from OpenStreetMap. Street samples are on
+# the street centreline: they are places to test the model, NOT places to stand.
+overpass = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+bbox = [43.05, -89.42, 43.09, -89.36]   # south, west, north, east
+streets = ["State Street", "King Street", "Martin Luther King Junior Boulevard", "Wisconsin Avenue",
+           "East Washington Avenue", "West Washington Avenue"]
+street_distances_ft = [1000.0, 2500.0]
+street_tolerance_ft = 250.0
+# Parks: one point per park, shapely's representative point of the OSM polygon.
+# The group is a desk label for choosing a spread of settings; the data describe each point.
+parks = [
+  ["Capitol Square", "open, beside the building"],
+  ["Library Mall", "open"],
+  ["Henry Mall", "open"],
+  ["Law Park", "shoreline"],
+  ["James Madison Park", "shoreline"],
+  ["Brittingham Park", "shoreline"],
+  ["B.B. Clarke Beach Park", "shoreline"],
+  ["Alumni Park", "shoreline"],
+  ["Orton Park", "tree-covered"],
+  ["Henry Vilas Park", "tree-covered"],
+  ["Period Garden Park", "tree-covered"],
+]

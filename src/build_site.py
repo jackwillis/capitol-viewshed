@@ -22,7 +22,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ["index.html", "app.js", "style.css", "layers.json", "vendor"]
-DATA_FILES = ["terrain-only.geojson", "terrain-only.meta.json", "analysis-area.geojson", "desk-candidates.geojson"]
+def registered_data(reg: dict) -> list[str]:
+    """File names under data/ that available layers in the registry need."""
+    out = []
+    for d in reg["models"] + reg["overlays"]:
+        if d.get("status") == "available":
+            for key in ("data", "meta"):
+                if d.get(key):
+                    out.append(d[key].removeprefix("data/"))
+    return out
 
 
 def check_relative(site: Path) -> list[str]:
@@ -70,12 +78,14 @@ def main(argv=None):
         import make_fixture
         make_fixture.main(["--out", str(data)])
     else:
-        meta = json.loads((args.local_data / "terrain-only.meta.json").read_text())
-        if not meta.get("synthetic") and not args.allow_derived_data:
-            raise SystemExit("refusing to include real derived data without --allow-derived-data "
-                             "(redistribution terms unconfirmed)")
+        files = registered_data(json.loads((ROOT / "web" / "layers.json").read_text()))
+        for f in files:
+            if f.endswith(".meta.json") and not json.loads((args.local_data / f).read_text()).get("synthetic") \
+                    and not args.allow_derived_data:
+                raise SystemExit(f"refusing to include real derived data ({f}) without --allow-derived-data "
+                                 "(redistribution terms unconfirmed)")
         data.mkdir()
-        for f in DATA_FILES:
+        for f in files:
             shutil.copy2(args.local_data / f, data / f)
 
     problems = check_relative(out)

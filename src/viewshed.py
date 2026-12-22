@@ -36,7 +36,7 @@ CLASS_NAMES = {VISIBLE: "terrain permits line of sight", BLOCKED: "terrain block
                UNKNOWN: "unknown (input no data on the line)", OUT_OF_RANGE: "outside analysis range"}
 SURFACE_CLASS_NAMES = {VISIBLE: "surveyed surface permits line of sight",
                        BLOCKED: "surveyed surface blocks the line",
-                       UNKNOWN: "unknown (depends on cells with no LiDAR return)",
+                       UNKNOWN: "unknown (answer depends on the gap scenario for cells with no LiDAR return)",
                        OUT_OF_RANGE: "outside analysis range",
                        INSIDE: "eye position is inside the surveyed surface (roof, canopy, vehicle or other object)"}
 NODATA_FILL = 1.0e6  # replaces input nodata, once high and once low, to bound its influence
@@ -235,7 +235,9 @@ def _surface_class(need, surf, ground, eye):
 
 def classify_surface(res: SurfaceResult, eye: float) -> np.ndarray:
     """Visible / blocked / inside the surface at eye height `eye` above bare ground.
-    A cell whose class differs between the high and low surfaces is unknown."""
+    A cell whose class differs between the two gap scenarios ("gaps filled" =
+    surf_hi, "gaps empty" = surf_lo) is unknown. Agreement is not proof: both
+    scenarios are assumptions about what the survey missed."""
     hi = _surface_class(res.need_hi, res.surf_hi, res.ground, eye)
     lo = _surface_class(res.need_lo, res.surf_lo, res.ground, eye)
     cls = np.where(hi == lo, hi, UNKNOWN).astype(np.uint8)

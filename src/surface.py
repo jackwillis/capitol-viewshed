@@ -59,30 +59,45 @@ def _neighbour_max(a: np.ndarray) -> np.ndarray:
 
 
 def gap_bounds(dsm: np.ndarray, ground: np.ndarray, water: np.ndarray, *, grow: int,
-               unbounded: float = 1.0e6):
-    """High and low surfaces for cells with no kept return.
+               min_grow: int = 2, unbounded: float = 1.0e6):
+    """Two gap scenarios for cells with no kept return.
 
-    * Water (hydro-flattened in the DEM) with no return: the water level, high
-      and low. LiDAR rarely returns from water, and the level is known.
-    * Land gap, low: bare ground (nothing there).
-    * Land gap, high: the highest kept return in the (2*grow+1)-cell square
-      window around it, taken from the original returns (never from other
-      filled cells). A cell with no return in that window is not bounded by
-      its neighbours and gets `unbounded`, which makes every line through it
-      unknown rather than guessed.
+    These are modelling assumptions, not bounds on the true surface: a gap can
+    hide an object taller than anything around it, and an empty-looking gap can
+    hold something. A cell whose answer differs between the scenarios is
+    reported as unknown; agreement means only that this choice does not matter.
+
+    * Water (hydro-flattened in the DEM) with no return: the water level in both
+      scenarios. LiDAR rarely returns from water, and the level is known.
+    * "Gaps empty" (returned as `low`): bare ground.
+    * "Gaps filled" (returned as `high`): the highest kept return among the
+      returns around the gap: the (2*min_grow+1)-cell square window of
+      original returns (never other filled cells), grown one ring at a time
+      only where that window holds no return, up to `grow` cells. A gap with no return within `grow` cells gets `unbounded`,
+      which makes every line through it unknown rather than guessed. (Names
+      `high`/`low` mean only that filled >= empty everywhere.)
     Both surfaces are then raised to at least bare ground, so the surface
     never lies below the DEM.
     Returns (high, low, info).
     """
     gap = np.isnan(dsm)
     land_gap = gap & ~water
-    win = dsm
-    for _ in range(grow):  # k passes of a 3x3 max == one (2k+1)x(2k+1) max
-        win = _neighbour_max(win)
     hi = dsm.copy()
-    filled = land_gap & ~np.isnan(win)
-    hi[filled] = win[filled]
-    unb = land_gap & np.isnan(win)
+    todo = land_gap.copy()
+    win = dsm
+    reach = {}
+    for k in range(1, max(grow, min_grow) + 1):  # k passes of a 3x3 max == one (2k+1)x(2k+1) max
+        win = _neighbour_max(win)
+        if k < min_grow:
+            continue
+        new = todo & ~np.isnan(win)
+        hi[new] = win[new]
+        todo &= ~new
+        reach[k] = int(new.sum())
+        if not todo.any():
+            break
+    filled = land_gap & ~todo
+    unb = todo
     hi[unb] = unbounded
     hi[gap & water] = ground[gap & water]
     lo = np.where(gap, ground, dsm)
@@ -90,7 +105,7 @@ def gap_bounds(dsm: np.ndarray, ground: np.ndarray, water: np.ndarray, *, grow: 
     lo = np.maximum(lo, ground).astype(np.float32)
     info = {"gap_cells": int(gap.sum()), "water_gap_cells": int((gap & water).sum()),
             "land_gap_cells": int(land_gap.sum()), "land_gap_bounded_by_neighbours": int(filled.sum()),
-            "land_gap_unbounded": int(unb.sum()),
+            "land_gap_unbounded": int(unb.sum()), "land_gap_filled_at_ring_cells": reach,
             "cells_raised_to_ground": int((~gap & (dsm < ground)).sum())}
     return hi, lo, info
 
@@ -124,12 +139,13 @@ def open_thin(surface: np.ndarray, ground: np.ndarray, size: int = 3) -> np.ndar
 
 
 def cap_target_object(surfaces, transform, target_xy, radius: float, cap_z: float):
-    """Inside `radius` of the target, lower each surface to `cap_z` (in place).
+    """Inside `radius` of the target, set each surface to `cap_z` (in place).
 
     The target is the top of an object (the statue) whose own returns would
-    otherwise be extruded into a solid column and block steep lines to its tip.
-    Everything outside the radius, and everything below `cap_z`, is unchanged.
-    Returns the number of cells inside the radius.
+    otherwise be extruded into solid columns and block steep lines to its tip.
+    The object is replaced by a flat disc at `cap_z` (the top of what it stands
+    on), identical in every surface, so the target's own cell is never a gap.
+    Everything outside the radius is unchanged. Returns the number of cells set.
     """
     h, w = surfaces[0].shape
     cell = transform.a
@@ -140,5 +156,54 @@ def cap_target_object(surfaces, transform, target_xy, radius: float, cap_z: floa
     win = np.hypot(xs[None, c0:c1] - target_xy[0], ys[r0:r1, None] - target_xy[1]) <= radius
     for s in surfaces:
         sub = s[r0:r1, c0:c1]
-        sub[win] = np.minimum(sub[win], cap_z)
+        sub[win] = cap_z
     return int(win.sum())
+
+
+def cap_level(zmax: np.ndarray, transform, target_xy, radius: float, ring: float) -> float:
+    """Highest kept return in the ring from `radius` to `radius + ring` around
+    the target: the top of what the target object stands on."""
+    h, w = zmax.shape
+    cell = transform.a
+    xs = transform.c + cell * (np.arange(w) + 0.5)
+    ys = transform.f - cell * (np.arange(h) + 0.5)
+    pad = radius + ring + cell
+    c0, c1 = np.searchsorted(xs, [target_xy[0] - pad, target_xy[0] + pad])
+    r0, r1 = np.searchsorted(-ys, [-(target_xy[1] + pad), -(target_xy[1] - pad)])
+    d = np.hypot(xs[None, c0:c1] - target_xy[0], ys[r0:r1, None] - target_xy[1])
+    sub = zmax[r0:r1, c0:c1]
+    m = (d > radius) & (d <= radius + ring) & ~np.isnan(sub)
+    if not m.any():
+        raise ValueError("no kept returns in the ring around the target object")
+    return float(sub[m].max())
+
+
+def prepare(zmax, ground, water, transform, target_xy, target_z, *, grow: int, cap_radius: float,
+            cap_ring: float, thin_removed: bool = False):
+    """High and low obstruction surfaces from the highest-return grid.
+
+    Order matters: the target object is removed *before* gaps are bounded, so a
+    gap beside the statue cannot borrow the statue's own height as its upper
+    bound; and the cap is applied again at the end so the target's cell is the
+    same in both surfaces. Returns (high, low, info).
+    """
+    z = zmax.copy()
+    info = {}
+    if cap_radius > 0:
+        cap_z = cap_level(zmax, transform, target_xy, cap_radius, cap_ring)
+        info["cap"] = {"radius_ft": cap_radius, "cap_z_ft": cap_z,
+                       "cells": cap_target_object([z], transform, target_xy, cap_radius, cap_z)}
+    hi, lo, gi = gap_bounds(z, ground, water, grow=grow)
+    info.update(gi)
+    if thin_removed:
+        hi, lo = open_thin(hi, ground), open_thin(lo, ground)
+    row, col, _ = cell_index(np.array([target_xy[0]]), np.array([target_xy[1]]), transform, z.shape)
+    tc = (int(row[0]), int(col[0]))
+    if cap_radius > 0:
+        cap_target_object([hi, lo], transform, target_xy, cap_radius, info["cap"]["cap_z_ft"])
+    else:
+        # No cap: the object's returns are obstacles. Pin the target's own cell to
+        # its high value in both surfaces so the target height is defined.
+        hi[tc] = lo[tc] = min(float(hi[tc]), target_z)
+        info["cap"] = {"radius_ft": 0.0, "target_cell_pinned_to_ft": float(hi[tc])}
+    return hi, lo, info

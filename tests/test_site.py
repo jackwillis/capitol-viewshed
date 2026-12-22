@@ -29,11 +29,27 @@ def test_fixture_site_has_every_registered_asset(site):
         assert (site / name).exists(), name
 
 
-def test_fixture_is_marked_synthetic_everywhere(site):
-    meta = json.loads((site / "data/terrain-only.meta.json").read_text())
+MODELS = ("terrain-only", "surveyed-surface", "model-difference")
+
+
+@pytest.mark.parametrize("lid", MODELS)
+def test_fixture_is_marked_synthetic_everywhere(site, lid):
+    meta = json.loads((site / f"data/{lid}.meta.json").read_text())
     assert meta["synthetic"] is True and "SYNTHETIC" in meta["text_summary"]
-    gj = json.loads((site / "data/terrain-only.geojson").read_text())
+    gj = json.loads((site / f"data/{lid}.geojson").read_text())
     assert gj["features"] and all(f["properties"]["synthetic"] for f in gj["features"])
+
+
+def test_every_model_class_in_fixture_has_a_legend_entry(site):
+    reg = json.loads((site / "layers.json").read_text())
+    for m in reg["models"]:
+        if m["status"] != "available":
+            continue
+        legend = reg["classSets"][m["classes"]]
+        gj = json.loads((site / m["data"]).read_text())
+        assert {f["properties"]["class"] for f in gj["features"]} <= set(legend), m["id"]
+    surf = json.loads((site / "data/surveyed-surface.geojson").read_text())
+    assert {f["properties"]["class"] for f in surf["features"]} == CLASSES | {"inside"}
 
 
 def test_fixture_layer_keeps_all_four_states_with_valid_geometry(site):
@@ -50,9 +66,11 @@ def test_fixture_layer_keeps_all_four_states_with_valid_geometry(site):
     assert vis.area > 0
 
 
-def test_real_data_is_refused_without_explicit_permission(tmp_path):
+@pytest.mark.parametrize("real", MODELS)
+def test_real_data_is_refused_without_explicit_permission(tmp_path, real):
     d = tmp_path / "data"; d.mkdir()
-    (d / "terrain-only.meta.json").write_text(json.dumps({"synthetic": False}))
+    for lid in MODELS:  # one real layer among synthetic ones is enough to refuse
+        (d / f"{lid}.meta.json").write_text(json.dumps({"synthetic": lid != real}))
     with pytest.raises(SystemExit, match="refusing"):
         build_site.main(["--out", str(tmp_path / "s"), "--local-data", str(d)])
 
@@ -66,7 +84,9 @@ def test_no_root_relative_paths_in_viewer_sources():
 def test_layer_registry_lists_planned_models_without_data():
     reg = json.loads((ROOT / "web/layers.json").read_text())
     ids = {m["id"]: m for m in reg["models"]}
-    assert ids["terrain-only"]["status"] == "available"
-    for planned in ("terrain-buildings", "terrain-buildings-vegetation", "model-difference"):
+    for lid in MODELS:
+        assert ids[lid]["status"] == "available" and ids[lid]["classes"] in reg["classSets"]
+    for planned in ("terrain-buildings", "terrain-buildings-vegetation"):
         assert ids[planned]["status"] == "planned" and "data" not in ids[planned]
-    assert set(reg["classes"]) == CLASSES
+    assert set(reg["classSets"]["terrain"]) == CLASSES
+    assert set(reg["classSets"]["surface"]) == CLASSES | {"inside"}
