@@ -1,0 +1,89 @@
+"""Assemble the static viewer for GitHub Pages (or local review) into one directory.
+
+    python -I src/build_site.py --out _site --fixture          # CI: synthetic data only
+    python -I src/build_site.py --out _site --local-data web/data --allow-derived-data
+                                                                # local review of real results
+
+Real derived data is refused unless --allow-derived-data is given. The CI
+workflow never passes it: the redistribution terms for derived rasters and
+polygons are not yet confirmed (docs/data-sources.md, open item 1).
+All asset paths are relative, so the site works at a project-site prefix such
+as https://<user>.github.io/capitol-viewshed/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ["index.html", "app.js", "style.css", "layers.json", "vendor"]
+DATA_FILES = ["terrain-only.geojson", "terrain-only.meta.json", "analysis-area.geojson", "desk-candidates.geojson"]
+
+
+def check_relative(site: Path) -> list[str]:
+    """Flag root-relative or off-site asset references that would break under a Pages prefix."""
+    bad = []
+    for p in [site / "index.html", site / "app.js", site / "style.css"]:
+        text = p.read_text()
+        for m in re.finditer(r'''(?:src|href)=["']([^"']+)["']|fetch\(["']([^"']+)["']''', text):
+            url = m.group(1) or m.group(2)
+            if url.startswith("/") and not url.startswith("//"):
+                bad.append(f"{p.name}: root-relative {url}")
+    reg = json.loads((site / "layers.json").read_text())
+    for d in reg["models"] + reg["overlays"]:
+        for key in ("data", "meta"):
+            if d.get(key) and d.get("status") == "available":
+                if d[key].startswith("/"):
+                    bad.append(f"layers.json: root-relative {d[key]}")
+                elif not (site / d[key]).exists():
+                    bad.append(f"layers.json: {d['id']} {key} missing from build: {d[key]}")
+    return bad
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path, default=ROOT / "_site")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--fixture", action="store_true", help="generate synthetic layer data")
+    src.add_argument("--local-data", type=Path, help="directory of generated layer data (from src/display.py)")
+    ap.add_argument("--allow-derived-data", action="store_true",
+                    help="permit real derived geographic data in the build (local review only)")
+    args = ap.parse_args(argv)
+
+    out = args.out
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    for name in STATIC:
+        s = ROOT / "web" / name
+        (shutil.copytree if s.is_dir() else shutil.copy2)(s, out / name)
+    (out / ".nojekyll").write_text("")  # serve files as-is
+
+    data = out / "data"
+    if args.fixture:
+        sys.path.insert(0, str(ROOT / "src"))
+        import make_fixture
+        make_fixture.main(["--out", str(data)])
+    else:
+        meta = json.loads((args.local_data / "terrain-only.meta.json").read_text())
+        if not meta.get("synthetic") and not args.allow_derived_data:
+            raise SystemExit("refusing to include real derived data without --allow-derived-data "
+                             "(redistribution terms unconfirmed)")
+        data.mkdir()
+        for f in DATA_FILES:
+            shutil.copy2(args.local_data / f, data / f)
+
+    problems = check_relative(out)
+    if problems:
+        raise SystemExit("site check failed:\n  " + "\n  ".join(problems))
+    size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
+    print(f"site built in {out} ({size / 1e6:.2f} MB)")
+
+
+if __name__ == "__main__":
+    main()

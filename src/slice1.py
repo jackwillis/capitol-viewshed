@@ -99,6 +99,30 @@ def cell_of(transform, x, y):
     return int(r), int(c)
 
 
+LOW_CLEARANCE_FT = 2.0 / 0.3048006096012192  # 2 m: roughly people, cars, fences and hedges, none of which are in a bare-earth DEM
+
+
+def low_stretches(sl, threshold: float) -> dict:
+    """Where the sight line passes less than `threshold` above (curvature-corrected) bare ground,
+    as distance ranges from the observer. The first stretch, next to the observer, is
+    unavoidable whenever the eye height is below the threshold."""
+    dist = (1 - sl.t) * sl.distance           # distance from the observer
+    low = (sl.line - sl.terrain) < threshold
+    o = np.argsort(dist); dist, low, clr = dist[o], low[o], (sl.line - sl.terrain)[o]
+    runs, start = [], None
+    for i, flag in enumerate(low):
+        if flag and start is None:
+            start = i
+        if (not flag or i == len(low) - 1) and start is not None:
+            end = i if flag else i - 1
+            runs.append({"from_ft": float(dist[start]), "to_ft": float(dist[end]),
+                         "min_clearance_ft": float(clr[start:end + 1].min())})
+            start = None
+    # A stretch that starts at the first sample is the observer's own surroundings; others are pinch points.
+    beyond = [r for r in runs if r["from_ft"] > dist[0] + 1e-6]
+    return {"threshold_ft": threshold, "stretches": runs, "pinch_points_away_from_observer": beyond}
+
+
 def summarize(cls: np.ndarray, water: np.ndarray) -> dict:
     land = ~water
     out = {"cells": int(cls.size)}
@@ -249,7 +273,7 @@ def main(argv=None):
             "label": c["label"], "status": "desk candidate; not field-checked", "x_ft": x, "y_ft": y,
             "gdal_need_ft": float(base.need[r_, c_]), "checker_need_ft": sl.min_visible_height,
             "checker_min_clearance_at_eye_ft": sl.min_clearance, "tightest_point": sl.tightest_xy,
-            "checker_min_clearance_beyond_50ft_ft": float(np.min((sl.line - sl.terrain)[(1 - sl.t) * sl.distance > 50.0])),
+            "low_clearance_stretches": low_stretches(sl, LOW_CLEARANCE_FT),
             "distance_ft": sl.distance, "terrain_only_result_at_eye":
                 "terrain permits line of sight" if sl.min_visible_height <= eye else "terrain blocks the line",
             "by_scenario_gdal_need_ft": {}}

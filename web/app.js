@@ -70,6 +70,7 @@ function renderLegend(def, meta) {
   fill("about-includes", def.includes || []);
   fill("about-excludes", def.excludes || []);
   document.getElementById("about-summary").textContent = meta ? meta.text_summary : "";
+  document.getElementById("synthetic-banner").hidden = !(meta && meta.synthetic);
 }
 
 async function showModel(def) {

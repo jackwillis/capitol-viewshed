@@ -274,8 +274,13 @@ def main(argv=None):
         ax.plot(dist, p["line"], "C3-", lw=1, label="sight line (eye 5.25 ft to statue tip)")
         ax.set_xlabel("distance from candidate point (ft)"); ax.set_ylabel("ft NAVD88 (curvature-corrected)")
         c_ = cands[k]
-        ax.set_title(f"{c_['label']}: {c_['terrain_only_result_at_eye']} (smallest clearance more than 50 ft "
-                     f"from the point: {c_['checker_min_clearance_beyond_50ft_ft']:.1f} ft) — terrain only", fontsize=9)
+        lowc = c_["low_clearance_stretches"]
+        pinch = lowc["pinch_points_away_from_observer"]
+        ax.axhline(0, alpha=0)  # keep limits
+        ax.plot(dist, np.array(p["terrain"]) + lowc["threshold_ft"], ":", color="0.4", lw=1,
+                label="2 m above bare ground (people, cars, fences are not in the model)")
+        ax.set_title(f"{c_['label']}: {c_['terrain_only_result_at_eye']} — terrain only. "
+                     f"Line under 2 m above bare ground: {'only within the first ' + format(lowc['stretches'][0]['to_ft'], '.0f') + ' ft of the point' if not pinch else str(len(pinch)) + ' pinch point(s) away from the point'}", fontsize=8)
         ax.set_ylim(820, 1230); ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout(); fig.savefig(d / "profiles.png", dpi=90); plt.close(fig)
 
