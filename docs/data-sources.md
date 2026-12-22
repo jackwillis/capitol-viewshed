@@ -10,7 +10,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
     --cache data/raw --report docs/inspection/slice0-report.json
 ```
 
-The script downloads about 220 MB into `data/raw/`, which is gitignored. That includes the 100 MB vendor metadata zip, four DEM tiles and two LAZ tiles. S3 objects are checked against their MD5 ETags, and SHA-256 hashes go in the report. No system GDAL is needed, because the rasterio and pyproj wheels bundle GDAL 3.12.2 and PROJ 9.8.1. A run on a warm cache takes about 15 s.
+The script downloads about 200 MB into `data/raw/` (about 350 MB once unzipped), which is gitignored. That includes the 100 MB vendor metadata zip, four DEM tiles and two LAZ tiles. S3 objects are checked against their MD5 ETags, and SHA-256 hashes go in the report. No system GDAL is needed, because the rasterio and pyproj wheels bundle GDAL 3.12.2 and PROJ 9.8.1. A run on a warm cache takes about 15 s.
 
 ## Primary source: Dane County 2024 3DEP LiDAR (WI_5County_B24)
 
