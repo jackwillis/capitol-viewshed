@@ -1,0 +1,889 @@
+{
+  "generated_utc": "2026-12-22T20:52:18+00:00",
+  "config": "config/slice0.toml",
+  "software": {
+    "python": "3.15.3",
+    "rasterio": "1.5.2",
+    "gdal": "3.12.2",
+    "pyproj": "3.8.0",
+    "proj": "9.8.1",
+    "laspy": "2.7.0",
+    "numpy": "2.5.5",
+    "shapely": "2.2.0"
+  },
+  "catalog": {
+    "records": [
+      {
+        "id": "5ea20e81-c7c8-4b79-b1bd-e15aea692a10",
+        "title": "Lidar-Derived Tiled DEM for Dane County, WI 2024",
+        "format": "GeoTIFF",
+        "modified": "2025-11-19T19:00:00Z",
+        "search_envelope": {
+          "west": -89.83852827,
+          "east": -89.00869292,
+          "north": 43.29417732,
+          "south": 42.84513517
+        },
+        "references": {
+          "http://schema.org/url": "https://www.sco.wisc.edu/data/elevationlidar/",
+          "https://openindexmaps.org": "https://web.s3.wisc.edu/rml-gisdata/indexes/Dane_tiled_DEM_USGS_2024.geojson",
+          "http://www.isotc211.org/schemas/2005/gmd/": "https://web.s3.wisc.edu/rml-gisdata/metadata/Dane_LIDAR_USGS_2024.xml"
+        },
+        "fetched": {
+          "url": "https://geodiscovery.uwm.edu/catalog/5ea20e81-c7c8-4b79-b1bd-e15aea692a10/raw",
+          "path": "data/raw/catalog/5ea20e81-c7c8-4b79-b1bd-e15aea692a10.json",
+          "bytes": 1664,
+          "md5": "b9771a1349991e49ce52872344dc5bf8",
+          "sha256": "66b32bc30cc378d742a4f6e188891a8a83359af23c71615f691c1ef2882d8f6b",
+          "etag_verified": false
+        }
+      },
+      {
+        "id": "2b312441-7bf8-4ead-9494-261dfe944c9b",
+        "title": "Lidar-Derived Classified LAS for Dane County, WI 2024",
+        "format": "LAZ",
+        "modified": "2025-11-19T19:00:00Z",
+        "search_envelope": {
+          "west": -89.83852827,
+          "east": -89.00869292,
+          "north": 43.29417732,
+          "south": 42.84513517
+        },
+        "references": {
+          "http://schema.org/url": "https://www.sco.wisc.edu/data/elevationlidar/",
+          "https://openindexmaps.org": "https://web.s3.wisc.edu/rml-gisdata/indexes/Dane_Classified_LAS_USGS_2024.geojson",
+          "http://www.isotc211.org/schemas/2005/gmd/": "https://web.s3.wisc.edu/rml-gisdata/metadata/Dane_LIDAR_USGS_2024.xml"
+        },
+        "fetched": {
+          "url": "https://geodiscovery.uwm.edu/catalog/2b312441-7bf8-4ead-9494-261dfe944c9b/raw",
+          "path": "data/raw/catalog/2b312441-7bf8-4ead-9494-261dfe944c9b.json",
+          "bytes": 1764,
+          "md5": "62f5773f5d29d9cbaaf0863a0e9d44a8",
+          "sha256": "51a0679fb447be9dee897d36929473b987ce9b26b6432f6cc39ea2969f576e07",
+          "etag_verified": false
+        }
+      },
+      {
+        "id": "cc2f4675-a2d0-4ba5-a0ef-70d96497d4d0",
+        "title": "Lidar-Derived Breaklines for Dane County, WI 2024",
+        "format": "Geodatabase",
+        "modified": "2025-11-19T19:00:00Z",
+        "search_envelope": {
+          "west": -89.83852827,
+          "east": -89.00869292,
+          "north": 43.29417732,
+          "south": 42.84513517
+        },
+        "references": {
+          "http://schema.org/url": "https://www.sco.wisc.edu/data/elevationlidar/",
+          "http://schema.org/downloadUrl": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Hydro_Breaklines/Dane_breaklines_2024.zip",
+          "http://www.isotc211.org/schemas/2005/gmd/": "https://web.s3.wisc.edu/rml-gisdata/metadata/Dane_LIDAR_USGS_2024.xml"
+        },
+        "fetched": {
+          "url": "https://geodiscovery.uwm.edu/catalog/cc2f4675-a2d0-4ba5-a0ef-70d96497d4d0/raw",
+          "path": "data/raw/catalog/cc2f4675-a2d0-4ba5-a0ef-70d96497d4d0.json",
+          "bytes": 1678,
+          "md5": "b704c97be3f5bd536fb1ab04b2928768",
+          "sha256": "8cde7ca16adcf00446ad8e62d10d2e852e9b3d91693dbbdf6523892e113b427c",
+          "etag_verified": false
+        }
+      }
+    ],
+    "iso_xml": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/rml-gisdata/metadata/Dane_LIDAR_USGS_2024.xml",
+        "path": "data/raw/catalog/Dane_LIDAR_USGS_2024.xml",
+        "bytes": 35661,
+        "md5": "de78343099c46dbdf97769f36d9d124b",
+        "sha256": "729fbc71a09b790b26556c9a9c76bffc76f0253d7cacea8e2edcf3ff21271084",
+        "etag_verified": true
+      },
+      "bbox": {
+        "westBoundLongitude": -91.55581,
+        "eastBoundLongitude": -90.770291,
+        "southBoundLatitude": 46.15449,
+        "northBoundLatitude": 46.959189
+      },
+      "reference_system_codes": [
+        "7599"
+      ],
+      "county_at_bbox_centre": [
+        {
+          "NAME": "Bayfield County",
+          "GEOID": "55007"
+        }
+      ]
+    },
+    "census_dane_county_extent": {
+      "west": -89.83857500006002,
+      "south": 42.845036000197155,
+      "east": -89.00872899967227,
+      "north": 43.294197999854696
+    }
+  },
+  "vendor_metadata": {
+    "fetched": {
+      "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Metadata/Metadata.zip",
+      "path": "data/raw/delivery/Metadata.zip",
+      "bytes": 100941162,
+      "md5": "7bd2831a55665e28c8873abb993c4e39",
+      "sha256": "9d852159f9936a129bcfdf158a491551caf69b6578f5b21dcd01a0d23a9cd018",
+      "etag_verified": true
+    },
+    "files": [
+      "FOCUSOnDelivery_Dane.pdf",
+      "WI5_County_B24_Lidar_Report.pdf",
+      "WI_5County_B24_DaneCounty_Breakline.xml",
+      "WI_5County_B24_DaneCounty_ClassifiedPointCloud.xml",
+      "WI_5County_B24_DaneCounty_DEM.xml",
+      "WI_5County_B24_DaneCounty_Intensity.xml",
+      "WI_5County_B24_Dane_WISCRS_SurveyReport.pdf"
+    ],
+    "dem": {
+      "title": "WI_5County_B24, Dane County; DEM",
+      "pubdate": "20250919",
+      "begdate": "20240410",
+      "enddate": "20240415",
+      "supplinf": "Raster File Type = GeoTIFF; Bit Depth/Pixel Type = 32-bit float; Raster Cell Size = 0.5 meter; Interpolation or Resampling Technique = Triangulated Irregular Network (TIN), Linear Interpolation, Proprietary; Required Vertical Accuracy = 0.196",
+      "rowcount": "4500",
+      "colcount": "4500",
+      "absres": "0.5",
+      "ordres": "0.5",
+      "plandu": "Foot US",
+      "longcm": "-89",
+      "latprjo": "43.0695160375",
+      "feast": "811000",
+      "fnorth": "480943.886",
+      "horizdn": "North American Datum of 1983 (2011)",
+      "altdatum": "NAVD88 Geoid 18",
+      "altunits": "Foot US",
+      "westbc": "-89.8422360961",
+      "eastbc": "-88.988824494",
+      "northbc": "43.2950684729",
+      "southbc": "42.8402131555",
+      "accconst": "No restrictions apply to these data.",
+      "useconst": "None. However, users should be aware that temporal changes may have occurred since this dataset was collected and that some parts of these data may no longer represent actual surface conditions. Users should not use these data for critical applications without a full awareness of their limitations. Acknowledgement of the organization providing these data to the public would be appreciated for products derived from these data.",
+      "horizpar": "This data set was produced to meet ASPRS Positional Accuracy Standards for Digital Geospatial Data (2014) for a 22 (cm) RMSEh Horizontal Accuracy Class which equates to Positional Horizontal Accuracy = +/- 38 cm at a 95% confidence level.",
+      "mentions_class_10": false
+    },
+    "point_cloud": {
+      "title": [
+        "WI_5County_B24, Dane County; Classified Point Cloud",
+        "Ground Control for the WI_5County_B24, Dane County Project"
+      ],
+      "pubdate": [
+        "20250919",
+        "20250919"
+      ],
+      "begdate": "20240410",
+      "enddate": "20240415",
+      "supplinf": "Contract No. 140G0221D0012, Task Order No. 140G0224F0128; CONTRACTOR: NV5 Geospatial",
+      "absres": "0.001",
+      "ordres": "0.001",
+      "plandu": "Foot US",
+      "longcm": "-89",
+      "latprjo": "43.0695160375",
+      "feast": "811000",
+      "fnorth": "480943.886",
+      "horizdn": "North American Datum of 1983 (2011)",
+      "altdatum": "NAVD88 Geoid 18",
+      "altunits": "Foot US",
+      "westbc": "-89.8422360961",
+      "eastbc": "-88.988824494",
+      "northbc": "43.2950684729",
+      "southbc": "42.8402131555",
+      "accconst": "No restrictions apply to these data.",
+      "useconst": "None. However, users should be aware that temporal changes may have occurred since this dataset was collected and that some parts of these data may no longer represent actual surface conditions. Users should not use these data for critical applications without a full awareness of their limitations. Acknowledgement of the organization providing these data to the public would be appreciated for products derived from these data.",
+      "horizpar": "This data set was produced to meet ASPRS Positional Accuracy Standards for Digital Geospatial Data (2014) for a 22 (cm) RMSEh Horizontal Accuracy Class which equates to Positional Horizontal Accuracy = +/- 38 cm at a 95% confidence level.",
+      "ldrsens": "Riegl VQ1560iiS",
+      "ldrnps": "0.35",
+      "ldrdens": "8.0",
+      "ldranps": "0.35",
+      "ldradens": "8.16",
+      "lasver": "1.4",
+      "lasprf": "6",
+      "laswheld": "Withheld (ignore) points were identified in these files using the standard LAS Withheld bit.",
+      "lasolap": "Any overage point deemed geometrically reliable will be used within the normal classification schema. Overage points are not specifically flagged with any special bit value.",
+      "classes": {
+        "1": "Processed, but Unclassified",
+        "2": "Bare-Earth Ground",
+        "7": "Low Noise",
+        "9": "Water",
+        "17": "Bridge Decks",
+        "18": "High Noise",
+        "20": "Ignored Ground"
+      },
+      "mentions_class_10": true
+    }
+  },
+  "tile_index": {
+    "fetched": {
+      "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Tile_Index/WI_5County_B24_7599_EI.zip",
+      "path": "data/raw/delivery/tile_index.zip",
+      "bytes": 182547,
+      "md5": "5258be28d4b1c7edeb4ce7ec4f3eeb51",
+      "sha256": "09cef842ef96e70856284d75178da12e58aa97cb4fa31e9975175707795d1d95",
+      "etag_verified": true
+    },
+    "prj_name": "NAD83(2011) / WISCRS Dane (ftUS)",
+    "prj_epsg": 7599,
+    "tiles": 7116,
+    "full_2250ft_tiles": 6757,
+    "clipped_edge_tiles": 359,
+    "naming_rule_holds_for_full_tiles": true,
+    "union_area_sq_mi": 1253.762235810974,
+    "union_bbox_nad83_2011": {
+      "west": -89.83974286416463,
+      "south": 42.84102004955882,
+      "east": -88.99094711245553,
+      "north": 43.29506670937082
+    },
+    "bucket": {
+      "dem_zips": 7116,
+      "laz_files": 7075,
+      "index_tiles_without_dem": [],
+      "index_tiles_without_laz": [
+        "699533",
+        "724549",
+        "729553",
+        "796488",
+        "798486",
+        "798488",
+        "801488",
+        "801492",
+        "803492",
+        "805490",
+        "805492",
+        "807490",
+        "807492",
+        "807499",
+        "810488",
+        "810490",
+        "810492",
+        "810499",
+        "812490",
+        "812492",
+        "812495",
+        "812499",
+        "814488",
+        "814492",
+        "816486",
+        "816488",
+        "816492",
+        "819488",
+        "819492",
+        "819499",
+        "821488",
+        "823477",
+        "825477",
+        "828481",
+        "830481",
+        "850438",
+        "850443",
+        "852438",
+        "855438",
+        "857438",
+        "920405"
+      ],
+      "dem_zip_sizes": [
+        9443913
+      ]
+    },
+    "catalog_geojson": {
+      "dem_features": 7116,
+      "laz_features": 7075,
+      "laz_names_missing": [
+        "699533",
+        "724549",
+        "729553",
+        "796488",
+        "798486",
+        "798488",
+        "801488",
+        "801492",
+        "803492",
+        "805490",
+        "805492",
+        "807490",
+        "807492",
+        "807499",
+        "810488",
+        "810490",
+        "810492",
+        "810499",
+        "812490",
+        "812492",
+        "812495",
+        "812499",
+        "814488",
+        "814492",
+        "816486",
+        "816488",
+        "816492",
+        "819488",
+        "819492",
+        "819499",
+        "821488",
+        "823477",
+        "825477",
+        "828481",
+        "830481",
+        "850438",
+        "850443",
+        "852438",
+        "855438",
+        "857438",
+        "920405"
+      ],
+      "geometry_rel_symdiff_median": 0.004103220161477377,
+      "geometry_rel_symdiff_over_1pct": 126,
+      "worst": [
+        {
+          "tile": "697519",
+          "rel_symdiff": 1.741541312399705
+        },
+        {
+          "tile": "697526",
+          "rel_symdiff": 1.5797419013665073
+        },
+        {
+          "tile": "697522",
+          "rel_symdiff": 0.8240497756475333
+        },
+        {
+          "tile": "697517",
+          "rel_symdiff": 0.6505798183203697
+        },
+        {
+          "tile": "697524",
+          "rel_symdiff": 0.5866995321327357
+        }
+      ]
+    },
+    "swath_dates_utc": {
+      "2024-04-15": 25,
+      "2024-04-10": 10,
+      "2024-04-16": 1
+    }
+  },
+  "dem_tiles": {
+    "819481": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Raster_DEM_Tiles/Raster_DEM_Tiles/819481.zip",
+        "path": "data/raw/dem/819481.zip",
+        "bytes": 9443913,
+        "md5": "cb8f11cb723194a72c97aefbbfd04320",
+        "sha256": "da209fda0149864770c5f0069bca095bee6a77a90be7e9044681dccf6c974b67",
+        "etag_verified": true
+      },
+      "file": "819481.tif",
+      "driver": "GTiff",
+      "dtype": "float32",
+      "width": 1500,
+      "height": 1500,
+      "cell_size": [
+        1.5,
+        1.5
+      ],
+      "bounds": [
+        819000.0,
+        481500.0,
+        821250.0,
+        483750.0
+      ],
+      "nodata": -999999.0,
+      "nodata_cells": 0,
+      "units_tag": "US survey foot",
+      "compression": null,
+      "area_or_point": "Area",
+      "crs_name": "NAD83(2011) / WISCRS Dane (ftUS)",
+      "crs_epsg": 7599,
+      "crs_has_vertical": false,
+      "min": 849.6362915039062,
+      "max": 925.606201171875,
+      "mean": 886.5223388671875,
+      "most_common_value": 923.97998046875,
+      "most_common_fraction": 0.0001431111111111111
+    },
+    "819477": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Raster_DEM_Tiles/Raster_DEM_Tiles/819477.zip",
+        "path": "data/raw/dem/819477.zip",
+        "bytes": 9443913,
+        "md5": "9a672ebfd4515f9794098f3f30956eb5",
+        "sha256": "2ae67bf2e03701c60d2718e172f00f6e612d9d1057ec4b37be4986cc7a2ef949",
+        "etag_verified": true
+      },
+      "file": "819477.tif",
+      "driver": "GTiff",
+      "dtype": "float32",
+      "width": 1500,
+      "height": 1500,
+      "cell_size": [
+        1.5,
+        1.5
+      ],
+      "bounds": [
+        819000.0,
+        477000.0,
+        821250.0,
+        479250.0
+      ],
+      "nodata": -999999.0,
+      "nodata_cells": 0,
+      "units_tag": "US survey foot",
+      "compression": null,
+      "area_or_point": "Area",
+      "crs_name": "NAD83(2011) / WISCRS Dane (ftUS)",
+      "crs_epsg": 7599,
+      "crs_has_vertical": false,
+      "min": 844.4208984375,
+      "max": 859.2354736328125,
+      "mean": 845.4832153320312,
+      "most_common_value": 844.4210205078125,
+      "most_common_fraction": 0.8171835555555556
+    },
+    "814481": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Raster_DEM_Tiles/Raster_DEM_Tiles/814481.zip",
+        "path": "data/raw/dem/814481.zip",
+        "bytes": 9443913,
+        "md5": "0b39dd080863c6e0626b0e13c255a570",
+        "sha256": "d971cfdac9e72e5aabde767806e9b1dd0495628173760d406d82db8cbf5e9d50",
+        "etag_verified": true
+      },
+      "file": "814481.tif",
+      "driver": "GTiff",
+      "dtype": "float32",
+      "width": 1500,
+      "height": 1500,
+      "cell_size": [
+        1.5,
+        1.5
+      ],
+      "bounds": [
+        814500.0,
+        481500.0,
+        816750.0,
+        483750.0
+      ],
+      "nodata": -999999.0,
+      "nodata_cells": 0,
+      "units_tag": "US survey foot",
+      "compression": null,
+      "area_or_point": "Area",
+      "crs_name": "NAD83(2011) / WISCRS Dane (ftUS)",
+      "crs_epsg": 7599,
+      "crs_has_vertical": false,
+      "min": 850.1455078125,
+      "max": 960.8145141601562,
+      "mean": 894.9491577148438,
+      "most_common_value": 874.8599853515625,
+      "most_common_fraction": 0.00020177777777777777
+    },
+    "823477": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Raster_DEM_Tiles/Raster_DEM_Tiles/823477.zip",
+        "path": "data/raw/dem/823477.zip",
+        "bytes": 9443913,
+        "md5": "b4b9fb32abd8d984aa336f180962be9e",
+        "sha256": "d04cd51ff74bc4563af0960632a595e410cbb7f033639ebc0b30b22198809f0f",
+        "etag_verified": true
+      },
+      "file": "823477.tif",
+      "driver": "GTiff",
+      "dtype": "float32",
+      "width": 1500,
+      "height": 1500,
+      "cell_size": [
+        1.5,
+        1.5
+      ],
+      "bounds": [
+        823500.0,
+        477000.0,
+        825750.0,
+        479250.0
+      ],
+      "nodata": -999999.0,
+      "nodata_cells": 0,
+      "units_tag": "US survey foot",
+      "compression": null,
+      "area_or_point": "Area",
+      "crs_name": "NAD83(2011) / WISCRS Dane (ftUS)",
+      "crs_epsg": 7599,
+      "crs_has_vertical": false,
+      "min": 844.4208984375,
+      "max": 844.4208984375,
+      "mean": 844.4208984375,
+      "most_common_value": 844.4210205078125,
+      "most_common_fraction": 1.0
+    }
+  },
+  "laz_tiles": {
+    "819481": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Classified_LAS/Classified_LAS/819481.laz",
+        "path": "data/raw/laz/819481.laz",
+        "bytes": 47214580,
+        "md5": "e6dc4d1f4a95158d7fdda03ca2babcdc",
+        "sha256": "3231c108c1abca52a8343862c11964ee16434dd3e88dc1204371a654665f1d3e",
+        "etag_verified": true
+      },
+      "las_version": "1.4",
+      "point_format": 6,
+      "points": 7197831,
+      "scales": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "offsets": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mins": [
+        819000.0,
+        481500.0,
+        810.3000000000001
+      ],
+      "maxs": [
+        821250.0,
+        483749.99,
+        1208.46
+      ],
+      "generating_software": "NV5 Geospatial Lidar Suite",
+      "file_creation_date": "2025-09-06",
+      "adjusted_standard_gps_time": true,
+      "wkt_crs_name": "NAD83(2011) / WISCRS Dane (ftUS) + NAVD88 height (ftUS) - Geoid18 (ftUS)",
+      "wkt_horizontal_epsg": 7599,
+      "wkt_vertical": "NAVD88 height (ftUS)",
+      "classes": {
+        "1": {
+          "points": 4141570,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "2": {
+          "points": 3054389,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "7": {
+          "points": 1246,
+          "withheld": 1246,
+          "overlap": 0
+        },
+        "18": {
+          "points": 626,
+          "withheld": 626,
+          "overlap": 0
+        }
+      },
+      "point_source_ids": [
+        412,
+        413
+      ],
+      "gps_time_utc": [
+        "2024-04-15T22:00:49+00:00",
+        "2024-04-15T22:17:48+00:00"
+      ],
+      "density_per_m2": 15.304067656931625
+    },
+    "819477": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Classified_LAS/Classified_LAS/819477.laz",
+        "path": "data/raw/laz/819477.laz",
+        "bytes": 9696789,
+        "md5": "2358935c2a3b3060a59a4514bfef9c51",
+        "sha256": "4185d4db229a806acb1c7e9a7259f56cba65426a989fe428c8912df3d003d8d2",
+        "etag_verified": true
+      },
+      "las_version": "1.4",
+      "point_format": 6,
+      "points": 1503684,
+      "scales": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "offsets": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mins": [
+        819000.0,
+        477000.0,
+        813.08
+      ],
+      "maxs": [
+        821195.85,
+        479249.99,
+        953.8000000000001
+      ],
+      "generating_software": "NV5 Geospatial Lidar Suite",
+      "file_creation_date": "2025-09-06",
+      "adjusted_standard_gps_time": true,
+      "wkt_crs_name": "NAD83(2011) / WISCRS Dane (ftUS) + NAVD88 height (ftUS) - Geoid18 (ftUS)",
+      "wkt_horizontal_epsg": 7599,
+      "wkt_vertical": "NAVD88 height (ftUS)",
+      "classes": {
+        "1": {
+          "points": 364493,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "2": {
+          "points": 1060428,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "7": {
+          "points": 135,
+          "withheld": 135,
+          "overlap": 0
+        },
+        "9": {
+          "points": 50721,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "17": {
+          "points": 14156,
+          "withheld": 0,
+          "overlap": 0
+        },
+        "18": {
+          "points": 109,
+          "withheld": 109,
+          "overlap": 0
+        },
+        "20": {
+          "points": 13642,
+          "withheld": 0,
+          "overlap": 0
+        }
+      },
+      "point_source_ids": [
+        411,
+        412
+      ],
+      "gps_time_utc": [
+        "2024-04-15T21:23:33+00:00",
+        "2024-04-15T22:01:05+00:00"
+      ],
+      "density_per_m2": 3.2759831428884456
+    }
+  },
+  "mshr_tiles": {
+    "819481": {
+      "fetched": {
+        "url": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/other/spatial_metadata/contractor_provided/maximum_surface_height_raster/819481.tif",
+        "path": "data/raw/mshr/819481.tif",
+        "bytes": 2362284,
+        "md5": "afac12ceb855fc1ab722873a17d57217",
+        "sha256": "faf9548182a28af823e7fcbcd95b571034b7ce17e31cd06f49361ed5254400e4",
+        "etag_verified": true
+      },
+      "cell_size": [
+        3.0,
+        3.0
+      ],
+      "width": 750,
+      "height": 750,
+      "nodata": -999999.0,
+      "nodata_cells": 6273,
+      "max": 1208.4599609375,
+      "max_cell_center": [
+        821170.5,
+        482830.5
+      ]
+    }
+  },
+  "capitol_target": {
+    "definition": "statue tip: highest first returns over the dome near NGS OM1081",
+    "ngs_datasheet": {
+      "fetched": {
+        "url": "https://www.ngs.noaa.gov/cgi-bin/ds_mark.prl?PidBox=OM1081",
+        "path": "data/raw/reference/OM1081.html",
+        "bytes": 6382,
+        "md5": "0242ba863e031a363c4dfa9a1d378a68",
+        "sha256": "9310b4844bf8323df7654581a95d9cce6b6aa9a996505b3bef186e65b0a0f21e",
+        "etag_verified": false
+      },
+      "datum": "NAD 83(1991)",
+      "lat": 43.074691747222225,
+      "lon": -89.38416689444445,
+      "orthometric_height_published": false,
+      "stated_total_height_ft": 289.9
+    },
+    "ngs_OM1081_wiscrs_ft": [
+      821168.7004608137,
+      482832.71439687995
+    ],
+    "lidar_top_cluster_wiscrs_ft": [
+      821170.3326315789,
+      482830.98000000004
+    ],
+    "lidar_top_cluster_nad83_2011": [
+      -89.38416078911214,
+      43.07468698682076
+    ],
+    "horizontal_offset_from_ngs_ft": 2.3816200250671002,
+    "highest_return_ft_navd88": 1208.46,
+    "highest_return_m_navd88": 368.3393446786894,
+    "highest_return_excluding_noise_and_withheld_ft": 1208.46,
+    "returns_within_2ft_of_top": 19,
+    "top_returns_classified_high_noise": 7,
+    "highest_return_per_flightline_ft": {
+      "412": 1208.46,
+      "413": 1208.42
+    },
+    "returns_by_height_band": {
+      "1200-1210": {
+        "n": 43,
+        "class18": 17
+      },
+      "1190-1200": {
+        "n": 66,
+        "class18": 45
+      },
+      "1180-1190": {
+        "n": 222,
+        "class18": 40
+      },
+      "1170-1180": {
+        "n": 76,
+        "class18": 0
+      }
+    },
+    "dem_at_target_ft": 924.5003051757812,
+    "ground_returns_within_400ft_range_ft": [
+      903.21,
+      925.65
+    ],
+    "implied_base_from_ngs_289_9ft": 918.5600000000001,
+    "implied_ground_floor_from_284_4ft": 924.0600000000001,
+    "tile": "819481",
+    "swaths_covering": [
+      [
+        412,
+        "2024-04-15",
+        "21:33"
+      ],
+      [
+        413,
+        "2024-04-15",
+        "22:10"
+      ]
+    ]
+  },
+  "candidates": {
+    "olin_park": {
+      "osm_version": 14,
+      "osm_timestamp": "2026-08-20T06:21:03Z",
+      "osm_fetched": {
+        "url": "https://api.openstreetmap.org/api/0.6/way/390547257/full.json",
+        "path": "data/raw/osm/way_390547257.json",
+        "bytes": 28481,
+        "md5": "f3a59f6d045de39ed01ca1b37e1459d3",
+        "sha256": "0603fcfec0dadcb4098a20f494bfd3607e338fc6f6c5251eb889083e8bcc031d",
+        "etag_verified": false
+      },
+      "lake_level_ft": 844.4210205078125,
+      "x_ft": 820863.75,
+      "y_ft": 477458.25,
+      "dem_ft": 846.4324951171875,
+      "park_cells_on_land_in_tile": 9749,
+      "label": "Olin Park, north shoreline (desk candidate)",
+      "rule": "DEM land cell (>= lake level + 1 ft) inside the OSM park polygon that is nearest the Capitol target",
+      "status": "desk candidate; not field-checked",
+      "lon_nad83_2011": -89.38531698739631,
+      "lat_nad83_2011": 43.05994716515171,
+      "tile": "819477",
+      "sightline_to_target": {
+        "length_ft": 5381.470111678245,
+        "length_m": 1640.2753705902703,
+        "tiles": [
+          "819477",
+          "819479",
+          "819481"
+        ],
+        "all_in_index": true,
+        "tiles_without_dem": [],
+        "tiles_without_laz": [],
+        "swaths_crossing": [
+          [
+            411,
+            "2024-04-15"
+          ],
+          [
+            412,
+            "2024-04-15"
+          ],
+          [
+            413,
+            "2024-04-15"
+          ]
+        ]
+      }
+    },
+    "bascom_hill": {
+      "osm_version": 8,
+      "osm_timestamp": "2026-09-10T15:45:27Z",
+      "osm_tags": {
+        "ele": "290",
+        "gnis:feature_id": "1842317",
+        "name": "Bascom Hill",
+        "natural": "peak",
+        "wikidata": "Q4866334",
+        "wikipedia": "en:Bascom Hill"
+      },
+      "osm_fetched": {
+        "url": "https://api.openstreetmap.org/api/0.6/node/349451685.json",
+        "path": "data/raw/osm/node_349451685.json",
+        "bytes": 571,
+        "md5": "7c6a31dbc40244c26c4950730715e752",
+        "sha256": "e2ab6c0a2f7a78e1326e0b5b0eea01e179f9509d5f23fb6ae4ad263375921c21",
+        "etag_verified": false
+      },
+      "x_ft": 815921.7718914368,
+      "y_ft": 483064.28141758015,
+      "dem_ft": 956.3154296875,
+      "label": "Bascom Hill summit (desk candidate)",
+      "rule": "OSM/GNIS summit node, used as-is",
+      "status": "desk candidate; not field-checked",
+      "lon_nad83_2011": -89.4038028,
+      "lat_nad83_2011": 43.075331899999995,
+      "tile": "814481",
+      "sightline_to_target": {
+        "length_ft": 5253.743369675206,
+        "length_m": 1601.344181765366,
+        "tiles": [
+          "814481",
+          "816481",
+          "819481"
+        ],
+        "all_in_index": true,
+        "tiles_without_dem": [],
+        "tiles_without_laz": [],
+        "swaths_crossing": [
+          [
+            412,
+            "2024-04-15"
+          ],
+          [
+            413,
+            "2024-04-15"
+          ],
+          [
+            943,
+            "2024-04-16"
+          ]
+        ]
+      }
+    }
+  }
+}

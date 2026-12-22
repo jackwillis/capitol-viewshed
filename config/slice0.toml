@@ -1,0 +1,62 @@
+# Slice 0 source inspection: what to fetch and which points to examine.
+# Used by src/inspect_sources.py. Coordinates are lon/lat unless noted.
+# Candidate viewpoints here are desk-chosen, NOT field-checked.
+
+[delivery]
+# Original USGS 3DEP / NV5 delivery as hosted by WisconsinView (UW-Madison SCO).
+base = "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery"
+bucket_listing = "https://web.s3.wisc.edu/wsco-wisconsinview/"
+bucket_prefix = "lidar/Dane/Dane_2024_3DEP_Delivery"
+vendor_metadata_zip = "Metadata/Metadata.zip"
+tile_index_zip = "Tile_Index/WI_5County_B24_7599_EI.zip"
+swath_zip = "other/spatial_metadata/contractor_provided/WI_5County_B24_7599_Swath_Polygon.zip"
+dem_tile = "Raster_DEM_Tiles/Raster_DEM_Tiles/{name}.zip"
+laz_tile = "Classified_LAS/Classified_LAS/{name}.laz"
+mshr_tile = "other/spatial_metadata/contractor_provided/maximum_surface_height_raster/{name}.tif"
+
+[catalog]
+# UW GeoDiscovery (GeoBlacklight) records. `/raw` returns the stored Aardvark JSON.
+records = [
+  "5ea20e81-c7c8-4b79-b1bd-e15aea692a10", # Tiled DEM
+  "2b312441-7bf8-4ead-9494-261dfe944c9b", # Classified LAS
+  "cc2f4675-a2d0-4ba5-a0ef-70d96497d4d0", # Breaklines (the record the plan cited for "metadata")
+]
+record_url = "https://geodiscovery.uwm.edu/catalog/{id}/raw"
+iso_xml = "https://web.s3.wisc.edu/rml-gisdata/metadata/Dane_LIDAR_USGS_2024.xml"
+dem_index = "https://web.s3.wisc.edu/rml-gisdata/indexes/Dane_tiled_DEM_USGS_2024.geojson"
+laz_index = "https://web.s3.wisc.edu/rml-gisdata/indexes/Dane_Classified_LAS_USGS_2024.geojson"
+
+[reference]
+census_county_query = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query"
+census_dane_extent = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query?where=GEOID%3D%2755025%27&returnExtentOnly=true&outSR=4326&f=json"
+ngs_datasheet = "https://www.ngs.noaa.gov/cgi-bin/ds_mark.prl?PidBox=OM1081"
+osm_api = "https://api.openstreetmap.org/api/0.6"
+
+[tiles]
+# Tile names are floor(xmin/1000) and floor(ymin/1000) in WISCRS Dane US ft.
+dem = ["819481", "819477", "814481", "823477"]   # Capitol, Olin Park north, Bascom Hill, Lake Monona (no LAZ)
+laz = ["819481", "819477"]                        # Capitol, Olin Park north
+mshr = ["819481"]
+
+[target]
+# Search for the highest LiDAR returns within this radius (ft) of the NGS dome station.
+ngs_pid = "OM1081"
+ngs_lon = -89.3841668944   # NAD 83(1991) adjusted position, 43 04 28.89029 N 089 23 03.00082 W
+ngs_lat = 43.0746917472
+search_radius_ft = 60.0
+# Published heights, for consistency checks only (never used as an offset):
+ngs_total_height_ft = 289.9          # NGS 1935 description: "total height to the top of the statue"
+capitol_ground_floor_to_statue_ft = 284.4  # capitol100th.wisconsin.gov
+
+[candidates.olin_park]
+label = "Olin Park, north shoreline (desk candidate)"
+osm = "way/390547257"
+rule = "DEM land cell (>= lake level + 1 ft) inside the OSM park polygon that is nearest the Capitol target"
+dem_tile = "819477"
+laz_tile = "819477"
+
+[candidates.bascom_hill]
+label = "Bascom Hill summit (desk candidate)"
+osm = "node/349451685"   # OSM natural=peak from GNIS 1842317; not a surveyed standing point
+rule = "OSM/GNIS summit node, used as-is"
+dem_tile = "814481"
