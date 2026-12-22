@@ -8,7 +8,8 @@
 scripts/in-container.sh python -I -m pytest -q tests      # 35 tests
 scripts/in-container.sh python -I src/slice1.py           # prerequisite: the terrain-only baseline
 scripts/in-container.sh python -I src/slice2.py           # surface model, comparison, validation, sightlines (~220 s)
-scripts/in-container.sh python -I src/display2.py --tiles # display layers, fidelity measurements, figures
+scripts/in-container.sh python -I src/display2.py --tiles # display layers, fidelity measurements, figures (~90 s)
+scripts/in-container.sh python -I src/display2.py --figures-only  # redraw figures from saved outputs
 ```
 
 `data/derived/slice2/manifest.json` records:
@@ -146,7 +147,53 @@ On a 1,500 ft downtown window the surveyed-surface layer is far more fragmented 
 - **Native vectorisation of the whole area did not finish in 11 minutes.** That run was stopped.
 - **Recommendation:** GeoJSON is not a sustainable display format for this layer. The next viewer iteration should use categorical raster tiles (exact cells at close zoom) or vector tiles with zoom-dependent generalisation, measured under #3.
 
-*[Full-area 6 ft and raster-tile measurements: see `display_report.json`; summary to be added when the display run completes.]*
+**Full study area** (`display_report.json`; built by `display2.py --tiles` in 87 s):
+
+| Option | Size | Build time | What it keeps |
+|---|---|---|---|
+| 6 ft majority-grid GeoJSON (what the local viewer shows) | 14.0 MB, **1.9 MB gzip**; 28,878 polygons, 606k vertices | 24 s | Changes 4.4% of native cells |
+| XYZ raster tiles, z12–18, nearest neighbour, RGBA PNG | **6.1 MB**, 1,387 tiles (4.0 MB of it at z18) | 5 s | Exact native cells at z18 (about 0.44 m pixels) |
+
+**What the 6 ft display does to each state.** "Kept" is the share of native cells shown as their own class; "Narrow" is the share in features narrower than about 6 ft.
+
+| State | Kept | Narrow | Narrow kept |
+|---|---|---|---|
+| Visible | 99.7% | 0.2% | 62% |
+| Blocked | 94.9% | 6.0% | 47% |
+| Eye inside surface | 92.7% | 11.0% | 62% |
+| **Unknown** | **40.8%** | **72.7%** | 22% |
+
+- **Unknown is under-shown.** Most unknown cells are slivers behind narrow gaps, so majority aggregation hides about 60% of them. The 6 ft display therefore under-states the cautious state, and this has to be fixed before any real layer is shown to anyone.
+- **Close-ups.** Native and display grids are compared in `closeups_native_vs_display.png`. The display changes 2.4–6.2% of cells in 600 ft squares, mostly at building and canopy edges. The narrow line-of-sight strips along streets survive.
+- **Recommendation for the next viewer (input to #3, not that audit itself):**
+  - Categorical raster tiles for the model layers. They are smaller than the GeoJSON, exact at close zoom, cheap to build and static-hostable.
+  - A point query, via a version-matched small raster or a per-tile lookup, for the tap result.
+  - Vector tiles only if styling or interaction needs them.
+  - Whatever is chosen should preserve unknown, for example with an "any unknown" rule rather than majority voting.
+
+## Runtime: is an hour realistic? (input to #2, #4, #9)
+
+Measured, not estimated, on this laptop (12 cores, 14 GB RAM, warm cache):
+
+| Stage | Time |
+|---|---|
+| Slice 1 terrain-only pipeline | about 40 s |
+| Slice 2: hash-check cached LAZ (676 MB) | 10 s |
+| Slice 2: grid 102.7 M points | 21 s |
+| Slice 2: baseline surface model and outputs | 29 s |
+| Slice 2: 7 sensitivity models | 144 s (the largest share) |
+| Slice 2 total | about 220 s; peak memory 4.5 GB |
+| `display2.py --tiles` | 87 s |
+| `display2.py --figures-only` | about 30 s |
+| `build_site.py` | about 1 s |
+
+- **Not measured yet:** the first-time download (676 MB of LAZ plus vendor rasters), which depends on bandwidth.
+- **The viewer already regenerates without LiDAR processing.** `display2.py` and `build_site.py` read only the saved rasters and manifest.
+- **What isn't resumable:** `slice2.py` reruns the gridding and every model each time. The expensive stages worth checkpointing are:
+  - the gridded surface (already written to disk)
+  - the baseline model
+  - each sensitivity run
+- At this area, the whole chain takes about 6 minutes, not an hour. Checkpointing matters for larger areas (#9), not for this one.
 
 ## Open
 
@@ -155,5 +202,6 @@ On a 1,500 ft downtown window the surveyed-surface layer is far more fragmented 
   - leaf-on or seasonal scenarios
 - The large differences from the vendor raster are not yet investigated.
 - GDAL's optimism past thin obstacles needs a targeted synthetic test.
+- The 6 ft display under-shows unknown (see above).
 - None of this is field-checked (#5).
 - Publication waits on #8. Basemap work (#7) and larger areas (#9) come after this slice.

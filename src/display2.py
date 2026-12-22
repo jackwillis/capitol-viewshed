@@ -120,6 +120,7 @@ def main(argv=None):
     ap.add_argument("--display-cell-ft", type=float, default=6.0)
     ap.add_argument("--simplify-ft", type=float, default=3.0)
     ap.add_argument("--tiles", action="store_true", help="also measure a raster tile pyramid (slow)")
+    ap.add_argument("--figures-only", action="store_true", help="redraw figures; keep existing layers and report")
     args = ap.parse_args(argv)
     d, webd = args.derived, args.web
     webd.mkdir(parents=True, exist_ok=True)
@@ -134,6 +135,13 @@ def main(argv=None):
         "model-difference": ("difference_terrain_vs_surface_1.5ft.tif", DIFF_KEYS, DIFF_PRIORITY, diff_labels),
     }
     shown = {}
+    if args.figures_only:
+        for lid, (fn, keys, prio, labels) in layers.items():
+            with rasterio.open(d / fn) as ds:
+                f = int(round(args.display_cell_ft / abs(ds.transform.a)))
+                shown[lid] = (display.aggregate_majority(ds.read(1), f, prio), f, None)
+        figures(d, args.slice1, man, shown)
+        return
     for lid, (fn, keys, prio, labels) in layers.items():
         with rasterio.open(d / fn) as ds:
             cls, tr = ds.read(1), ds.transform
@@ -226,8 +234,10 @@ def figures(d, s1, man, shown):
     t = man["slice1_config"]["target"]
     a = man["slice1_config"]["area"]
     with rasterio.open(d / "surface_obstruction_high_1.5ft.tif") as ds:
-        surf = ds.read(1, out_shape=(ds.height // 4, ds.width // 4), resampling=rasterio.enums.Resampling.max)
-        tr_full = ds.transform
+        full = ds.read(1)
+        h4, w4 = ds.height // 4, ds.width // 4
+        surf = full[:h4 * 4, :w4 * 4].reshape(h4, 4, w4, 4).max(axis=(1, 3))
+        del full
     surf = np.where(surf > 5000, np.nan, surf)
     hs = display.hillshade(np.nan_to_num(surf, nan=850.0), 6.0)
     ext = (a["xmin"], a["xmax"], a["ymin"], a["ymax"])
