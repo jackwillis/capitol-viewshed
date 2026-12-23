@@ -41,6 +41,7 @@ import rasterio
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handoff  # noqa: E402
 import viewshed as vs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -341,12 +342,13 @@ def main():
     args = ap.parse_args()
     want = set(args.pipelines.split(","))
     t_all = time.perf_counter()
+    src_sha = handoff.require_listed(S2 / "manifest.json", "surface_classes_1.5ft.tif")   # stale-read guard (#4)
     with rasterio.open(S2 / "surface_classes_1.5ft.tif") as d:
         native = d.read(1)
         tr, crs = d.transform, d.crs
     rng = np.random.default_rng(20261222)
     report = {"synthetic": False, "description": __doc__.strip().splitlines()[0],
-              "source": "data/derived/slice2/surface_classes_1.5ft.tif",
+              "source": "data/derived/slice2/surface_classes_1.5ft.tif", "source_sha256": src_sha,
               "zoom_to_display_cell": {z: 1.5 * 2 ** (18 - z) for z in range(12, 19)}}
 
     old = S2 / "display_tiles_report.json"

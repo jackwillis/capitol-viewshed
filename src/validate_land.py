@@ -15,7 +15,6 @@ Writes data/derived/slice2/validation_land.json.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import sys
@@ -26,6 +25,7 @@ import numpy as np
 import rasterio
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handoff  # noqa: E402
 import terrain_los as tl  # noqa: E402
 import viewshed as vs  # noqa: E402
 
@@ -43,10 +43,6 @@ def wilson(k, n, z=1.96):
     return [round(c - h, 4), round(c + h, 4)]
 
 
-def sha(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-stratum", type=int, default=250)
@@ -54,13 +50,20 @@ def main():
     ap.add_argument("--seed", type=int, default=20261222)
     a = ap.parse_args()
     s1, s2 = ROOT / "data/derived/slice1", ROOT / "data/derived/slice2"
-    man = json.loads((ROOT / "data/derived/slice2/manifest.json").read_text())
+    m2, m1 = s2 / "manifest.json", s1 / "manifest.json"
+    man = handoff.read_manifest(m2)
     c1 = man["slice1_config"]          # the settings the saved Slice 2 outputs were made with
     t = c1["target"]
     target = vs.Target(t["x"], t["y"], t["z"])
     eye, cc = c1["model"]["eye_height_ft"], c1["model"]["curvature_refraction"]
     paths = {"dem": s1 / "dem_1.5ft.tif", "surface_gaps_filled": s2 / "surface_obstruction_high_1.5ft.tif",
              "classes": s2 / "surface_classes_1.5ft.tif"}
+    # Stale-read guard (#4): Slice 2 files must be listed in its manifest; the Slice 1 files
+    # must also be the ones that Slice 2 run consumed.
+    hashes = {"dem": handoff.require_slice1_artefact(m2, m1, "dem"),
+              "surface_gaps_filled": handoff.require_listed(m2, paths["surface_gaps_filled"].name),
+              "classes": handoff.require_listed(m2, paths["classes"].name)}
+    handoff.require_slice1_artefact(m2, m1, "water_mask")
     with rasterio.open(paths["dem"]) as d:
         dem = d.read(1); tr = d.transform
     with rasterio.open(paths["surface_gaps_filled"]) as d:
@@ -113,7 +116,7 @@ def main():
            "sample_design": {"per_stratum": a.per_stratum, "strata": "GDAL class x distance band, land only, "
                              "unknown and eye-inside cells excluded", "seed": a.seed,
                              "step_ft": 1.5 * a.step_cells, "eye_ft": eye, "surface": "gaps filled"},
-           "inputs": {k: {"path": str(v.relative_to(ROOT)), "sha256": sha(v)} for k, v in paths.items()},
+           "inputs": {k: {"path": str(v.relative_to(ROOT)), "sha256": hashes[k]} for k, v in paths.items()},
            "slice2_manifest_generated_utc": man.get("generated_utc"),
            "strata": strata,
            "gdal_visible_solid_blocked_needed_eye_ft": {

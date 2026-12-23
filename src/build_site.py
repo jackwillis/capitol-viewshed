@@ -22,6 +22,64 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ["index.html", "app.js", "style.css", "layers.json", "vendor"]
+# The script that writes each layer's data and metadata (named in recovery hints).
+LAYER_SCRIPTS = {"terrain-only": "src/display.py", "surveyed-surface": "src/display2.py",
+                 "model-difference": "src/display2.py", "surveyed-surface-tiles": "src/class_tiles.py --layer gdal",
+                 "solid-column": "src/class_tiles.py --layer exact", "solid-vs-gdal": "src/class_tiles.py --layer compare"}
+
+
+def layer_sources(meta: dict) -> list[tuple[str, str, str | None]]:
+    """(run directory, file name or 'manifest.json', SHA-256) for each analysis output a layer's
+    metadata says it was drawn from. Handles each metadata form the layer builders write."""
+    src = meta.get("source")
+    if not isinstance(src, dict):
+        return []
+    if src.get("rasters"):                                   # atlas_tiles: one entry per raster
+        return [(Path(r["raster"]).parent.name, Path(r["raster"]).name, r["raster_sha256"]) for r in src["rasters"]]
+    out = []
+    if src.get("raster_sha256"):
+        r = Path(src["raster"])
+        run = r.parent.name if len(r.parts) > 1 else ("slice1" if "slice1_manifest_sha256" in src else "slice2")
+        out.append((run, r.name, src["raster_sha256"]))
+    else:                                                    # e.g. a comparison of two rasters
+        out += [(run, "manifest.json", src[f"{run}_manifest_sha256"]) for run in ("slice1", "slice2", "solid_column")
+                if src.get(f"{run}_manifest_sha256")]
+    return out
+
+
+def stale_layers(reg: dict, local_data: Path, derived: Path) -> list[str]:
+    """Stale-read guard for --local-data (#4): every real model layer must record the analysis
+    rasters it was drawn from, and those must still be the outputs the current run manifests list."""
+    sys.path.insert(0, str(ROOT / "src"))
+    import handoff
+    bad = []
+    for m in reg["models"]:
+        if m.get("status") != "available" or not m.get("meta"):
+            continue
+        meta = json.loads((local_data / m["meta"].removeprefix("data/")).read_text())
+        if meta.get("synthetic"):
+            continue
+        fix = f"rebuild it with {LAYER_SCRIPTS.get(m['id'], 'src/atlas_tiles.py --layers ' + m['id'])}"
+        srcs = layer_sources(meta)
+        if not srcs:
+            bad.append(f"{m['id']}: metadata records no source raster to check; {fix}")
+        for run, name, sha in srcs:
+            mp = derived / run / "manifest.json"
+            try:
+                rec = handoff.read_manifest(mp)
+            except handoff.HandoffError as e:
+                bad.append(f"{m['id']}: {e}")
+                continue
+            now = handoff.sha256(mp) if name == "manifest.json" else rec.get("outputs", {}).get(name, {}).get("sha256")
+            if now != sha:
+                bad.append(f"{m['id']}: drawn from {run}/{name} {str(sha)[:12]}, but the current {mp} "
+                           f"{'is ' + now[:12] if name == 'manifest.json' else 'records ' + str(now)[:12]}; {fix}")
+        gj = meta.get("source", {}).get("geojson_sha256") if isinstance(meta.get("source"), dict) else None
+        if gj and m.get("data") and handoff.sha256(local_data / m["data"].removeprefix("data/")) != gj:
+            bad.append(f"{m['id']}: {m['data']} is not the file its metadata was written with; {fix}")
+    return bad
+
+
 def registered_data(reg: dict) -> list[str]:
     """File names under data/ that available layers in the registry need."""
     out = []
@@ -67,6 +125,8 @@ def main(argv=None):
     src.add_argument("--local-data", type=Path, help="directory of generated layer data (from src/display.py)")
     ap.add_argument("--allow-derived-data", action="store_true",
                     help="permit real derived geographic data in the build (local review only)")
+    ap.add_argument("--derived", type=Path, default=ROOT / "data/derived",
+                    help="run directories whose manifests real layers are checked against (--local-data)")
     args = ap.parse_args(argv)
 
     out = args.out
@@ -113,6 +173,10 @@ def main(argv=None):
                     and not args.allow_derived_data:
                 raise SystemExit(f"refusing to include real derived data ({f}) without --allow-derived-data "
                                  "(redistribution terms unconfirmed)")
+        stale = stale_layers(reg, args.local_data, args.derived)
+        if stale:
+            raise SystemExit("refusing layers that do not match the current analysis runs (#4):\n  "
+                             + "\n  ".join(stale))
         data.mkdir()
         for f in files:
             shutil.copy2(args.local_data / f, data / f)

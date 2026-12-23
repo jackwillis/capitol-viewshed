@@ -54,6 +54,60 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+# Which script writes each run directory's manifest: named in recovery hints.
+PRODUCERS = {"slice1": "src/slice1.py", "slice2": "src/slice2.py", "solid_column": "src/solid_column_full.py"}
+
+
+def _hint(manifest: Path) -> str:
+    return f"rerun {PRODUCERS.get(manifest.parent.name, 'the stage that wrote ' + str(manifest))}"
+
+
+def read_manifest(manifest: Path) -> dict:
+    """A run manifest that exists, parses and marks its run complete."""
+    manifest = Path(manifest)
+    if not manifest.exists():
+        raise HandoffError(f"{manifest} is missing: that run did not complete; {_hint(manifest)}")
+    try:
+        man = json.loads(manifest.read_text())
+    except json.JSONDecodeError as e:
+        raise HandoffError(f"{manifest} is not valid JSON ({e}); {_hint(manifest)}") from e
+    if man.get("complete") is not True:
+        raise HandoffError(f"{manifest} does not mark its run complete; {_hint(manifest)}")
+    return man
+
+
+def require_listed(manifest: Path, name: str, path: Path | None = None) -> str:
+    """Stale-read guard for consumers of a run's outputs: `name` must be listed in
+    the (complete) manifest, exist beside it (or at `path`) and match the recorded
+    SHA-256. Returns that hash. Hashing is streamed (1 MiB blocks), and not cached:
+    file timestamps are too coarse to prove a file unchanged."""
+    manifest = Path(manifest)
+    p = Path(path) if path is not None else manifest.parent / name
+    rec = read_manifest(manifest).get("outputs", {}).get(name)
+    if rec is None:
+        raise HandoffError(f"{p} is not listed in {manifest}: it was not written by the current run "
+                           f"(stale or foreign); {_hint(manifest)}, or delete the file")
+    if not p.exists():
+        raise HandoffError(f"{p} is listed in {manifest} but missing; {_hint(manifest)}")
+    if sha256(p) != rec["sha256"]:
+        raise HandoffError(f"{p} does not match {manifest} (modified, or left from another run); "
+                           f"{_hint(manifest)} so the file and its manifest agree")
+    return rec["sha256"]
+
+
+def require_slice1_artefact(slice2_manifest: Path, slice1_manifest: Path, key: str) -> str:
+    """A Slice 1 file read next to Slice 2 outputs: it must match the current Slice 1
+    manifest (require_listed) and be the very file the Slice 2 run consumed, so a
+    Slice 1 rerun after Slice 2 is not silently mixed with the older Slice 2 outputs."""
+    name = REQUIRED[key]
+    h = require_listed(slice1_manifest, name)
+    rec = read_manifest(slice2_manifest).get("inputs", {}).get("slice1_run", {}).get("artefacts", {}).get(key)
+    if rec is None or rec["sha256"] != h:
+        raise HandoffError(f"{Path(slice1_manifest).parent / name} is not the {key} the Slice 2 run in "
+                           f"{slice2_manifest} was made from (Slice 1 was rerun since); rerun src/slice2.py")
+    return h
+
+
 def record_outputs(paths) -> dict:
     """Manifest entries for exactly the files a run wrote (no directory scan)."""
     out = {}

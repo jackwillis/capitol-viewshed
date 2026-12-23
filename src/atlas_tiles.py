@@ -279,12 +279,11 @@ def palette(class_set, keys):
 
 
 def load(path, manifest, name):
-    m = json.loads(manifest.read_text())
-    if not m.get("complete") or handoff.sha256(path) != m["outputs"][name]["sha256"]:
-        raise SystemExit(f"{path} does not match {manifest}")
+    sha = handoff.require_listed(manifest, name, path)       # stale-read guard (#4)
+    m = handoff.read_manifest(manifest)
     with rasterio.open(path) as d:
         return d.read(1), d.transform, d.crs, {"raster": str(path.relative_to(ROOT)),
-                                               "raster_sha256": m["outputs"][name]["sha256"],
+                                               "raster_sha256": sha,
                                                "manifest": str(manifest.relative_to(ROOT)),
                                                "manifest_sha256": handoff.sha256(manifest),
                                                "generated_utc": m.get("generated_utc")}
@@ -311,6 +310,7 @@ def main():
             cache[k] = load(p, m, p.name)
         return cache[k]
 
+    handoff.require_listed(d1 / "manifest.json", "_water.npy")
     land = ~np.load(d1 / "_water.npy")
     for lid in a.layers.split(","):
         set_name, first, second = LAYERS[lid]

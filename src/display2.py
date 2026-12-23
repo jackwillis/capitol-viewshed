@@ -31,6 +31,7 @@ import rasterio.features
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import display  # noqa: E402
+import handoff  # noqa: E402
 import viewshed as vs  # noqa: E402
 
 SURF_KEYS = {vs.VISIBLE: "visible", vs.BLOCKED: "blocked", vs.INSIDE: "inside", vs.UNKNOWN: "unknown",
@@ -100,6 +101,10 @@ def raster_tiles(src: Path, work: Path, zooms: str) -> dict:
     return res
 
 
+INPUTS = ("surface_classes_1.5ft.tif", "difference_terrain_vs_surface_1.5ft.tif",
+          "surface_obstruction_high_1.5ft.tif", "sightline_profiles.json")
+
+
 def rgba_classes(src: Path, dst: Path, colours: dict):
     with rasterio.open(src) as d:
         c = d.read(1)
@@ -125,7 +130,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     d, webd = args.derived, args.web
     webd.mkdir(parents=True, exist_ok=True)
-    man = json.loads((d / "manifest.json").read_text())
+    # Stale-read guard (#4): every file read below must be the current Slice 2 run's own output.
+    man = handoff.read_manifest(d / "manifest.json")
+    for fn in INPUTS:
+        handoff.require_listed(d / "manifest.json", fn)
+    handoff.require_slice1_artefact(d / "manifest.json", args.slice1 / "manifest.json", "water_mask")
     to_geo = pyproj.Transformer.from_crs(7599, 4326, always_xy=True)
     t0 = time.perf_counter()
     report = {"display_cell_ft": args.display_cell_ft, "simplify_tolerance_ft": args.simplify_ft, "layers": {}}

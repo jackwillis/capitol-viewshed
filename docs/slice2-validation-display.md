@@ -280,9 +280,23 @@ The first attempt at that rerun crashed: removing the old loader also removed a 
 
 **Still uncertain or not done:**
 
-- Consumers downstream of Slice 2 (`display2.py`, `display_tiles.py`, `validate_land.py`) read files by name. They don't yet check that the file is listed in the current Slice 2 manifest. A stale file there would be read: the same class of risk, at the next boundary.
+- ~~Consumers downstream of Slice 2 read files by name without checking the current Slice 2 manifest.~~ Done 23 December 2026: see "Downstream reads" below.
 - No reclassification path for a changed eye height (a deliberate refusal).
 - The checker stays independent: `handoff.py` touches only loading and provenance, not the line-of-sight code.
+
+### Downstream reads (23 December 2026)
+
+`handoff.require_listed(manifest, name)` is the stale-read guard at each read downstream of a run. The file must be listed in the complete manifest, exist, and match its recorded SHA-256 (hashed streamed, in 1 MiB blocks). Otherwise the read is refused, naming the file and the script to rerun. `handoff.require_slice1_artefact` also checks that a Slice 1 file read next to Slice 2 outputs (DEM, water mask) is the one that Slice 2 run consumed. A Slice 1 rerun after Slice 2 is then refused, not mixed in.
+
+- `display2.py`: the three Slice 2 rasters and `sightline_profiles.json`; the Slice 1 water mask.
+- `display_tiles.py`: the surface classes (its report now records the hash).
+- `validate_land.py`: both Slice 2 rasters; the Slice 1 DEM and water mask. It no longer reads whole files into memory to hash them.
+- `atlas_tiles.py` (and `point_query.py`, which uses its loader): already compared hashes; now through `require_listed`, and the water mask is checked too. `class_tiles.py` already compared hashes and is unchanged.
+- `build_site.py --local-data`: each real model layer's metadata must name the rasters it was drawn from, and those hashes must equal what the current manifests in `--derived` (default `data/derived`) record. Where a layer records only manifest hashes (`solid-vs-gdal`), the manifest itself is compared. A recorded `geojson_sha256` is checked against the data file. Rasters are not rehashed here; the layer builders above did that when they read them.
+
+On the real data (read-only check), every layer passes except `terrain-only`. Its `web/data` metadata predates `display.py` recording a source, so a `--local-data` build now refuses it until `src/display.py` is rerun.
+
+Tests: `tests/test_stale_reads.py`. Unchanged inputs pass; a stale, unlisted or missing file, an incomplete manifest, and a Slice 1 rerun after Slice 2 are refused; `display2`, `validate_land` and `display_tiles` refuse a stale file before reading it; `build_site` accepts a current layer and refuses one drawn from an older run or with no recorded source.
 
 ## Open after this slice
 
@@ -295,5 +309,5 @@ The first attempt at that rerun crashed: removing the old loader also removed a 
   - the display choice for coarse zooms. Compared in [unknown-at-zoom.md](unknown-at-zoom.md): hatch to z15, fill from z16 recommended
   - the tap-result source and how it is served
   - vector tiles not yet measured
-- **#4:** manifest checks for the consumers downstream of Slice 2 (`display2.py`, `display_tiles.py`, `validate_land.py`, `build_site.py`). Tracked on #4. No general checkpoint system or GPU work: the 6-minute measurement does not justify it.
+- **#4:** downstream manifest checks done (above). No general checkpoint system or GPU work: the 6-minute measurement does not justify it.
 - **#8:** publication of any real layer.
