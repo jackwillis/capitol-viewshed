@@ -1,0 +1,37 @@
+# Observer-batch runs of the landmark-extent windows (#13). Research only; outputs stay in
+# data/derived/landmark_extent/batch/ (gitignored, #8). Units: EPSG:7599 US survey feet.
+# Every window uses the model settings of config/landmark_extent.toml (eye, curvature, bands,
+# axis, mask) unchanged. The observer grid is run_windows' grid: every stride_cells-th 1.5 ft
+# cell from the window's top-left cell; an observer is skipped if its eye is inside the
+# surface or it is in the Capitol mask. Lake cells are rendered like any other (the model applies
+# at water level: boats, ice, shore; buildings and terrain shadow parts of the lake); where
+# tag_water is set they are tagged from the Slice 1 hydro-flattened mask so a ranking can
+# separate them.
+
+[defaults]
+stride_cells = 4          # 6 ft between observers
+res_ft = 2.0              # render step at the distance of the dome axis
+scenario = "gaps filled"
+batch_size = 16           # grid cells per batch (evaluated observers are fewer)
+sample_every = 5          # the fixed sample: every 5th row and column of the observer grid
+
+[[windows]]
+key = "square"
+name = "Square 1,000 ft window"           # must equal [[windows]] in landmark_extent.toml
+bounds = [820669.0, 482334.0, 821669.0, 483334.0]
+
+[[windows]]
+key = "east_washington"
+name = "East Washington Avenue 1,000 ft window, centred on the ~2,500 ft named point"
+bounds = [822487.0, 484053.0, 823487.0, 485053.0]
+
+[[windows]]
+key = "west_washington"
+name = "West Washington Avenue 1,000 ft window, centred on the ~2,500 ft named point"
+bounds = [818859.0, 480611.0, 819859.0, 481611.0]
+
+[[windows]]
+key = "shoreline_olin"
+name = "Monona shoreline 1,000 ft window: Olin Park desk point, John Nolen Drive shore"
+bounds = [820364.0, 476508.0, 821364.0, 477508.0]
+tag_water = true          # lake cells are rendered and tagged (Slice 1 hydro-flattened mask)
