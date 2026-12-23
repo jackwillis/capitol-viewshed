@@ -2,8 +2,17 @@
 
 This is a desk model, not fieldwork. The pilot tests narrow lines of sight from points along and
 beside US 151, north-east of the Capitol, with the unchanged exact line kernel
-(`solid_column.exact_line`). No place has been visited, and none is described as safe or
-accessible. The walk is out of scope.
+(`solid_column.exact_line`). No place has been visited. Road and bridge points are model sample
+locations on or over traffic lanes; no point is a recommended, accessible or safe place to stop or
+stand. Every conclusion below is about these points, this survey and these assumptions. Complete
+data coverage means the inputs were present along every line, not that every real obstruction is
+represented correctly: vehicles, signs and trees at the survey moment, leaves, and changes since
+April 2024 all differ from any visit. The walk is out of scope.
+
+The planned and used (snapped) position of every point, its kind (road centre line, beside the
+road, bridge deck, ground under a bridge) and its answers are in
+`data/derived/corridor_us151/results.json` and, for review, in the local review copy
+(`src/landmark_review_page.py`: `review-corridor-points.csv` and the map in `review.html`).
 
 ```sh
 scripts/in-container.sh python -I src/corridor_pilot.py plan    # stations, offsets, bridges, tiles
@@ -71,8 +80,8 @@ Checks, recorded in `results.json` under `summary.checks`:
 1. All 11 observers inside the study area agree with the published solid-column layer's class
    at their cell.
 2. All 692 surface lines were re-run with the 3 ft MSHR inside the study area too (the Capitol's
-   own ±120 ft kept from Slice 2). Every answer is the same as with Slice 2. The 3 ft surface
-   is a valid stand-in for this purpose.
+   own ±120 ft kept from Slice 2). Every answer is the same as with Slice 2. For these lines, the
+   3 ft vendor surface stands in for the 1.5 ft one; both describe the same survey.
 3. Mosaic gathering equals a dense grid, and the kernel gives identical answers on both
    (`tests/test_corridor_run.py`).
 
@@ -114,21 +123,20 @@ No surface answer was unknown: the two gap scenarios agreed on every line.
   Most blocked lines are closed by something near the observer: a vehicle, sign, pole, tree or
   building in the April 2024 survey. Every open point has blocked neighbours 1,000 ft along or
   500 ft across, most of them blocked within 350 ft (`results.md`, "Open points and their
-  neighbours"). The open answers are real gaps in the clutter along a road aligned with the
-  Capitol. They are fragile at the scale of a few feet and a moment in time, not broad
-  viewsheds.
+  neighbours"). In the model, the open answers are narrow gaps between recorded objects along a
+  road aligned with the Capitol. They depend on a few feet of position and on what stood there on
+  the survey days, and they are not broad viewsheds.
 
 ## What this implies for the next computation
 
 1. **Compute dense strips, not more stations.** The surface answer flips between adjacent
    1,000 ft stations, and most blocks are local. The useful next step is a strip on the
    6 ft lattice along East Washington Avenue's axis, from the study-area edge (about 4,000 ft)
-   to 31,000 ft and about 200 ft wide. That is roughly 150,000 observers. With the 3 ft MSHR,
-   validated above, as the outside surface, each needs two tip lines (one per gap scenario)
-   at about 10–15 ms each: minutes with 12 workers. That locates the open stretches instead of
-   sampling them.
-2. **Run landmark-extent windows only where a strip shows open runs.** Candidates are
-   13,000 ft, 27,000 ft, 30,000 ft and the deck at 8,183 ft. These are far from the Capitol, so
+   to 31,000 ft and 200 ft wide (196,640 lattice points). The benchmark below estimates about 4
+   minutes with 12 workers.
+2. **Run landmark-extent windows only where a strip shows open runs.** Candidates for
+   computation (not places to visit) are near 13,000 ft, 27,000 ft, 30,000 ft and the deck at
+   8,183 ft. These are far from the Capitol, so
    the apparent size is small (the size term will not saturate). They need the Slice 2
    surfaces extended beyond the study area, or a render path over the 3 ft MSHR, before
    `landmark_batch.py` can run there.
@@ -138,5 +146,52 @@ No surface answer was unknown: the two gap scenarios agreed on every line.
    67,780 ft is blocked in the surface model.
 4. The offsets add little: two open points among 248, one beside the open axis at 3,000 ft and
    one at 37,000 ft. Corridors aligned with the Capitol are where the open lines are.
+
+## Strip benchmark (2026-12-23)
+
+`src/corridor_strip.py` runs two representative 600 ft segments of the strip. Points are on the
+fixed 6 ft lattice (block corners), within 100 ft of the US 151 centre lines, link roads excluded.
+Each gets the statue-tip line in terrain and in the surveyed surface with the pilot's code.
+Gaps empty is run only where gaps filled is blocked or eye-inside; the shortcut relies on gaps
+empty never exceeding gaps filled, which is checked tile by tile. Local only:
+`data/derived/corridor_strip/`.
+
+| Segment (ft from the dome) | Points | Tiles | ms per point, 1 process | Wall, 12 workers | Open / blocked / eye inside | Longest open run |
+|---|---|---|---|---|---|---|
+| 12,700–13,300 | 4,435 | 10 | 3.0 | 3.2 s | 386 / 2,824 / 1,225 | 30 ft |
+| 26,700–27,300 | 4,611 | 19 | 8.0 | 10.3 s | 88 / 4,150 / 373 | 6 ft |
+
+The run checks itself:
+
+- all 10 pilot points in the segments give the pilot's answers through the strip code;
+- a 150-point serial sample equals the parallel result;
+- the cell selection is unchanged when the geometry index is swapped.
+
+**Memory.** Total peak proportional set size of all 13 processes (parent and 12 workers, shared
+tile pages counted once) is 0.97 GiB. The container's cgroup peak, which also counts file cache,
+is 1.0 GiB.
+
+**Cost of the full strip** (4,000–31,000 ft):
+
+- 196,640 points;
+- about 44 CPU-minutes, with line time fitted as proportional to distance from the two segments;
+- about 4 minutes of wall time at 12 workers, measured at 93% parallel efficiency;
+- about 1 minute more for setup and tile loading;
+- 23 tiles, about 0.6 GiB held in memory, so a peak near 1.5 GiB.
+
+Adding the upper-dome target roughly doubles the line time.
+
+**What the segments show.** Open points are scattered single cells and runs of 6–30 ft between
+local objects. A full strip would map these fragments rather than find long open stretches.
+
+**Review of a full run.**
+
+1. The same exact checks: pilot points, a serial sample, and agreement with the published
+   solid-column layer inside the study area.
+2. Counts per 1,000 ft, open-run lengths, distance to the nearest blocker and dependence on the
+   gap scenario.
+3. A local map overlay, to compare open runs with April 2024 imagery for vehicles and trees.
+
+Nothing goes into a snapshot until it has been decided what the strip adds.
 
 The 4–7 hour full downtown run has not been started.

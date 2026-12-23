@@ -200,88 +200,95 @@
       "note": "GDAL approximation; leaf-off trees treated as solid."
     },
     {
-      "id": "landmark-score",
-      "title": "Landmark view score (experimental)",
-      "status": "available",
-      "experimental": true,
-      "classes": "landmark_score",
-      "tiles": "data/tiles/landmark-score/{z}/{x}/{y}.png",
-      "meta": "data/landmark-score.meta.json",
-      "note": "Experimental score; read it beside the dome fraction and apparent size.",
-      "about": "How much of the Capitol's dome group (statue to drum) a person standing here would see in the 2024 surveyed surface, as one experimental score: 100 x (0.60 x the visible fraction + 0.40 x a saturating term in apparent size). Model of one dated survey; no place shown has been checked.",
-      "includes": [
-        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
-        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
-        "Earth curvature and refraction (coefficient 0.857)"
-      ],
-      "excludes": [
-        "Any field observation",
-        "Places outside the computed windows (shown as pending)",
-        "Leaf-on trees, see-through foliage, glare, weather"
-      ],
-      "limitations": [
-        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
-        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
-        "Computed for a few 1,000 ft windows only; everything else is pending.",
-        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
-      ],
-      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
-    },
-    {
       "id": "landmark-dome-fraction",
-      "title": "Dome group visible, fraction (experimental)",
+      "title": "Share of the dome visible",
       "status": "available",
       "experimental": true,
       "classes": "landmark_fraction",
       "tiles": "data/tiles/landmark-dome-fraction/{z}/{x}/{y}.png",
       "meta": "data/landmark-dome-fraction.meta.json",
-      "note": "Fraction of the dome group's outline not hidden by the surveyed surface.",
-      "about": "The fraction of the dome group's silhouette (statue, lantern, dome and drum) that the 2024 surveyed surface leaves visible from a 5.25 ft eye here. Model of one dated survey; no place shown has been checked.",
+      "note": "Measured: the share of the dome's outline not hidden.",
+      "about": "Of the dome's outline as it would stand against the bare ground and the Capitol alone, the share that the 2024 surveyed surface leaves visible from a 5.25 ft eye here. 100% means nothing recorded in the survey covers it; it says nothing about how large it looks. The dome means the dome group: statue, lantern, dome and drum. The wings and body are reported separately, not drawn.",
       "includes": [
-        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
-        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
+        "Visible solid angle of each part of the Capitol from a 5.25 ft eye, every 6 ft, in the calculated windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off), read as solid columns; cells without a return filled from their neighbours",
         "Earth curvature and refraction (coefficient 0.857)"
       ],
       "excludes": [
-        "Any field observation",
-        "Places outside the computed windows (shown as pending)",
-        "Leaf-on trees, see-through foliage, glare, weather"
+        "Any field observation or photograph",
+        "Places outside the calculated windows (pending)",
+        "Leaves, seasons, see-through branches, haze, glare, lighting, weather",
+        "Whether the dome is recognisable or the view attractive"
       ],
       "limitations": [
-        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
-        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
-        "Computed for a few 1,000 ft windows only; everything else is pending.",
-        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
+        "Every 1.5 ft cell is treated as a solid column up to the highest point the April 2024 aircraft survey recorded. Trees were bare, yet a tree is solid here from its highest twig down to the ground; in leaf it may hide more, and through bare branches you may see more. Vehicles present during the survey are included.",
+        "Calculated in five 1,000 ft windows only; everything else is pending, not blocked.",
+        "At zooms 12-15 each pixel shows one 6 ft point under its centre: a sample, not an average.",
+        "Columns cannot have holes: a bridge, canopy or tree crown blocks everything beneath it."
       ],
-      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
+      "legendNote": "A share, not a size: a distant point can show 100% of a tiny dome.",
+      "group": "landmark-preview"
     },
     {
       "id": "landmark-apparent-size",
-      "title": "Dome group visible, apparent size (experimental)",
+      "title": "Apparent size of the visible dome",
       "status": "available",
       "experimental": true,
       "classes": "landmark_size",
       "tiles": "data/tiles/landmark-apparent-size/{z}/{x}/{y}.png",
       "meta": "data/landmark-apparent-size.meta.json",
-      "note": "Apparent size of the visible dome group, in square degrees.",
-      "about": "The visible part of the dome group as a solid angle in square degrees (the full Moon is about 0.2). Large near the Capitol, small far away. Model of one dated survey; no place shown has been checked.",
+      "note": "Measured: how big the unhidden part looks, in square degrees.",
+      "about": "The visible part of the dome as a solid angle, in square degrees: how much of your field of view it fills. The full Moon is about 0.2. Large near the Capitol, small far away. The dome means the dome group: statue, lantern, dome and drum. The wings and body are reported separately, not drawn.",
       "includes": [
-        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
-        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
+        "Visible solid angle of each part of the Capitol from a 5.25 ft eye, every 6 ft, in the calculated windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off), read as solid columns; cells without a return filled from their neighbours",
         "Earth curvature and refraction (coefficient 0.857)"
       ],
       "excludes": [
-        "Any field observation",
-        "Places outside the computed windows (shown as pending)",
-        "Leaf-on trees, see-through foliage, glare, weather"
+        "Any field observation or photograph",
+        "Places outside the calculated windows (pending)",
+        "Leaves, seasons, see-through branches, haze, glare, lighting, weather",
+        "Whether the dome is recognisable or the view attractive"
       ],
       "limitations": [
-        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
-        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
-        "Computed for a few 1,000 ft windows only; everything else is pending.",
-        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
+        "Every 1.5 ft cell is treated as a solid column up to the highest point the April 2024 aircraft survey recorded. Trees were bare, yet a tree is solid here from its highest twig down to the ground; in leaf it may hide more, and through bare branches you may see more. Vehicles present during the survey are included.",
+        "Calculated in five 1,000 ft windows only; everything else is pending, not blocked.",
+        "At zooms 12-15 each pixel shows one 6 ft point under its centre: a sample, not an average.",
+        "Columns cannot have holes: a bridge, canopy or tree crown blocks everything beneath it."
       ],
-      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
+      "legendNote": "A size, not a share: near the Capitol a mostly hidden dome can still look large.",
+      "group": "landmark-preview"
+    },
+    {
+      "id": "landmark-score",
+      "title": "Combined score (experimental, 0-100)",
+      "status": "available",
+      "experimental": true,
+      "classes": "landmark_score",
+      "tiles": "data/tiles/landmark-score/{z}/{x}/{y}.png",
+      "meta": "data/landmark-score.meta.json",
+      "note": "Not a measurement: one working way of combining the share and the size.",
+      "about": "Score = 100 x (0.60 x share visible + 0.40 x (1 - e^(-size / 5 square degrees))). The share counts for 0.60 and the size term for 0.40; the size term reaches 63% at 5 square degrees and 98% at 20, so near the Capitol it is almost always full. The 0.60 weight is a working choice, not calibrated against any observation or preference. The dome means the dome group: statue, lantern, dome and drum. The wings and body are reported separately, not drawn.",
+      "includes": [
+        "Visible solid angle of each part of the Capitol from a 5.25 ft eye, every 6 ft, in the calculated windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off), read as solid columns; cells without a return filled from their neighbours",
+        "Earth curvature and refraction (coefficient 0.857)"
+      ],
+      "excludes": [
+        "Any field observation or photograph",
+        "Places outside the calculated windows (pending)",
+        "Leaves, seasons, see-through branches, haze, glare, lighting, weather",
+        "Whether the dome is recognisable or the view attractive"
+      ],
+      "limitations": [
+        "Every 1.5 ft cell is treated as a solid column up to the highest point the April 2024 aircraft survey recorded. Trees were bare, yet a tree is solid here from its highest twig down to the ground; in leaf it may hide more, and through bare branches you may see more. Vehicles present during the survey are included.",
+        "Calculated in five 1,000 ft windows only; everything else is pending, not blocked.",
+        "At zooms 12-15 each pixel shows one 6 ft point under its centre: a sample, not an average.",
+        "Columns cannot have holes: a bridge, canopy or tree crown blocks everything beneath it.",
+        "The weight (0.60) and size scale (5 square degrees) are working choices; ranks within a window barely change between weights 0.25 and 0.85, but absolute scores and colours do."
+      ],
+      "legendNote": "Experimental: colours shift with the weight (bins change for many places between 0.25 and 0.85). Read it beside the share and the size.",
+      "group": "landmark-preview"
     },
     {
       "id": "solid-vs-gdal",
@@ -370,7 +377,7 @@
     },
     {
       "id": "landmark-water",
-      "title": "Landmark observers on water (tag)",
+      "title": "Points on the lake surface (tag)",
       "status": "available",
       "experimental": true,
       "default": false,
@@ -382,7 +389,7 @@
         "dashArray": "3 3",
         "fill": false
       },
-      "legend": "Observer at the lake's water level (computed like any other; outline only)",
+      "legend": "Calculated at the lake's water level, like any other point (outline only)",
       "note": "Places where the eye is at the lake's surface level. They are computed and drawn like land: buildings on the shore shadow parts of the lake."
     },
     {
@@ -670,7 +677,7 @@
     },
     "landmark_score": {
       "bin1": {
-        "label": "Score under 25",
+        "label": "Score under 25 (at least 1% visible)",
         "fill": "#fed98e",
         "opacity": 0.8,
         "pattern": "solid"
@@ -688,37 +695,37 @@
         "pattern": "solid"
       },
       "bin4": {
-        "label": "Score 75 or more",
+        "label": "Score 75 to 100",
         "fill": "#993404",
         "opacity": 0.8,
         "pattern": "solid"
       },
       "blocked": {
-        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "label": "Dome hidden by surveyed buildings, trees or other objects (under 1% of its outline visible)",
         "fill": "#542788",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "not_in_view": {
-        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "label": "Dome hidden by the ground or by the Capitol's own wings and body",
         "fill": "#3b1c2e",
         "opacity": 0.72,
         "pattern": "solid"
       },
       "inside": {
-        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "label": "Eye level inside a roof, tree, vehicle or the Capitol itself in the survey: not calculated",
         "fill": "#01665e",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "unknown": {
-        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "label": "Unknown: missing survey returns could change the line to the statue tip here",
         "fill": "#b8a88a",
         "opacity": 0.7,
         "pattern": "solid"
       },
       "pending": {
-        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "label": "Not calculated yet (pending): not a result",
         "fill": "#f2f2f2",
         "opacity": 0.6,
         "pattern": "solid"
@@ -732,7 +739,7 @@
     },
     "landmark_fraction": {
       "bin1": {
-        "label": "1% to 25% of the dome group visible",
+        "label": "1% to 25% of the dome visible",
         "fill": "#fed98e",
         "opacity": 0.8,
         "pattern": "solid"
@@ -756,31 +763,31 @@
         "pattern": "solid"
       },
       "blocked": {
-        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "label": "Dome hidden by surveyed buildings, trees or other objects (under 1% of its outline visible)",
         "fill": "#542788",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "not_in_view": {
-        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "label": "Dome hidden by the ground or by the Capitol's own wings and body",
         "fill": "#3b1c2e",
         "opacity": 0.72,
         "pattern": "solid"
       },
       "inside": {
-        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "label": "Eye level inside a roof, tree, vehicle or the Capitol itself in the survey: not calculated",
         "fill": "#01665e",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "unknown": {
-        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "label": "Unknown: missing survey returns could change the line to the statue tip here",
         "fill": "#b8a88a",
         "opacity": 0.7,
         "pattern": "solid"
       },
       "pending": {
-        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "label": "Not calculated yet (pending): not a result",
         "fill": "#f2f2f2",
         "opacity": 0.6,
         "pattern": "solid"
@@ -794,7 +801,7 @@
     },
     "landmark_size": {
       "bin1": {
-        "label": "Visible dome group under 0.5 square degrees",
+        "label": "Visible dome under 0.5 square degrees (the full Moon is about 0.2)",
         "fill": "#fed98e",
         "opacity": 0.8,
         "pattern": "solid"
@@ -818,31 +825,31 @@
         "pattern": "solid"
       },
       "blocked": {
-        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "label": "Dome hidden by surveyed buildings, trees or other objects (under 1% of its outline visible)",
         "fill": "#542788",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "not_in_view": {
-        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "label": "Dome hidden by the ground or by the Capitol's own wings and body",
         "fill": "#3b1c2e",
         "opacity": 0.72,
         "pattern": "solid"
       },
       "inside": {
-        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "label": "Eye level inside a roof, tree, vehicle or the Capitol itself in the survey: not calculated",
         "fill": "#01665e",
         "opacity": 0.5,
         "pattern": "solid"
       },
       "unknown": {
-        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "label": "Unknown: missing survey returns could change the line to the statue tip here",
         "fill": "#b8a88a",
         "opacity": 0.7,
         "pattern": "solid"
       },
       "pending": {
-        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "label": "Not calculated yet (pending): not a result",
         "fill": "#f2f2f2",
         "opacity": 0.6,
         "pattern": "solid"
@@ -875,5 +882,11 @@
   "query": {
     "dir": "data/query",
     "note": "Tap the map: the model classes of the 1.5 ft cell at that point, read from the analysis grid, not from the drawn map."
+  },
+  "groups": {
+    "landmark-preview": {
+      "title": "Experimental preview: how much of the dome is in view",
+      "note": "Calculated in five small windows only (about 4% of the analysis area); the rest is marked pending. A model of the April 2024 leaf-off survey, not a field observation, and not a rating of the view."
+    }
   }
 }

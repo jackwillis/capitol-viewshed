@@ -44,7 +44,7 @@ PROFILES = {
     "combined-exact": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact"),
     # The approved atlas plus an experimental landmark-extent snapshot (src/landmark_snapshot.py, #13).
     "combined-exact-landmark": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
-                                "landmark-score", "landmark-dome-fraction", "landmark-apparent-size"),
+                                "landmark-dome-fraction", "landmark-apparent-size", "landmark-score"),
 }
 EXTRA_FILES = {"combined-exact-landmark": ("data/landmark-coverage.json", "data/landmark-water.geojson")}
 EXTRA_OVERLAYS = {"combined-exact-landmark": ("landmark-water",)}

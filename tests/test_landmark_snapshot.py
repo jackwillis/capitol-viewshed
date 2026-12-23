@@ -93,6 +93,15 @@ def test_incremental_snapshots_reuse_regions_and_verify(tmp_path, monkeypatch):
     digest = synthetic_atlas(base)
     with pytest.raises(ValueError, match="pinned digest"):
         LS.package("s2", base, "0" * 64, tmp_path / "x", snaps=snaps, allow_synthetic=True)
+    # A legend whose colours differ from the drawn tiles is refused.
+    import shutil
+    web2 = tmp_path / "web2"
+    shutil.copytree(ROOT / "web", web2)
+    reg = json.loads((web2 / "layers.json").read_text())
+    reg["classSets"]["landmark_score"]["pending"]["fill"] = "#ffffff"
+    (web2 / "layers.json").write_text(json.dumps(reg))
+    with pytest.raises(ValueError, match="Tile colours"):
+        LS.package("s2", base, digest, tmp_path / "y", snaps=snaps, web=web2, allow_synthetic=True)
     cand = tmp_path / "cand"
     sha = LS.package("s2", base, digest, cand, snaps=snaps, allow_synthetic=True)
     archive = cand / release.ASSET

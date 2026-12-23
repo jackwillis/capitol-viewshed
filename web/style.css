@@ -111,3 +111,8 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
     font-size: 11px; line-height: 22px; vertical-align: middle; color: #0a4f9e; border-color: #8fa3c4;
   }
 }
+
+/* Experimental groups (#13): set apart from the atlas and the other views. */
+#models .group { margin-top: 10px; padding: 6px 8px; border: 1px dashed #c9a96a; border-radius: 6px; background: #fffaf0; }
+#models .group h3 { margin-top: 2px; color: #6a4500; }
+#models .group-note { display: block; font-size: .75rem; color: var(--muted); margin: 0 0 4px; }

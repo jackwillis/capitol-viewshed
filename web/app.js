@@ -228,6 +228,11 @@ const q = new URLSearchParams(location.search);
 let fitted = false;
 if (q.has("z") && q.has("lat") && q.has("lon")) {
   map.setView([+q.get("lat"), +q.get("lon")], +q.get("z")); fitted = true;
+  // &pin=label marks the linked point (review links); it is not a model result.
+  if (q.has("pin")) {
+    map.whenReady(() => L.circleMarker([+q.get("lat"), +q.get("lon")], { pane: "overlays", radius: 9, color: "#000",
+      weight: 2.5, fill: false, dashArray: "2 3" }).bindTooltip(q.get("pin"), { permanent: true, direction: "top" }).addTo(map));
+  }
 }
 function fitToArea(bounds) {
   if (fitted) return;
@@ -495,7 +500,7 @@ async function init() {
 
   // Atlas toggles: terrain and surveyed surface can be on together; their combination is a
   // layer computed cell by cell (layers.json "selection"), not a blend of two drawn layers.
-  let toggles = null, last = null;
+  let toggles = null, last = null, otherViews = null, ungrouped = 0;
   if (atlas) {
     const box = el("div", { id: "atlas" });
     const row = (id, text) => {
@@ -517,7 +522,8 @@ async function init() {
     if (engines.length < 2) er.hidden = true;
     er.append(el("label", { for: "atlas-engine" }, "Surface calculation: "), eng);
     box.append(er, el("span", { class: "note" }, "Both on: one layer combining the two models cell by cell."));
-    models.append(box, el("h3", {}, "Other views"));
+    otherViews = el("h3", {}, "Other views");
+    models.append(box, otherViews);
     toggles = { t, s: s_, eng };
     const d = sel.default || {};
     const lp = params.get("layers");
@@ -553,9 +559,24 @@ async function init() {
     document.getElementById("models").dataset.state = JSON.stringify({ ...snapshot(), active: activeModel, ok });
   };
 
+  // Grouped layers (layers.json "groups", e.g. the experimental landmark preview) get their own
+  // heading and note, after the other views, so they are never mistaken for the atlas.
+  const groupBoxes = new Map();
+  const groupBox = (gid) => {
+    if (!groupBoxes.has(gid)) {
+      const g = (registry.groups || {})[gid] || { title: gid };
+      const box = el("div", { class: "group", id: `group-${gid}` });
+      box.append(el("h3", {}, g.title));
+      if (g.note) box.append(el("p", { class: "note group-note" }, g.note));
+      groupBoxes.set(gid, box);
+    }
+    return groupBoxes.get(gid);
+  };
   for (const def of registry.models) {
     if (def.atlas && atlas) continue;                 // reached through the toggles
-    const input = addControl(def.status === "available" ? models : planned, def, "radio", "model");
+    const box = def.status !== "available" ? planned : def.group ? groupBox(def.group) : models;
+    if (box === models) ungrouped += 1;
+    const input = addControl(box, def, "radio", "model");
     if (def.status === "available") {
       input.addEventListener("change", () => {
         if (!input.checked) return;
@@ -566,6 +587,8 @@ async function init() {
       if (!first || def.id === wanted) first = def;
     }
   }
+  if (otherViews && !ungrouped) otherViews.remove();       // no ungrouped views in this build
+  for (const box of groupBoxes.values()) models.append(box);
   models.append(planned);
   if (toggles) {
     const onToggle = () => { for (const r of Object.values(radios)) r.checked = false; const id = atlasId(); apply(id ? byId[id] : null); };

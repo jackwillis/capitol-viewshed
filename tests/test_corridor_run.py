@@ -39,3 +39,15 @@ def test_open_cell_moves_out_of_a_building():
     rc, d = CR.open_cell((50, 50), dem, hi, 5.25)
     assert d == 15.0 and hi[rc] - dem[rc] <= 5.25
     assert CR.open_cell((10, 10), dem, hi, 5.25) == ((10, 10), 0.0)
+
+
+def test_strip_cells_are_lattice_block_corners_within_the_strip():
+    import corridor_strip as ST
+    ax = (821168.98, 482832.6)
+    t = np.linspace(0, 1, 400)
+    P = np.column_stack([ax[0] + 3000 + 2000 * t, ax[1] + 3000 + 1500 * t])
+    dist = np.hypot(P[:, 0] - ax[0], P[:, 1] - ax[1])
+    R, C, x, y, along = ST.strip_cells(P, dist, 4500.0, 5500.0, 50.0)
+    assert R.size > 1000 and (R % 4 == 0).all() and (C % 4 == 0).all()
+    d = np.min(np.hypot(x[:, None] - P[None, :, 0], y[:, None] - P[None, :, 1]), axis=1)
+    assert (d <= 50).all() and ((along >= 4500) & (along < 5500)).all()

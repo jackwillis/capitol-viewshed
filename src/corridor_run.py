@@ -235,60 +235,69 @@ class Ground:
         return np.float32(self.z) if tuple(map(int, idx)) == self.rc else self.m[idx]
 
 
+class Context:
+    """Inputs, model constants and the lazy terrain and surface mosaics shared by the pilot and the strip."""
+
+    def __init__(self, force_mshr=False):
+        import landmark_extent as L
+        self.plan = plan = json.loads((OUT / "plan.json").read_text())
+        self.fetch = fetch = json.loads((OUT / "fetch.json").read_text())
+        self.src = src = Sources(plan, fetch)
+        src.force_mshr = force_mshr
+        self.cfg, self.tgt, self.ax = cfg, tgt, ax = CP.capitol()
+        self.I = I = L.Inputs()
+        self.X = X = L.context(cfg, I)
+        self.eye, self.cc, cap_r = X["eye"], X["cc"], X["cap_r"]
+        arr, wt = I.window(ax[0] - 120, ax[1] - 120, ax[0] + 120, ax[1] + 120)
+        self.wt = wt
+        self.full_hi, _ = L.with_statue(arr["hi"], arr["raw"], wt, X["txy"], cap_r)
+        self.full_lo, _ = L.with_statue(arr["lo"], arr["raw"], wt, X["txy"], cap_r)
+
+        def restore(name, a, full):
+            """Put the Capitol window into the part of tile `name` that it overlaps."""
+            x0, y0 = CP.tile_origin(name)
+            r0, c0 = int(round((y0 + CP.TILE - wt.f) / CELL)), int(round((wt.c - x0) / CELL))
+            h, w = full.shape
+            ra, rb, ca, cb = max(0, r0), min(N, r0 + h), max(0, c0), min(N, c0 + w)
+            if ra >= rb or ca >= cb:
+                return a
+            a = a.copy()
+            a[ra:rb, ca:cb] = full[ra - r0:rb - r0, ca - c0:cb - c0]
+            return a
+
+        self.getters = getters = {}
+        self.dem_m = Mosaic(src.dem, src.x0, src.y1, src.shape, cache=40)
+        # The Capitol window (+-120 ft) always comes from Slice 2: capped for the tip line (the statue's own
+        # returns are not an obstacle to its tip), statue restored for the dome line. In the normal run this
+        # only changes the dome line's statue cells; in the check run it keeps the target treatment equal.
+        wins = {("gaps filled", "capped"): arr["hi"], ("gaps filled", "full"): self.full_hi,
+                ("gaps empty", "capped"): arr["lo"], ("gaps empty", "full"): self.full_lo}
+        for scen in ("gaps filled", "gaps empty"):
+            cache = {}
+
+            def get(name, scen=scen, cache=cache):
+                if name not in cache:
+                    cache[name] = src.surface(name, scen)
+                return cache[name]
+            for var in ("capped", "full"):
+                def get_v(name, get=get, win=wins[(scen, var)]):
+                    a = get(name)
+                    return restore(name, a, win) if a is not None else a
+                getters[(scen, var)] = Mosaic(get_v, src.x0, src.y1, src.shape, cache=10 ** 6)
+
+
 def run(force_mshr=False, write=True):
     import landmark_extent as L
     import solid_column as S
-    import tomllib
     t_start = time.perf_counter()
-    plan = json.loads((OUT / "plan.json").read_text())
-    fetch = json.loads((OUT / "fetch.json").read_text())
-    src = Sources(plan, fetch)
-    src.force_mshr = force_mshr
-    cfg, tgt, ax = CP.capitol()
-    I = L.Inputs()
-    X = L.context(cfg, I)
-    eye, cc, cap_r = X["eye"], X["cc"], X["cap_r"]
-    arr, wt = I.window(ax[0] - 120, ax[1] - 120, ax[0] + 120, ax[1] + 120)
-    full_hi, _ = L.with_statue(arr["hi"], arr["raw"], wt, X["txy"], cap_r)
-    full_lo, _ = L.with_statue(arr["lo"], arr["raw"], wt, X["txy"], cap_r)
-    # The statue tile: capped for the tip line, statue restored for the dome line.
-
-    def restore(name, a, full):
-        """Put the statue-restored window into the part of tile `name` that it overlaps."""
-        x0, y0 = CP.tile_origin(name)
-        r0, c0 = int(round((y0 + CP.TILE - wt.f) / CELL)), int(round((wt.c - x0) / CELL))
-        h, w = full.shape
-        ra, rb, ca, cb = max(0, r0), min(N, r0 + h), max(0, c0), min(N, c0 + w)
-        if ra >= rb or ca >= cb:
-            return a
-        a = a.copy()
-        a[ra:rb, ca:cb] = full[ra - r0:rb - r0, ca - c0:cb - c0]
-        return a
-
-    getters = {}
-    dem_m = Mosaic(src.dem, src.x0, src.y1, src.shape, cache=40)
-    # The Capitol window (+-120 ft) always comes from Slice 2: capped for the tip line (the statue's own
-    # returns are not an obstacle to its tip), statue restored for the dome line. In the normal run this
-    # only changes the dome line's statue cells; in the check run it keeps the target treatment equal.
-    wins = {("gaps filled", "capped"): arr["hi"], ("gaps filled", "full"): full_hi,
-            ("gaps empty", "capped"): arr["lo"], ("gaps empty", "full"): full_lo}
-    for scen in ("gaps filled", "gaps empty"):
-        cache = {}
-
-        def get(name, scen=scen, cache=cache):
-            if name not in cache:
-                cache[name] = src.surface(name, scen)
-            return cache[name]
-        for var in ("capped", "full"):
-            def get_v(name, get=get, win=wins[(scen, var)]):
-                a = get(name)
-                return restore(name, a, win) if a is not None else a
-            getters[(scen, var)] = Mosaic(get_v, src.x0, src.y1, src.shape, cache=10 ** 6)
+    ctx = Context(force_mshr)
+    plan, src, tgt, ax, I = ctx.plan, ctx.src, ctx.tgt, ctx.ax, ctx.I
+    eye, cc, wt, full_hi = ctx.eye, ctx.cc, ctx.wt, ctx.full_hi
+    getters, dem_m = ctx.getters, ctx.dem_m
 
     dome_cfg = CP.SETTINGS
     results = []
     obs = sorted(plan["observers"], key=lambda o: o["station_ft"])
-    deck_info = {}
     for k, o in enumerate(obs):
         ox, oy = o["x"], o["y"]
         phi = math.atan2(oy - ax[1], ox - ax[0])

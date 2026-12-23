@@ -54,6 +54,8 @@ scripts/in-container.sh python -I src/landmark_extent.py              # research
 scripts/in-container.sh python -I src/landmark_batch.py --window square --engine shared-chords --workers 6   # resumable batched windows (#13, ~2 min)
 scripts/in-container.sh python -I src/landmark_snapshot.py build --snapshot snapshot-2   # incremental experimental snapshot (#13, docs/landmark-snapshots.md)
 scripts/in-container.sh python -I src/corridor_pilot.py run     # US 151 corridor pilot (#13, docs/corridor-pilot.md)
+scripts/in-container.sh python -I src/corridor_strip.py --segment 12700:13300 --segment 26700:27300   # strip benchmark (#13, local)
+scripts/in-container.sh python -I src/landmark_review_page.py --site <staged site> --sha <digest> --out <dir>   # local review copy (#13)
 ```
 
 Canopy experiment 1 (#11; small windows only, see [`docs/canopy-experiment.md`](docs/canopy-experiment.md)):

@@ -471,6 +471,7 @@ def build(snapshot: str, *, specs=None, store=STORE, snaps=SNAPS, registry_path=
            "regions_reused_from_store": [r["id"] for r in regions if r["reused"]],
            "display_tiles": {"written": tiles["written"], "reused_from_cache": tiles["reused_from_cache"]},
            "renderer_imported": "landmark_extent" in sys.modules or "landmark_fast" in sys.modules,
+           "palettes": {lid: palette(class_sets[LAYERS[lid][0]])[:len(CLASS_INDEX) + 1] for lid in LAYERS},
            "seconds": time.perf_counter() - t0, "coverage_sha256": cov_sha}
     (tmp / "snapshot.json").write_text(json.dumps(rec, indent=1))
     tmp.rename(out)
@@ -482,6 +483,25 @@ def build(snapshot: str, *, specs=None, store=STORE, snaps=SNAPS, registry_path=
 
 
 # --- package ------------------------------------------------------------------------------------
+
+def check_tile_colours(sd, registry, require):
+    """Every colour drawn in a layer's tiles is one of its legend's colours (decoded RGBA, each distinct
+    tile once), so a legend can never describe tiles drawn with another palette."""
+    from PIL import Image
+    for lid, (cs, _, _) in LAYERS.items():
+        allowed = {tuple(c) for c in palette(registry["classSets"][cs])[:len(CLASS_INDEX) + 1]}
+        seen = set()
+        for p in (sd / "tiles" / lid).rglob("*.png"):
+            b = p.read_bytes()
+            h = sha256_bytes(b)
+            if h in seen:
+                continue
+            seen.add(h)
+            px = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).reshape(-1, 4)
+            got = {tuple(int(v) for v in c) for c in np.unique(px, axis=0)}
+            got = {c if c[3] else (0, 0, 0, 0) for c in got}
+            require(got <= allowed, f"Tile colours not in the viewer's legend: {lid} {p.name} {sorted(got - allowed)[:3]}")
+
 
 def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, snaps=SNAPS,
             web=ROOT / "web", base_tag=None, allow_synthetic=False):
@@ -503,6 +523,8 @@ def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, s
     sd = snaps / snapshot / "data"
     snap = json.loads((snaps / snapshot / "snapshot.json").read_text())
     cov = json.loads((sd / "landmark-coverage.json").read_text())
+    registry = json.loads((web / "layers.json").read_text())
+    check_tile_colours(sd, registry, release.require)
     release.require(cov["synthetic"] == base_man["synthetic"], "Snapshot and base atlas differ in synthetic flag")
     for p in sorted(sd.rglob("*")):
         if p.is_file():
@@ -518,7 +540,6 @@ def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, s
         release.require(n == {z: v["tiles"] for z, v in meta["display"]["per_zoom"].items()},
                         f"Tiles do not match the snapshot inventory: {lid}")
     release.files_for(profile, payload)
-    registry = json.loads((web / "layers.json").read_text())
     models = {m["id"]: m for m in registry["models"]}
     legends = {lid: registry["classSets"][models[lid]["classes"]] for lid in release.PROFILES[profile]}
     prov = {"base_atlas": {"tag": base_tag, "sha256": base_sha256, "provenance": base_man["provenance"]},

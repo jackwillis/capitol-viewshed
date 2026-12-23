@@ -127,3 +127,37 @@ To add a region:
 1. Run it with `landmark_batch.py` on the lattice.
 2. Compare a sample with `--windows-reference`.
 3. Append it to a new snapshot entry and build.
+
+## The score, in brief
+
+`score = 100 × (0.60 × share + 0.40 × (1 − e^(−size / 5)))`
+
+- **Share** is the dome group's visible solid angle divided by the solid angle of its outline
+  against the bare ground and the Capitol alone.
+- **Size** is the visible solid angle in square degrees.
+- The 0.60 weight applies to the share and 0.40 to the size term. 0.60 is the middle of the
+  three reviewed weights; neither it nor the 5 deg² scale is calibrated against observations.
+- The score measures visible geometry only, not recognisability or aesthetic quality.
+- Every 1.5 ft cell is a solid column to the highest April 2024 (leaf-off) return.
+
+Weight sensitivity in snapshot 2's 29,800 measured points:
+
+- 45% change colour band between w = 0.25 and 0.60, and 28% between 0.60 and 0.85.
+- The median point moves 22 points between 0.25 and 0.85.
+- Ranks within a window barely change.
+- 10% score 100 at every weight.
+
+The viewer draws the share, size and score as a separate "Experimental preview" group, with the
+two measurements first and the score last.
+
+## Review copy (local only)
+
+`src/landmark_review_page.py` copies a verified staged site and adds `review.html`. The page holds
+the score explanation, examples linked into the map (`&pin=`), sensitivity, coverage classes, the
+proposed legend wording, the US 151 pilot's points and the strip benchmark. The copy is for review
+on a phone over the local network and is never packaged.
+
+The current candidate is snapshot-2 repackaged with the revised wording,
+`release_candidates/snapshot-2-r2/` (SHA-256 `08f07797…e58f`). Its measurements and tiles are
+byte-identical to the first snapshot-2 package; only the viewer code and legend wording differ.
+A package now also checks that every colour drawn in a layer's tiles is one of its legend's colours.
