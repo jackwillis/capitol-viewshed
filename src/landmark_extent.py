@@ -404,32 +404,12 @@ class Inputs:
 
     def __init__(self):
         import rasterio
-        import handoff
-        s1, s2 = ROOT / "data/derived/slice1", ROOT / "data/derived/slice2"
-        self.man = json.loads((s2 / "manifest.json").read_text())
-        if not self.man.get("complete"):
-            raise SystemExit("Slice 2 manifest is not complete")
-        listed = {Path(p).name: v for p, v in self.man["outputs"].items()}
-        s1man = json.loads((s1 / "manifest.json").read_text())
-        listed1 = {Path(p).name: v for p, v in s1man["outputs"].items()}
-        scm = json.loads((ROOT / "data/derived/solid_column/manifest.json").read_text())
-        listed_sc = {Path(p).name: v for p, v in scm["outputs"].items()}
-        self.paths = {"dem": s1 / "dem_1.5ft.tif", "hi": s2 / "surface_obstruction_high_1.5ft.tif",
-                      "lo": s2 / "surface_obstruction_low_1.5ft.tif",
-                      "raw": s2 / "surface_highest_return_1.5ft.tif",
-                      "counts": s2 / "surface_return_counts_1.5ft.tif",
-                      "layer": ROOT / "data/derived/solid_column/solid_classes_1.5ft.tif"}
-        self.inputs = {}
-        for k, p in self.paths.items():
-            h = handoff.sha256(p)
-            want = {s1: listed1, s2: listed}.get(p.parent, listed_sc).get(p.name, {}).get("sha256")
-            if want != h:
-                raise SystemExit(f"{p.name} is not the file its manifest lists")
-            self.inputs[k] = {"path": str(p.relative_to(ROOT)), "sha256": h}
-        if scm["inputs"]["slice2_manifest"]["sha256"] != handoff.sha256(s2 / "manifest.json"):
-            raise SystemExit("the solid-column layer was made from a different Slice 2 run")
-        self.inputs["slice2_manifest"] = {"sha256": handoff.sha256(s2 / "manifest.json")}
-        self.inputs["solid_column_manifest"] = {"sha256": handoff.sha256(ROOT / "data/derived/solid_column/manifest.json")}
+        from landmark_preflight import check
+
+        try:
+            self.man, self.paths, self.inputs = check(ROOT)
+        except ValueError as exc:
+            raise SystemExit(f"Landmark inputs are not ready:\n{exc}") from exc
         with rasterio.open(self.paths["dem"]) as d:
             self.tr, self.crs, self.shape = d.transform, d.crs, d.shape
 

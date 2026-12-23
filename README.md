@@ -7,6 +7,8 @@ compares terrain-only visibility with visibility modeled from the 2024 LiDAR sur
 
 ## Running
 
+For the landmark experiment, see the [fresh-checkout guide and input preflight](docs/landmark-reproduction.md).
+
 Everything runs in one container image (GDAL 3.12.2 plus pinned Python
 packages), with podman or docker:
 

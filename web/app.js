@@ -452,7 +452,14 @@ async function inspect(e) {
     const exact = v.exact === 3
       ? `${CLASS_TEXT[3]}: gaps filled → ${CLASS_TEXT[v.exact_gaps_filled]}; gaps empty → ${CLASS_TEXT[v.exact_gaps_empty]}`
       : CLASS_TEXT[v.exact];
-    let html = `<div class="inspect"><p class="small">Model classes of the 1.5 ft cell here (row ${row}, column ${col}), from the analysis grid, not from the drawn map.${m.synthetic ? " <b>SYNTHETIC fixture data.</b>" : ""}</p><ul>`
+    const surfaceNote = v.exact === 3
+      ? "The surveyed surface changes result depending on how gaps in the LiDAR surface are treated."
+      : v.exact === 5
+        ? "The modeled eye is inside the surveyed surface, so this model cannot assess a view here."
+        : v.terrain === 1 && v.exact === 2
+          ? "Terrain leaves the line to the statue tip open. The surveyed surface blocks it."
+          : "";
+    let html = `<div class="inspect">${surfaceNote ? `<p>${surfaceNote}</p>` : ""}<p class="small">Model classes of the 1.5 ft cell here (row ${row}, column ${col}), from the analysis grid, not from the drawn map.${m.synthetic ? " <b>SYNTHETIC fixture data.</b>" : ""}</p><ul>`
       + li("Terrain only", CLASS_TEXT[v.terrain])
       + li("2024 surveyed surface, exact solid columns", exact)
       + li("2024 surveyed surface, GDAL (comparison)", CLASS_TEXT[v.gdal])
