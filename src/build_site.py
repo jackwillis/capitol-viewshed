@@ -33,6 +33,12 @@ def registered_data(reg: dict) -> list[str]:
     return out
 
 
+def registered_tiles(reg: dict) -> list[str]:
+    """Tile directories under data/ (the part of a 'tiles' template before {z})."""
+    return [d["tiles"].split("/{z}")[0].removeprefix("data/") for d in reg["models"]
+            if d.get("status") == "available" and d.get("tiles")]
+
+
 def check_relative(site: Path) -> list[str]:
     """Flag root-relative or off-site asset references that would break under a Pages prefix."""
     bad = []
@@ -77,8 +83,21 @@ def main(argv=None):
         sys.path.insert(0, str(ROOT / "src"))
         import make_fixture
         make_fixture.main(["--out", str(data)])
+        # Experimental layers are for local review of real results only: the public
+        # (fixture) build lists none of them.
+        reg = json.loads((out / "layers.json").read_text())
+        reg["models"] = [m for m in reg["models"] if not m.get("experimental")]
+        (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
     else:
-        files = registered_data(json.loads((ROOT / "web" / "layers.json").read_text()))
+        reg = json.loads((ROOT / "web" / "layers.json").read_text())
+        # Experimental layers not generated locally are left out of this build's registry.
+        missing = [m["id"] for m in reg["models"] if m.get("experimental")
+                   and not (args.local_data / m["meta"].removeprefix("data/")).exists()]
+        if missing:
+            print(f"note: experimental layers not generated, left out: {', '.join(missing)}")
+            reg["models"] = [m for m in reg["models"] if m["id"] not in missing]
+            (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
+        files = registered_data(reg)
         for f in files:
             if f.endswith(".meta.json") and not json.loads((args.local_data / f).read_text()).get("synthetic") \
                     and not args.allow_derived_data:
@@ -87,6 +106,8 @@ def main(argv=None):
         data.mkdir()
         for f in files:
             shutil.copy2(args.local_data / f, data / f)
+        for t in registered_tiles(reg):
+            shutil.copytree(args.local_data / t, data / t)
 
     problems = check_relative(out)
     if problems:

@@ -34,6 +34,10 @@ scripts/in-container.sh python -I src/validate_land.py   # stratified land check
 scripts/in-container.sh python -I src/solid_column.py    # GDAL vs exact solid columns: samples + two complete windows (~3 min)
 scripts/in-container.sh python -I src/display_tiles.py   # unknown-preserving display, tile fidelity
 scripts/in-container.sh python -I src/unknown_zoom.py    # hatch / outline / minimum zoom for unknown (~9 min)
+scripts/in-container.sh python -I src/solid_column_full.py   # exact solid columns, full area, both gap scenarios (~38 min, 12 workers)
+scripts/in-container.sh python -I src/solid_column_review.py # invariants, consistency, changes vs GDAL
+scripts/in-container.sh python -I src/class_tiles.py --layer gdal     # tiles: hatch to z15, fill from z16 (also: exact, compare)
+python3 src/contrast_check.py surface_tiles                           # palette contrast over the basemap
 ```
 
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and

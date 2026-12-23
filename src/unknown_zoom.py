@@ -47,14 +47,15 @@ Z_MIN = 17
 TREATMENTS = ("fill", "min_zoom", "hatch", "outline")
 
 
-def warp_grids(native, tr, crs, z, work, to_merc):
+def warp_grids(native, tr, crs, z, work, to_merc, snap=1):
     """Per pixel of zoom z: most common known class (0 if none), native unknown
     cells and native known cells (area-weighted sums), and the pixel origin."""
     res = 2 * ORIGIN / 2 ** z / 256
     w, h = native.shape[1] * tr.a, native.shape[0] * -tr.e
     xs, ys = to_merc.transform([tr.c, tr.c + w, tr.c, tr.c + w], [tr.f, tr.f, tr.f - h, tr.f - h])
-    te = (-ORIGIN + np.floor((min(xs) + ORIGIN) / res) * res, ORIGIN - np.ceil((ORIGIN - min(ys)) / res) * res,
-          -ORIGIN + np.ceil((max(xs) + ORIGIN) / res) * res, ORIGIN - np.floor((ORIGIN - max(ys)) / res) * res)
+    q = res * snap                  # snap=256: the grid starts and ends on tile edges
+    te = (-ORIGIN + np.floor((min(xs) + ORIGIN) / q) * q, ORIGIN - np.ceil((ORIGIN - min(ys)) / q) * q,
+          -ORIGIN + np.ceil((max(xs) + ORIGIN) / q) * q, ORIGIN - np.floor((ORIGIN - max(ys)) / q) * q)
     unk = native == vs.UNKNOWN
     arrays = {"known": (np.where(unk, 0, native).astype(np.uint8), "mode", ["-dstnodata", "0"], 0),
               "u": (unk.astype(np.uint8), "sum", ["-ot", "Float32"], None),
@@ -89,7 +90,7 @@ def neighbours(m, diag=True):
     return out
 
 
-def render(known, u, n, origin, z, treatment):
+def render(known, u, n, origin, z, treatment, period=4, width=1):
     """Displayed class per pixel (0 = transparent) and the unknown-coloured mask."""
     A = u > 0                       # contains native unknown
     F = A & (u >= n)                # at least half unknown
@@ -100,7 +101,7 @@ def render(known, u, n, origin, z, treatment):
         paint = F
     elif treatment == "hatch":
         yy, xx = np.indices(A.shape)
-        stripe = ((xx + origin[0] + yy + origin[1]) % 4) == 0
+        stripe = ((xx + origin[0] + yy + origin[1]) % period) < width
         paint = F | (A & stripe)
     elif treatment == "outline":
         edge = A & neighbours(~A, diag=False)     # touches (4-way) a pixel without unknown

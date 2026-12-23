@@ -14,5 +14,7 @@ case "$runtime" in
   *podman) user="--userns=keep-id" ;;   # rootless podman: keep host uid for written files
   *)       user="--user $(id -u):$(id -g)" ;;
 esac
+# ":z" (shared label), not ":Z": a private label is reapplied by every new container, which
+# cuts off any container already running on the repo (e.g. tests during a long run).
 # Network stays on: the inspection and pipeline download source tiles into data/raw.
-exec "$runtime" run --rm $user -v "$here:/work:Z" -w /work -e HOME=/tmp "$image" "$@"
+exec "$runtime" run --rm $user -v "$here:/work:z" -w /work -e HOME=/tmp "$image" "$@"

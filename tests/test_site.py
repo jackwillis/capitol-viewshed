@@ -90,3 +90,9 @@ def test_layer_registry_lists_planned_models_without_data():
         assert ids[planned]["status"] == "planned" and "data" not in ids[planned]
     assert set(reg["classSets"]["terrain"]) == CLASSES
     assert set(reg["classSets"]["surface"]) == CLASSES | {"inside"}
+
+
+def test_fixture_build_lists_no_experimental_layer(site):
+    reg = json.loads((site / "layers.json").read_text())
+    assert not [m["id"] for m in reg["models"] if m.get("experimental")]
+    assert not (site / "data" / "tiles").exists()

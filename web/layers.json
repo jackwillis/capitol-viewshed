@@ -48,11 +48,96 @@
       ],
       "limitations": [
         "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
-        "Computed with GDAL, an approximation. Compared with reading each cell as a solid column, about 12% of land cells shown with line of sight are blocked, and about 1% of cells shown blocked are clear: thin fringes along shadow edges, mostly at trees.",
+        "Computed with GDAL, an approximation. The exact solid-column calculation over the whole area blocks 8.3% of the land cells shown here with line of sight (and makes another 1.2% unknown), and clears 0.4% of the land cells shown blocked: thin fringes along shadow edges, mostly at trees.",
         "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
         "Display: drawn on 6 ft cells, which hides many thin unknown strips (about 60% of unknown cells); zooming in does not restore them."
       ],
       "note": "GDAL approximation; leaf-off trees treated as solid."
+    },
+    {
+      "id": "surveyed-surface-tiles",
+      "title": "2024 surveyed surface: GDAL, new unknown display",
+      "status": "available",
+      "classes": "surface_tiles",
+      "meta": "data/surveyed-surface-tiles.meta.json",
+      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested against everything the April 2024 LiDAR survey recorded: buildings, trees, wires, vehicles and other objects. The survey does not label which is which. This is a model of one dated survey, not an observation; no place shown has been checked.",
+      "includes": [
+        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
+        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Leaf-on foliage, and how see-through bare branches are",
+        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
+        "Vehicles and other temporary objects at any other time",
+        "Space under overhangs, bridges and canopies (filled as solid)",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
+        "Computed with GDAL, an approximation. The exact solid-column calculation over the whole area blocks 8.3% of the land cells shown here with line of sight (and makes another 1.2% unknown), and clears 0.4% of the land cells shown blocked: thin fringes along shadow edges, mostly at trees.",
+        "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
+      "experimental": true,
+      "tiles": "data/tiles/surveyed-surface-tiles/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). At city and neighbourhood zooms (up to z15) places containing unknown are hatched over the class beneath; from z16 they are filled. Both marks cover some ground whose answer is known."
+    },
+    {
+      "id": "solid-column",
+      "title": "2024 surveyed surface: exact solid columns",
+      "status": "available",
+      "classes": "surface_tiles",
+      "meta": "data/solid-column.meta.json",
+      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested exactly against every 1.5 ft cell it crosses, each cell read as a solid column up to the highest return the April 2024 LiDAR survey recorded. 'Exact' refers to the line calculation for this grid and this assumption, not to the real world. This is a model of one dated survey, not an observation; no place shown has been checked.",
+      "includes": [
+        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
+        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Leaf-on foliage, and how see-through bare branches are",
+        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
+        "Vehicles and other temporary objects at any other time",
+        "Space under overhangs, bridges and canopies (filled as solid)",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Leaf-off trees count as solid. This matters most here: about two thirds of the places where this calculation and GDAL's differ are blocked by tree-like columns (mostly multiple-return LiDAR). Parks, shores and tree-lined streets are likely shown more blocked than they are in winter, and leaf-on summer views are not modelled at all.",
+        "Each 1.5 ft cell is a solid column up to its highest return: overhanging branches and eaves reach down to the ground, so a point beside a tree or building can show as blocked or 'eye inside'.",
+        "Unknown means the two gap scenarios (gaps empty, gaps filled) disagree under this calculation. They are assumptions about what the survey missed, not bounds on reality.",
+        "Differs from GDAL's layer in both directions over land: 8.3% of GDAL's line-of-sight cells become blocked and 1.2% unknown; 0.4% of GDAL's blocked cells become clear. See the review layer.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
+      "experimental": true,
+      "tiles": "data/tiles/solid-column/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). At city and neighbourhood zooms (up to z15) places containing unknown are hatched over the class beneath; from z16 they are filled. Both marks cover some ground whose answer is known."
+    },
+    {
+      "id": "solid-vs-gdal",
+      "title": "Review: exact solid columns vs GDAL",
+      "status": "available",
+      "experimental": true,
+      "classes": "solid_vs_gdal",
+      "tiles": "data/tiles/solid-vs-gdal/{z}/{x}/{y}.png",
+      "meta": "data/solid-vs-gdal.meta.json",
+      "note": "Review layer: where the two calculations of the same surface differ. Not a measure of field uncertainty.",
+      "about": "Compares two calculations over the same 2024 surveyed surface and gap scenarios: GDAL's viewshed (an approximation that interpolates between cells) and the exact solid-column line calculation. Neither is a field observation.",
+      "includes": [
+        "Both calculations' inputs (see each layer)"
+      ],
+      "excludes": [
+        "Any field observation"
+      ],
+      "limitations": [
+        "Any change inside a map pixel colours the whole pixel, so at coarse zooms changes look larger than they are; zoom to z17-18 to see their true extent.",
+        "Both calculations treat leaf-off trees as solid."
+      ],
+      "legendNote": "Changes are thin fringes along shadow edges; coarse zooms overstate them."
     },
     {
       "id": "model-difference",
@@ -210,6 +295,70 @@
         "fill": "#8a8a8a",
         "opacity": 0.35,
         "pattern": "dashed outline"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "surface_tiles": {
+      "visible": {
+        "label": "Surveyed surface permits line of sight",
+        "fill": "#e08a00",
+        "opacity": 0.3,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Surveyed surface blocks the line",
+        "fill": "#2e3168",
+        "opacity": 0.45,
+        "pattern": "solid"
+      },
+      "inside": {
+        "label": "Eye level inside the surface (roof, canopy, vehicle): not computed",
+        "fill": "#5a8a5a",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown: the answer depends on how gaps in the survey are filled",
+        "fill": "#c2009f",
+        "opacity": 0.85,
+        "pattern": "hatch then fill"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "solid_vs_gdal": {
+      "solid_blocks": {
+        "label": "GDAL: line of sight; solid columns: blocked",
+        "fill": "#d7263d",
+        "opacity": 0.85,
+        "pattern": "solid"
+      },
+      "solid_clears": {
+        "label": "GDAL: blocked; solid columns: line of sight",
+        "fill": "#1f6fd1",
+        "opacity": 0.85,
+        "pattern": "solid"
+      },
+      "unknown_changes": {
+        "label": "Unknown in one calculation, not the other",
+        "fill": "#c2009f",
+        "opacity": 0.6,
+        "pattern": "solid"
+      },
+      "agree": {
+        "label": "Same answer (any state)",
+        "fill": "#7d838c",
+        "opacity": 0.12,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",

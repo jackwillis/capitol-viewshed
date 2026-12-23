@@ -42,6 +42,17 @@ function styleFor(def, cls) {
 async function loadModel(def) {
   if (loaded[def.id]) return loaded[def.id];
   status(`Loading ${def.title}…`);
+  if (def.tiles) {
+    // Pre-rendered class tiles (z12-18), drawn in the models pane so the basemap's CSS filter
+    // does not touch them. No detectRetina: a 3x screen would otherwise load the next zoom's
+    // tiles and switch the unknown treatment (hatch / fill) one zoom early.
+    const meta = def.meta ? await getJSON(def.meta).catch(() => null) : null;
+    const layer = L.tileLayer(def.tiles, { pane: "models", minNativeZoom: 12, maxNativeZoom: 18, maxZoom: 19,
+                                           className: "class-tiles" });
+    loaded[def.id] = { layer, meta };
+    status("");
+    return loaded[def.id];
+  }
   const [gj, meta] = await Promise.all([getJSON(def.data), def.meta ? getJSON(def.meta).catch(() => null) : null]);
   const layer = L.geoJSON(gj, {
     pane: "models",
@@ -63,6 +74,17 @@ function renderLegend(def, meta) {
     sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
     if (c.pattern === "dashed outline") sw.classList.add("dashed");
     if (c.pattern === "grey veil") sw.classList.add("veil");
+    if (c.pattern === "hatch then fill") {
+      // Two swatches: hatched over a known class (city / neighbourhood zooms), solid (street zooms).
+      sw.classList.add("hatch"); sw.style.setProperty("--hatch", c.fill); sw.style.background = ""; sw.style.opacity = 1;
+      const solid = el("span", { class: "swatch", "aria-hidden": "true" });
+      solid.style.background = c.fill; solid.style.opacity = 1;
+      const present = meta && meta.class_area_fraction ? meta.class_area_fraction[key] : undefined;
+      if (present === 0) continue;
+      li.append(sw, solid, el("span", {}, `${c.label} (hatched up to zoom 15, solid from zoom 16)`));
+      ul.append(li);
+      continue;
+    }
     const present = meta && meta.class_area_fraction ? meta.class_area_fraction[key] : undefined;
     // Out-of-range is drawn as the veil outside the analysis area, so it is never "none".
     // Classes absent from this layer are left out of its legend.
@@ -70,6 +92,8 @@ function renderLegend(def, meta) {
     li.append(sw, el("span", {}, c.label));
     ul.append(li);
   }
+  const note = document.getElementById("legend-note");
+  note.textContent = def.legendNote || ""; note.hidden = !def.legendNote;
   document.getElementById("about-text").textContent = def.about;
   const fill = (id, items) => document.getElementById(id).replaceChildren(...items.map((t) => el("li", {}, t)));
   fill("about-includes", def.includes || []);
@@ -78,7 +102,12 @@ function renderLegend(def, meta) {
   document.getElementById("limits").hidden = !(def.limitations || []).length;
   document.getElementById("about-summary").textContent = meta ? meta.text_summary : "";
   const v = meta && meta.source;
-  document.getElementById("about-version").textContent = v
+  document.getElementById("about-version").textContent = v && meta.display
+    ? `Data version: analysis of ${meta.generated_utc}; drawn from ${v.raster}${v.raster_sha256 ? ` (SHA-256 ${v.raster_sha256.slice(0, 12)}…)` : ""}`
+      + `; Slice 2 manifest ${v.slice2_manifest_sha256.slice(0, 12)}…`
+      + (v.solid_column_manifest_sha256 ? `; solid-column manifest ${v.solid_column_manifest_sha256.slice(0, 12)}…` : "")
+      + `. Tiles ${meta.display.tiles}; unknown ${meta.display.unknown}.`
+    : v
     ? `Data version: analysis of ${meta.generated_utc}; drawn from ${v.raster} (SHA-256 ${v.raster_sha256.slice(0, 12)}…), ${meta.display_cell_ft} ft display cells.`
     : (meta && meta.generated_utc ? `Data version: analysis of ${meta.generated_utc}.` : "");
   document.getElementById("synthetic-banner").hidden = !(meta && meta.synthetic);
@@ -91,7 +120,7 @@ async function showModel(def) {
     m.layer.addTo(map); activeModel = def.id;
     renderLegend(def, m.meta);
   } catch (e) {
-    status(`Could not load ${def.title}: ${e.message}. Generate it with src/display.py (see README).`);
+    status(`Could not load ${def.title}: ${e.message}. Generate it with src/display2.py or src/class_tiles.py (see README).`);
   }
 }
 
@@ -109,7 +138,12 @@ function veil(areaFeature) {
 }
 
 // Fit the analysis area into the part of the map the panel does not cover.
+// ?z=16&lat=43.074&lon=-89.384 opens that view (for review links and screenshots).
+const q = new URLSearchParams(location.search);
 let fitted = false;
+if (q.has("z") && q.has("lat") && q.has("lon")) {
+  map.setView([+q.get("lat"), +q.get("lon")], +q.get("z")); fitted = true;
+}
 function fitToArea(bounds) {
   if (fitted) return;
   fitted = true;
@@ -149,6 +183,7 @@ function addControl(container, def, type, name) {
     input.disabled = true;
     label.append(el("span", { class: "note" }, `Not yet available. ${def.note || ""}`));
   } else if (def.note) {
+    if (def.experimental) label.append(" ", el("span", { class: "badge" }, "experimental"));
     label.append(el("span", { class: "note" }, def.note));
   }
   row.append(input, label);
