@@ -1,7 +1,8 @@
 # capitol-viewshed
 
 Working repository for **Capitol Views**, a map of Madison for exploring where
-the Wisconsin State Capitol may be visible, and why. See
+the Wisconsin State Capitol may be visible, and why. The [live atlas](https://jackwillis.github.io/capitol-viewshed/)
+compares terrain-only visibility with visibility modeled from the 2024 LiDAR surveyed surface. See
 [`docs/product-and-technical-plan.md`](docs/product-and-technical-plan.md).
 
 ## Running
@@ -27,11 +28,12 @@ Slice 1 (terrain-only experiment, layered map viewer):
 ```sh
 scripts/in-container.sh python -I src/slice1.py        # analysis -> data/derived/slice1/
 scripts/in-container.sh python -I src/display.py       # display polygons -> web/data/
-scripts/in-container.sh python -I src/build_site.py --out _site --fixture   # what Pages publishes
+scripts/in-container.sh python -I src/build_site.py --out _site --fixture   # build the synthetic fixture
 ```
 
-See [`docs/slice1-methods.md`](docs/slice1-methods.md). GitHub Pages publishes only a synthetic
-fixture until the redistribution terms for derived data are confirmed.
+See [`docs/slice1-methods.md`](docs/slice1-methods.md). The public site uses the
+approved release pinned in [`config/pages-release.json`](config/pages-release.json).
+Pull request builds use synthetic data.
 
 Slice 2 (2024 surveyed-surface experiment; needs a complete Slice 1 run, checked by `src/handoff.py`):
 
@@ -75,7 +77,7 @@ See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
 [`docs/slice2-validation-display.md`](docs/slice2-validation-display.md). The landmark-extent experiment (#13) is in
 [`docs/landmark-extent.md`](docs/landmark-extent.md); it changes no layer.
 
-### Local map preview (real layers, unpublished)
+### Local map preview
 
 ```sh
 scripts/preview.sh          # builds _preview/ and serves http://127.0.0.1:8000/
@@ -84,8 +86,8 @@ scripts/preview.sh          # builds _preview/ and serves http://127.0.0.1:8000/
 Open `http://127.0.0.1:8000/` in a browser. Append `?model=surveyed-surface` or
 `?model=model-difference` to open a given layer. For a phone layout, use the browser's
 responsive/device mode. `BIND=0.0.0.0 scripts/preview.sh` serves it to every device on
-your network while it runs: only do that on a network you trust, because the layers
-are not yet cleared for redistribution (#8). Never publish `_preview/`.
+your network while it runs. Use a trusted network because the local preview can
+include research layers outside the approved public bundle. Never publish `_preview/`.
 
 The Pages workflow uses the synthetic fixture while the release lock is null.
 See [release preparation](docs/release-publication.md) for the checksum-verified
