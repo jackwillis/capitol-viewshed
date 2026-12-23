@@ -143,6 +143,42 @@ Cells: share of pixels darker than both layers alone by ≥3 L* / minimum margin
 
 Each layer alone keeps its current colours: terrain blocks in brown, surface blocks in purple. Missing tiles and failed loads are reported in the status line, as now.
 
+## Phone review of the stone/plum palette (23 Dec 2026)
+
+**Purpose.** Matched phone screenshots of atlas-v1 and stone/plum, before anyone proposes atlas-v2. This is review material only: no release and no Pages deploy, and atlas-v1 stays live. The page went to Jack privately; **no images are committed**.
+
+**Branch `palette-review-phone`.**
+- The stone/plum tile builder and registry are re-applied on current main (a revert of 83c49a5).
+- The legend note under the three exact/GDAL surface and joint layers is reworded. The branch still said "Unknown is striped at every zoom"; it now describes the stone tint, the z12–13 majority rule and the area overstatement (about 2× at z18, 3–5× at z14–17).
+
+**Sites (local only, in a scratch directory).**
+- **A, atlas-v1:** `src/release_bundle.py build` from the verified live `capitol-atlas.zip` (SHA-256 `d3f0a8f8…`), with main's viewer.
+- **B, stone/plum:** `src/prepare_release.py --profile combined-exact`, using the stone/plum tiles rebuilt locally on 23 Dec and this branch's `web/`, then `release_bundle.py build`. This is a local candidate archive, never uploaded.
+- Joint class counts are identical in A and B (checked from the sidecars).
+
+**Renders.** `scripts/palette_phone/render.py WORK`, then `measure.py WORK OUT`; the views are listed in `scripts/palette_phone/views.json`.
+- **Browser.** Headless Chromium at 390×560 CSS px, 1× scale, with both models on; the panel and zoom buttons are hidden for the map shots. The legend is captured at 390×844, 2×.
+- **Views.** Nine:
+  - city: z13 whole area, z12, z14 downtown;
+  - neighbourhood (z15): Capitol Square, Bascom Hill, East Washington;
+  - street (z17): East Washington at Blount, West Washington at Broom, Langdon / Mendota shore.
+- **Single layers.** At Bascom Hill and Langdon, terrain-only and surface-only renders as well, for the darkness test.
+- **OSM tiles.** Served to the browser from a local cache, seeded from this review's earlier cache. Only 14 were fetched, sequentially, with a generic identifying User-Agent.
+
+**Screen-pixel measurements** (`screen_metrics.json`, scratch only).
+- **Method.** For each screen pixel, the palette index of the class tile under it is read from the tile PNGs at the positions Leaflet drew them. The attribution strip is excluded, and so is any pixel where the boundary line or the Capitol marker is drawn (found by diffing basemap renders with and without vector panes).
+- **Unknown vs clear.** CIEDE2000 between a stone pixel whose known class is uncoloured and the same pixel in a basemap-only render, under normal vision and Machado (2009) protanopia, deuteranopia and tritanopia.
+  - Full-strength stone: median ΔE 13.0–15.7; under 5 at ≤0.5% of pixels, on tan major-road casing (lowest 2.6).
+  - Every marked pixel (≥25% strength): median 5.8 at z14, 7.8–10.1 at z15, 12.3–13.3 at z17. Under ΔE 3: 11% at z14, 4–6% at z15, 0–2% at z17.
+- **Overlap darkness.** L* of each deep-plum pixel against the same pixel with only the terrain layer and with only the surface layer.
+  - Stone/plum: 100% darker than both by ≥3 L*, across 34,343 px and all four vision types; worst +6.4, median +19 to +22.
+  - atlas-v1, same pixels: 0%; worst −12.2, median −7 to −10. Its brown is lighter than the surface-only purple.
+- **z12–13 guard.** 68 stone pixels of 60,762 land pixels in the z13 window, and 7 of 15,252 at z12. Over the whole area, 90–95% of unknown cells are unmarked at z12–13 (atlas-v1: 0.5–0.6% unmarked, at 23–28× the area).
+
+**Found while reviewing, not changed.** The legend swatch for "outside the analysis area" is still striped (`.swatch.veil` in `web/style.css`), although the map draws a plain grey veil. This is the same in atlas-v1.
+
+**Not done.** A physical phone in daylight and a screen reader.
+
 ## Next
 
 1. Rebuild the release layers locally (`atlas-terrain`, `atlas-surface-exact`, `atlas-joint-exact`) and check them in the local preview.

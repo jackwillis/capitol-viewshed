@@ -1,0 +1,11 @@
+[
+ {"id":"c1","scale":"City","z":13,"lat":43.0710,"lon":-89.3890,"layers":["terrain,surface"]},
+ {"id":"c2","scale":"City","z":12,"lat":43.0710,"lon":-89.3890,"layers":["terrain,surface"]},
+ {"id":"c3","scale":"City","z":14,"lat":43.0735,"lon":-89.3842,"layers":["terrain,surface"]},
+ {"id":"n1","scale":"Neighbourhood","z":15,"lat":43.0747,"lon":-89.3842,"layers":["terrain,surface"]},
+ {"id":"n2","scale":"Neighbourhood","z":15,"lat":43.0755,"lon":-89.4030,"layers":["terrain,surface","terrain","surface"]},
+ {"id":"n3","scale":"Neighbourhood","z":15,"lat":43.0795,"lon":-89.3750,"layers":["terrain,surface"]},
+ {"id":"s1","scale":"Street","z":17,"lat":43.0799,"lon":-89.3752,"layers":["terrain,surface"]},
+ {"id":"s2","scale":"Street","z":17,"lat":43.0712,"lon":-89.3895,"layers":["terrain,surface"]},
+ {"id":"s3","scale":"Street","z":17,"lat":43.0797,"lon":-89.3895,"layers":["terrain,surface","terrain","surface"]}
+]
