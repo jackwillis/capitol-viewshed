@@ -292,7 +292,7 @@ The first attempt at that rerun crashed: removing the old loader also removed a 
   - the canopy experiment
   - field observations (#5)
 - **#3:**
-  - the display choice for coarse zooms
+  - the display choice for coarse zooms. Compared in [unknown-at-zoom.md](unknown-at-zoom.md): hatch to z15, fill from z16 recommended
   - the tap-result source and how it is served
   - vector tiles not yet measured
 - **#4:** manifest checks for the consumers downstream of Slice 2 (`display2.py`, `display_tiles.py`, `validate_land.py`, `build_site.py`). Tracked on #4. No general checkpoint system or GPU work: the 6-minute measurement does not justify it.

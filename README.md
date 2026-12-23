@@ -33,6 +33,7 @@ scripts/in-container.sh python -I src/display2.py --tiles
 scripts/in-container.sh python -I src/validate_land.py   # stratified land check from saved outputs
 scripts/in-container.sh python -I src/solid_column.py    # GDAL vs exact solid columns: samples + two complete windows (~3 min)
 scripts/in-container.sh python -I src/display_tiles.py   # unknown-preserving display, tile fidelity
+scripts/in-container.sh python -I src/unknown_zoom.py    # hatch / outline / minimum zoom for unknown (~9 min)
 ```
 
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
