@@ -479,13 +479,10 @@
         "label": "Terrain blocks the line"
       },
       "unknown": {
-        "label": "Unknown: missing input data",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown: missing input data (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",
@@ -514,13 +511,10 @@
         "label": "Eye level inside the surface (roof, canopy, vehicle): not computed"
       },
       "unknown": {
-        "label": "Unknown: depends on how gaps in the survey are filled",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown: depends on how gaps in the survey are filled (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",
@@ -537,10 +531,10 @@
         "label": "Line of sight in both models (no colour: the map shows through)"
       },
       "neither": {
-        "fill": "#b35806",
-        "opacity": 0.5,
+        "fill": "#3b1c2e",
+        "opacity": 0.72,
         "pattern": "solid",
-        "label": "Terrain blocks the line (the surface does too)"
+        "label": "Terrain blocks the line (the surface model, which includes terrain, blocks it too)"
       },
       "terrain_only": {
         "fill": "#542788",
@@ -561,13 +555,10 @@
         "label": "Terrain blocks but surface permits: inconsistent calculations"
       },
       "unknown": {
-        "label": "Unknown in either model",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown in either model (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",

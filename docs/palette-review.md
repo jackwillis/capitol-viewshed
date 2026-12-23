@@ -5,7 +5,25 @@
 - **overlap:** fixed deep plum (`#3b1c2e`) where both models block;
 - the draft legend wording below.
 
-Still open: sliver strength (U5 or U6) and the city-scale unknown display. **Not yet implemented:** the public atlas-v1 preview still shows the hatch and the exclusive palette. No class, ray calculation, statistic, tile or release has changed.
+**Follow-up decisions (Jack, 23 Dec 2026):**
+- **Sliver strength:** U6, full strength where a quarter or more of a pixel is unknown.
+- **City zoom:** graded unknown starts at z14.
+
+**Guard (added in implementation).** With clear areas uncoloured, a mostly-unknown pixel left undrawn would read as line of sight. So at z12–13, pixels at least half unknown still get the stone tint at full strength.
+- In the city window this marks 7% of unknown cells, at 0.11× their area.
+- Without the guard, about 15 mostly-unknown pixels in that window would look clear.
+- It is an easy one-line change in `src/atlas_tiles.py` (`CITY_SHARE`) if Jack prefers nothing at all below z14.
+
+**Implementation.**
+- **Tile builder** (`src/atlas_tiles.py`): stone in 8 strength steps, in the tile palette, over the most common known class.
+- **Registry** (`web/layers.json`): stone unknown, plus the deep plum and new label for "terrain blocks (surface too)".
+- **Not live yet.** These are local tiles awaiting a release through #8; the public atlas-v1 preview still shows the hatch and the exclusive palette.
+
+No class, ray calculation or statistic has changed.
+
+**Correction.**
+- The first version of this record and of the review page said the atlas-v1 hatch is not drawn at z12–13. That was wrong: atlas-v1 hatches from z12, so at city zoom it marks 46× the true unknown area.
+- U0 and the record now reflect this.
 
 This page records **every alternative tried**, including those dropped before the review page, with its measurements.
 
@@ -52,13 +70,13 @@ scripts/in-container.sh python -I src/palette_review_page.py  # data/derived/pal
 
 | Id | Treatment | Outcome | Weakest ΔE00 (normal / worst simulated) |
 |---|---|---|---|
-| U0 | Current hatch: dark/white stripes z14–15 on any pixel touching unknown, light grey fill z16+, none at z12–13 | Rejected by Jack | 7.6 / 0.4 (inside vs unknown, protanopia), averaging the stripes, which understates a high-contrast pattern |
+| U0 | atlas-v1 hatch: dark/white stripes z12–15 on any pixel touching unknown, light grey fill z16+ | Rejected by Jack | 7.6 / 0.4 (inside vs unknown, protanopia), averaging the stripes, which understates a high-contrast pattern |
 | U1 | White wash 60% on any pixel touching unknown | Dropped after the first render: reads as clear, and overstates area as much as the hatch | Same colour problem as U2 |
 | U2 | White wash, up to 65%, full at ≥50% unknown | Rejected | **0.0**: invisible on white roads, the same as clear |
 | U3 | Neutral grey `#969696`, up to 75%, full at ≥50% | Rejected | **3.2**: confused with the outside veil; 1.1 against teal under protanopia; fades on teal |
 | U4 | White wash feathered over 3×3 px | Dropped after the first render: halos along building edges, worst geometry (below), and the white-wash colour problem | As U2 |
-| **U5** | **Stone `#b8a88a`, up to 70%, full at ≥50% unknown** | **Accepted colour** (strength still open) | **7.0 / 5.9** (outside veil on a major road, tritanopia) |
-| U6 | Stone, full at ≥25% unknown | Strength alternative to U5 | 7.0 / 5.9 (same colour) |
+| U5 | Stone `#b8a88a`, up to 70%, full at ≥50% unknown | Same colour; weaker on slivers than U6 | **7.0 / 5.9** (outside veil on a major road, tritanopia) |
+| **U6** | **Stone, full at ≥25% unknown, from z14** | **Accepted** | 7.0 / 5.9 (same colour) |
 
 **Colour search behind U5.** 15 hues × 5 alphas were scored by the weakest ΔE00 against clear, outside, inside, purple, brown and deep plum, on every OSM colour and under every simulation (scratch script, not kept). Best results:
 
@@ -79,17 +97,16 @@ Each row is one rule for marking from a pixel's unknown share. Cells: recall / s
 
 | Rule | City z13 | Neighbourhood z15 | State St z17 | E Washington z17 |
 |---|---|---|---|---|
-| any unknown (U0 below z16, U1) | 1.00 / 1.00 / 45.6 / 47% | 1.00 / 1.00 / 15.4 / 16% | 1.00 / 1.00 / 3.67 / 7.9% | 1.00 / 1.00 / 4.37 / 5.3% |
+| any unknown (U0 hatch, U1) | 1.00 / 1.00 / 45.6 / 47% | 1.00 / 1.00 / 15.4 / 16% | 1.00 / 1.00 / 3.67 / 7.9% | 1.00 / 1.00 / 4.37 / 5.3% |
 | full at ≥10% | 0.75 / 0.48 / 9.64 / 9.4% | 0.89 / 0.73 / 7.19 / 7.1% | 1.00 / 0.99 / 3.22 / 6.6% | 0.99 / 0.99 / 3.79 / 4.4% |
 | full at ≥25% (U6) | 0.51 / 0.19 / 3.62 / 3.3% | 0.75 / 0.43 / 3.68 / 3.3% | 0.98 / 0.95 / 2.78 / 5.3% | 0.97 / 0.95 / 3.23 / 3.6% |
 | full at ≥50% (U2, U3, U5) | 0.31 / 0.06 / 1.29 / 1.0% | 0.60 / 0.19 / 2.03 / 1.6% | 0.92 / 0.83 / 2.22 / 3.8% | 0.90 / 0.83 / 2.51 / 2.5% |
 | pure coverage | 0.16 / 0.01 / 0.37 / 0.2% | 0.40 / 0.04 / 0.88 / 0.5% | 0.77 / 0.50 / 1.40 / 1.9% | 0.71 / 0.49 / 1.46 / 1.2% |
 | feathered 3×3 (U4) | 0.24 / 0.06 / 1.38 / 1.2% | 0.53 / 0.17 / 2.63 / 2.4% | 0.81 / 0.50 / 2.77 / 5.8% | 0.74 / 0.46 / 3.06 / 3.7% |
-
-The current hatch is not drawn at z12–13, so it shows no unknown at city zoom.
+| majority only (accepted z12–13 rule) | **0.07 / 0.00 / 0.11 / 0.03%** | 0.19 / 0.01 / 0.26 / 0.08% | 0.52 / 0.07 / 0.66 / 0.4% | 0.41 / 0.06 / 0.55 / 0.2% |
 
 **What the table shows:**
-- **City zoom.** No rule is both visible and proportionate. Marking every pixel that touches unknown covers 46× the true area. U5 is proportionate (1.3×) but shows only 31% of unknown cells.
+- **City zoom.** No rule is both visible and proportionate. Marking every pixel that touches unknown (what atlas-v1's hatch does) covers 46× the true area. U5 is proportionate (1.3×) but shows only 31% of unknown cells. The accepted rule shows only mostly-unknown pixels: 7% of unknown cells at 0.11×.
 - **Street zoom.** U6 shows about 95% of sliver cells at 2.8–3.2×; U5 shows 83% at 2.2–2.5×.
 
 ## 2. Overlap rules ("blocked in both models")
@@ -128,9 +145,5 @@ Each layer alone keeps its current colours: terrain blocks in brown, surface blo
 
 ## Next
 
-1. Jack chooses U5 or U6, and a city-scale rule. Options include starting unknown at z14 as before, or accepting the faint stone.
-2. Implement in `src/atlas_tiles.py` and the registry:
-   - replace the hatch with stone;
-   - give joint class 6 (terrain blocks, surface too) the deep plum.
-3. Re-run the tile fidelity metrics and `src/contrast_check.py`.
-4. Release a new version through the #8 process. Keep atlas-v1 live until then.
+1. Rebuild the release layers locally (`atlas-terrain`, `atlas-surface-exact`, `atlas-joint-exact`) and check them in the local preview.
+2. Prepare a new release through the #8 process. Publishing needs Jack's go-ahead; atlas-v1 stays live until then.

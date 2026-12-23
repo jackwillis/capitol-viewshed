@@ -204,15 +204,16 @@ def veil(img, f):
 
 
 UNKNOWN = {   # id: (title, short description)
-    "U0": ("Current hatch", "Stripes on any pixel touching an unknown cell (z14-15), light fill from z16."),
+    "U0": ("Current hatch", "Stripes on any pixel touching an unknown cell (z12-15), light fill from z16."),
     "U2": ("White wash", "White wash, full (65%) where half or more of the pixel is unknown, fainter below."),
     "U3": ("Grey", "Neutral grey (#969696, up to 75%), full where half or more is unknown, fainter below."),
     "U5": ("Stone", "Quiet stone tint (#b8a88a, up to 70%), full where half or more is unknown, fainter below."),
     "U6": ("Stone, stronger slivers", "As Stone, but full strength where a quarter or more of the pixel is unknown."),
 }
+V1_PERIOD, V1_HATCH_MAX = 6, 15   # atlas-v1 stripes (src/atlas_tiles.py before 23 Dec 2026 change)
 WASH, GREY, STONE = np.ones(3, np.float32), rgb("#969696"), rgb("#b8a88a")
 # Geometry only (how strongly a pixel is marked from its unknown share), for the tradeoff table.
-GEOMETRY = {"any": None, "share>=10%": 0.10, "share>=25%": 0.25, "share>=50%": 0.5, "coverage": 1.0, "feathered": "f"}
+GEOMETRY = {"any": None, "share>=10%": 0.10, "share>=25%": 0.25, "share>=50%": 0.5, "coverage": 1.0, "feathered": "f", "majority only (z12-13 rule)": "m"}
 
 
 def strength(share, rule):
@@ -220,6 +221,8 @@ def strength(share, rule):
         return (share > 1e-4).astype(np.float32)
     if rule == "f":
         return np.clip(box3(share) / 0.35, 0, 1)
+    if rule == "m":
+        return (share >= 0.5).astype(np.float32)
     return np.clip(share / rule, 0, 1)
 
 
@@ -229,14 +232,12 @@ def unknown_layer(img, f, z, origin, uid):
     fu = f[B[3]]
     share = fu / cov
     if uid == "U0":
-        a = fu > 1e-4
-        if z < 14:
-            return img, np.zeros(fu.shape, np.float32)
+        a = fu > 1e-4                 # atlas-v1 hatch (frozen here): stripes z12-15, light fill from z16
         h, w = fu.shape
-        s = (np.arange(h)[:, None] + origin[1] + np.arange(w)[None, :] + origin[0]) % AT.PERIOD
-        full = a & ((share >= 0.5) | (z > AT.HATCH_MAX_ZOOM))
+        s = (np.arange(h)[:, None] + origin[1] + np.arange(w)[None, :] + origin[0]) % V1_PERIOD
+        full = a & ((share >= 0.5) | (z > V1_HATCH_MAX))
         img = over(img, rgb("#bdbdbd"), 0.55 * full)
-        if z <= AT.HATCH_MAX_ZOOM:
+        if z <= V1_HATCH_MAX:
             img = over(img, rgb("#252525"), 0.9 * (a & (s < 2)))
             img = over(img, np.ones(3), 0.9 * (a & (s == 2)))
         return img, a.astype(np.float32)

@@ -59,6 +59,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <body>
 <main>
 <h1>Stone for unknown, deep plum where both models block</h1>
+<p><b>Decided 23 Dec 2026:</b> stone unknown at U6 strength from zoom 14 (mostly-unknown places still tinted at zoom 12–13), deep plum where both models block. Not on the public map yet.</p>
 <p>A display-only comparison for atlas-v1, over the real OpenStreetMap basemap with the viewer's filter. No class, ray calculation or statistic changes. Tap any map to open the matching desktop-sized view. Left: the public map today. Right: the leading candidate.</p>
 <div class="tabs" id="tabs" role="group" aria-label="View"></div>
 <div class="hero" id="hero"></div>
@@ -100,10 +101,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <h2>Decisions for Jack</h2>
 <div class="decide"><ol>
-<li><b>Unknown colour.</b> Stone (U5/U6) is the most distinct of the quiet options. White wash disappears on white roads (ΔE 0 against clear). Grey is mistaken for the outside veil (ΔE 3.2) and fades on teal.</li>
-<li><b>How strongly to show slivers.</b> U5 marks pixels at full strength from 50% unknown; U6 from 25%. At street zoom, U6 shows about 95% of sliver cells, against 83% for U5, and overstates area 2.8–3.2×, against 2.2–2.5×. At city zoom no threshold is both visible and proportionate. Stone there is faint by design; zoom in for detail.</li>
-<li><b>Overlap rule.</b> X3, a fixed deep plum for "terrain blocks (surface too)", was darker than both layers alone on 99.95–100% of sampled pixels, with a median of 19–21 L* darker. It works with ordinary tile blending. X2 (multiply) always darkens in theory but only by 0.3 L* on the darkest pixels. It also needs CSS blending and darkens the whole map. X1 (plain stacking) fails on 1–3% of pixels.</li>
-<li><b>Legend wording.</b> For the deep plum, the draft says "Terrain blocks the line (the surface model, which includes terrain, blocks it too)" rather than two causes.</li>
+<li><b>Unknown colour.</b> <i>Decided: stone.</i> Stone (U5/U6) is the most distinct of the quiet options. White wash disappears on white roads (ΔE 0 against clear). Grey is mistaken for the outside veil (ΔE 3.2) and fades on teal.</li>
+<li><b>How strongly to show slivers.</b> <i>Decided: U6, from zoom 14.</i> U5 marks pixels at full strength from 50% unknown; U6 from 25%. At street zoom, U6 shows about 95% of sliver cells, against 83% for U5, and overstates area 2.8–3.2×, against 2.2–2.5×. At city zoom no threshold is both visible and proportionate. Stone there is faint by design; zoom in for detail.</li>
+<li><b>Overlap rule.</b> <i>Decided: X3.</i> X3, a fixed deep plum for "terrain blocks (surface too)", was darker than both layers alone on 99.95–100% of sampled pixels, with a median of 19–21 L* darker. It works with ordinary tile blending. X2 (multiply) always darkens in theory but only by 0.3 L* on the darkest pixels. It also needs CSS blending and darkens the whole map. X1 (plain stacking) fails on 1–3% of pixels.</li>
+<li><b>Legend wording.</b> <i>Accepted.</i> For the deep plum, the draft says "Terrain blocks the line (the surface model, which includes terrain, blocks it too)" rather than two causes.</li>
 </ol></div>
 
 <h2>How this was made</h2>
@@ -116,7 +117,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 {
 const D = /*DATA*/null;
 const VIEWS = {"city":"City · z13","neighbourhood":"Neighbourhood · z15","street-state":"State St · z17","street-east-washington":"E Washington · z17"};
-const U = [["U0","Current hatch","Stripes on any pixel touching unknown (z14–15), light fill from z16; none at z12–13."],
+const U = [["U0","Current hatch","Stripes on any pixel touching unknown (z12–15), light fill from z16."],
   ["U5","Stone","Quiet stone tint, up to 70%, full where half or more of the pixel is unknown."],
   ["U6","Stone, stronger slivers","As Stone, full strength from a quarter unknown."],
   ["U3","Grey","Neutral grey, up to 75%. Close to the outside veil; fades on teal."],
