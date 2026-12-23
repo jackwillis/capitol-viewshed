@@ -48,7 +48,7 @@
       ],
       "limitations": [
         "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
-        "Computed with GDAL, an approximation that is optimistic compared with reading each cell as a solid column: in a land sample, 6-13% of cells shown with line of sight were blocked under solid columns (more for thin features such as poles and branches).",
+        "Computed with GDAL, an approximation. Compared with reading each cell as a solid column, about 12% of land cells shown with line of sight are blocked, and about 1% of cells shown blocked are clear: thin fringes along shadow edges, mostly at trees.",
         "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
         "Display: drawn on 6 ft cells, which hides many thin unknown strips (about 60% of unknown cells); zooming in does not restore them."
       ],

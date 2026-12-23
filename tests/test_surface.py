@@ -354,3 +354,43 @@ def test_display_rules_keep_or_hide_unknown_as_defined():
     assert m["unknown_hidden_fraction"] == 0.0
     assert m["known_shown_unknown_fraction_of_known"] == pytest.approx(5 / 15)
     assert D.agg_metrics(a, D.expand(maj, 2, a.shape))["unknown_hidden_fraction"] == pytest.approx(1 / 3)
+
+
+# --- exact solid-column reading on a grid ----------------------------------------------------
+
+def test_grid_exact_line_matches_analytic_clipping():
+    """solid_column.exact_line (grid traversal) gives the same answer as the
+    per-square Liang-Barsky clipping of thin_obstacles, and its needed eye
+    height agrees with its own verdict; with curvature, a dense sampler never
+    blocks a line the exact reading leaves clear."""
+    import solid_column as S
+    import thin_obstacles as T
+    from rasterio.transform import from_origin
+    rng = np.random.default_rng(11)
+    n, cell = 81, 1.5
+    top = np.zeros((n, n), np.float32)
+    cells = [tuple(x) for x in rng.integers(0, n, (40, 2))]
+    for r, c in cells:
+        top[r, c] = rng.uniform(5, 40)
+    tr = from_origin(T.X0, T.Y0, cell, cell)
+    tx, ty, tz = T.X0 + 40.5 * cell, T.Y0 - 40.5 * cell, 60.0
+    top[40, 40] = 0.0
+    sq = np.array([(T.X0 + c * cell, T.Y0 - (r + 1) * cell) for r, c in cells if (r, c) != (40, 40)])
+    hs = np.array([top[r, c] for r, c in cells if (r, c) != (40, 40)])
+    obs = rng.uniform(0, n * cell, (300, 2)) + [T.X0, T.Y0 - n * cell]
+    ground = np.zeros_like(top)
+    got = [S.exact_line(top, ground, tr, tx, ty, tz, x, y, 5.25, 0.0) for x, y in obs]
+    ref, _, _ = T.exact_blocked(tx, ty, tz, obs[:, 0], obs[:, 1], np.full(len(obs), 5.25), sq, hs, cell)
+    assert [g["blocked"] for g in got] == ref.tolist()
+    assert 10 < ref.sum() < 290
+    for g in got:
+        if np.isfinite(g["need_ft"]) and abs(g["need_ft"] - 5.25) > 0.05:
+            assert g["blocked"] == (g["need_ft"] > 5.25)
+    # Curvature on: compare with the independent sampler at a 1/64-cell step.
+    sg = tl.Grid(top.astype(float), tr)
+    for x, y in obs[:80]:
+        e = S.exact_line(top, ground, tr, tx, ty, tz, x, y, 5.25, 0.85714 * 2e4)  # exaggerated drop
+        s = tl.sight_line(sg, (tx, ty), tz, (x, y), 5.25, cc=0.85714 * 2e4, step=cell / 64,
+                          ground=sg, method="nearest")
+        if s.status == "blocked":
+            assert e["blocked"]

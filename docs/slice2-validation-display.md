@@ -95,6 +95,7 @@ An **exact** solid-column answer clips each sight line against each obstacle squ
 **What this means.**
 
 - **A representation choice.** GDAL's answer is close to an *interpolated* surface. The solid-column reading is close to the documented model. They differ by about a cell at edges, and by most of the shadow for one- or two-cell features.
+- *Update:* [gdal-vs-solid-column.md](gdal-vs-solid-column.md) re-reads this sample exactly and counts two windows completely. GDAL also blocks 0.6–1.4% of cells that solid columns clear, so the difference runs both ways.
 - **The size of the effect.** On this sample design, roughly 6–13% of GDAL's land line-of-sight cells become blocked under solid columns. The 4.0% land line-of-sight figure is therefore **optimistic relative to the solid-column model**. Neither reading is field truth: real buildings have sharp edges, and leaf-off trees are porous.
 - **The scope of the numbers.** These rates belong to this stratified sample of land cells in this study area. They are not field accuracy, and they are not a uniform rate for all terrain.
 - **Guarded by a test.** `test_gdal_erodes_thin_obstacle_shadows_and_sampler_does_not` pins this GDAL behaviour, so an engine update that changes it will be noticed.
@@ -287,7 +288,7 @@ The first attempt at that rerun crashed: removing the old loader also removed a 
 
 - **#6:**
   - decide whether to adopt the vendor edge rule (needs a Slice 2 rerun)
-  - decide how line-of-sight claims treat the GDAL vs solid-column difference (exact engine, or both readings as scenarios)
+  - decide how line-of-sight claims treat the GDAL vs solid-column difference. Characterised, costed and with a recommendation in [gdal-vs-solid-column.md](gdal-vs-solid-column.md)
   - the canopy experiment
   - field observations (#5)
 - **#3:**

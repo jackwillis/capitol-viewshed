@@ -31,6 +31,7 @@ Slice 2 (2024 surveyed-surface experiment; needs a complete Slice 1 run, checked
 scripts/in-container.sh python -I src/slice2.py          # surface model -> data/derived/slice2/
 scripts/in-container.sh python -I src/display2.py --tiles
 scripts/in-container.sh python -I src/validate_land.py   # stratified land check from saved outputs
+scripts/in-container.sh python -I src/solid_column.py    # GDAL vs exact solid columns: samples + two complete windows (~3 min)
 scripts/in-container.sh python -I src/display_tiles.py   # unknown-preserving display, tile fidelity
 ```
 
