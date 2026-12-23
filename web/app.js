@@ -359,11 +359,80 @@ function clearOfControls() {
   const below = (sel) => Math.max(0, ...[...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect().bottom - m.top));
   const p = document.getElementById("panel").getBoundingClientRect();
   const docked = p.top > m.top + m.height / 2;
-  return { autoPanPaddingTopLeft: L.point(10, below(".leaflet-top .leaflet-control") + 10),
-           autoPanPaddingBottomRight: L.point(10, docked ? m.bottom - p.top + 10 : 10) };
+  const top = below(".leaflet-top .leaflet-control") + 10, bottom = docked ? m.bottom - p.top + 10 : 10;
+  // A long result scrolls inside the popup instead of running under the controls or the panel.
+  return { autoPanPaddingTopLeft: L.point(10, top), autoPanPaddingBottomRight: L.point(10, bottom),
+           maxHeight: Math.max(160, m.height - top - bottom - 40) };
 }
+// Research prototype (#3 / #13): per-part words for the Capitol at precomputed viewpoints. Only with
+// ?research=parts; never on by default and never listed in layers.json. The data file is not in any
+// build: a local preview copies it in by hand (docs/landmark-extent.md). The statue-tip map is unchanged.
+const RESEARCH = new URLSearchParams(location.search).get("research") === "parts";
+const RESEARCH_DATA = "data/research/capitol-parts.json";
+const research = { doc: null, error: null };
+const PART_LABEL = { statue: "Statue", lantern: "Lantern", dome_upper: "Dome, upper half", dome_lower: "Dome, lower half",
+                     drum: "Drum and colonnade" };
+const pct = (v) => (v >= 0.995 ? "100%" : v < 0.01 && v > 0 ? "under 1%" : `${Math.round(v * 100)}%`);
+function partWords(q) {
+  // The share is of what the building itself leaves in view from here: only foreground obstructions
+  // (trees, other buildings, terrain) take it below 100%. "Not in view" is the building hiding itself.
+  switch (q.word) {
+    case "clear": return `clear (${pct(q.share)} of it in sight)`;
+    case "partly visible": return `partly visible: ${pct(q.share)} in sight; the rest is hidden by a foreground obstruction`;
+    case "hidden": return "hidden by a foreground obstruction (trees, another building or the ground)";
+    case "not in view": return "not in view from here: another part of the Capitol (the building itself) hides it";
+    default: return q.word;
+  }
+}
+function feetBetween(a, b) {
+  const k = 364000, dy = (a.lat - b.lat) * k, dx = (a.lon - b.lon) * k * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(dx, dy);
+}
+async function loadResearch() {
+  if (research.doc || research.error) return;
+  try {
+    const d = await getJSON(RESEARCH_DATA);
+    if (d.kind !== "capitol-parts-research" || d.research_only !== true) throw new Error("not a research readout file");
+    research.doc = d;
+  } catch (e) { research.error = e.message; }
+}
+async function researchHtml(lat, lon, tapFt) {
+  await loadResearch();
+  const head = '<div class="research"><p class="small"><b>Research prototype: Capitol parts</b> (not part of the public map).</p>';
+  if (!research.doc) return `${head}<p class="small">No research readout is loaded (${research.error}).</p></div>`;
+  const d = research.doc, here = { lat, lon };
+  let best = null, dist = Infinity;
+  for (const p of d.points) { const f = feetBetween(here, p); if (f < dist) { dist = f; best = p; } }
+  const within = Math.max(d.match_ft || 15, tapFt || 0);
+  if (!best || dist > within)
+    return `${head}<p class="small">No readout here: parts are computed only at ${d.points.length} research viewpoints (shown as dashed rings). The nearest is ${Math.round(dist)} ft away.</p></div>`;
+  if (best.eye_inside) return `${head}<p class="small">${best.label}: the eye is inside the surveyed surface; not computed.</p></div>`;
+  const li = (label, text) => `<li><b>${label}:</b> ${text}</li>`;
+  const g = best.dome_group;
+  let html = `${head}<p class="small">${best.label}${dist > 1 ? ` (${Math.round(dist)} ft from your tap)` : ""}. Model: ${d.model}.${d.synthetic ? " <b>SYNTHETIC fixture data.</b>" : ""}</p>`;
+  if (best.tip) html += `<p class="small">Map result (line to the statue tip): <b>${best.tip}</b>.</p>`;
+  html += "<ul>" + best.parts.map((q) => li(PART_LABEL[q.part] || q.name, partWords(q))).join("")
+    + li("Dome group, statue to drum", g.word === "not in view" ? partWords(g)
+      : `${g.word}, ${pct(g.share)} of its apparent area in sight (${g.seen_deg2.toFixed(g.seen_deg2 < 1 ? 2 : 1)} of ${g.in_view_deg2.toFixed(g.in_view_deg2 < 1 ? 2 : 1)} square degrees)`)
+    + "</ul>";
+  html += `<p class="small">${d.bands_verified ? "" : "<b>Part bands unverified.</b> "}${d.caveats.join(" ")}</p></div>`;
+  return html;
+}
+function drawResearchPoints() {
+  if (!research.doc) return;
+  for (const p of research.doc.points)
+    L.circleMarker([p.lat, p.lon], { pane: "overlays", radius: 7, color: "#4b2a7b", weight: 2, dashArray: "3 3",
+                                     fill: false, interactive: false }).addTo(map);
+}
+
 async function inspect(e) {
-  if (!registry.query) return;
+  if (!registry.query) {                       // research mode on a build without the analysis grid
+    if (!RESEARCH) return;
+    const pop = L.popup({ maxWidth: Math.min(320, map.getSize().x - 80), ...clearOfControls() })
+      .setLatLng(e.latlng).setContent("Reading the research readout…").openOn(map);
+    pop.setContent(`<div class="inspect">${await researchHtml(e.latlng.lat, e.latlng.lng, 0)}</div>`);
+    return;
+  }
   const { lat, lng } = e.latlng;
   // Width: content, its margins and the auto-pan padding must fit a 320 px phone.
   const pop = L.popup({ maxWidth: Math.min(320, map.getSize().x - 80), ...clearOfControls() })
@@ -394,6 +463,7 @@ async function inspect(e) {
       const hits = query.precinct ? inPolygon(lat, lng, query.precinct) : [];
       if (hits.length) html += `<p class="small"><b>At the landmark</b> (Capitol Square, ${hits.map((p) => p.variant).join(" and ")}): a destination rule for discovery. The model result above is unchanged, and this says nothing about access or safety.</p>`;
     }
+    if (RESEARCH) html += await researchHtml(lat, lng, tapFt);
     html += `<p class="small">Your tap covers roughly ±${tapFt < 3 ? tapFt.toFixed(1) : Math.round(tapFt)} ft (a fingertip) at this zoom${tapFt > 5 && map.getZoom() < 18 ? "; zoom in to place it precisely" : ""}. Models, not an observation. Data: ${Object.entries(m.sources).filter(([, s]) => s.raster_sha256).map(([k, s]) => `${k} ${s.raster_sha256.slice(0, 10)}…`).join(", ")}.</p></div>`;
     pop.setContent(html);
   } catch (err) {
@@ -532,8 +602,16 @@ async function init() {
     btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "Hide panel" : "Show panel";
   });
 }
-init().then(() => {
-  if (!registry || !registry.query) return;
+init().then(async () => {
+  if (!registry) return;
+  if (RESEARCH) {
+    const note = el("p", { id: "research-note", class: "small", role: "note" },
+                    "Research mode: tap a dashed ring for a per-part readout of the Capitol (#13). Not part of the public map.");
+    document.getElementById("status").before(note);
+    await loadResearch();
+    drawResearchPoints();
+  }
+  if (!registry.query && !RESEARCH) return;
   map.on("click", inspect);
   const ip = new URLSearchParams(location.search).get("inspect");   // ?inspect=lat,lon (links, review)
   if (ip) { const [la, lo] = ip.split(",").map(Number); if (isFinite(la) && isFinite(lo)) inspect({ latlng: L.latLng(la, lo) }); }

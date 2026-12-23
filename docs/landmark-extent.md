@@ -5,11 +5,12 @@
 ## Reproduce
 
 ```sh
-scripts/in-container.sh python -I -m pytest -q tests/test_landmark_extent.py   # synthetic fixture, 10 tests
+scripts/in-container.sh python -I -m pytest -q tests/test_landmark_extent.py   # synthetic fixture, 13 tests
 scripts/in-container.sh python -I src/landmark_extent.py                 # audit + 55 viewpoints (~45 s)
 scripts/in-container.sh python -I src/landmark_extent.py --sensitivity   # 13 one-at-a-time variants (~50 s)
 scripts/in-container.sh python -I src/landmark_extent.py --window        # 1,000 ft Square window (~12.5 min, 1 core)
 scripts/in-container.sh python -I src/landmark_extent.py --figures       # rendered views, window map
+scripts/in-container.sh python -I src/landmark_extent.py --readout       # per-point part readout JSON (research mode, §10)
 ```
 
 Settings: `config/landmark_extent.toml`. Inputs are refused unless their SHA-256 matches the Slice 1, Slice 2 and solid-column manifests, and the solid-column manifest names the same Slice 2 run. The run reads only windows of the rasters, so memory stays bounded: peak resident memory 0.71 GB for the viewpoint run (recorded in the output, with the code hashes).
@@ -163,3 +164,60 @@ Please verify any source before relying on it; none is cited here from memory.
 8. How do viewshed studies handle a target building's self-occlusion (removing the target's own surface without removing parts that really block it)?
 9. Are there published, rights-cleared dimensions or 3-D models of the Wisconsin State Capitol (drum, peristyle, dome, lantern, statue heights) that could check the LiDAR-derived part bands?
 10. What does research on valued urban views say about partial or framed views of a landmark, kept separate from geometric measures?
+
+## 10. Per-part wording in the point inspector: research prototype (#3 / #13)
+
+**Status.** Research only. The statue-tip map, its classes and the point inspector's model lines are unchanged. The part readout appears **only** with `?research=parts` in the URL. It is never on by default, is not listed in `layers.json`, and no build ships its data: `build_site.py` has no option for it, and `tests/test_mobile.py` checks that the public build has no `data/research/`.
+
+**How it works.**
+- `landmark_extent.part_readout()` turns one viewpoint's rendered metrics (§2) into a word per part and for the dome group. The words are the pre-registered ones, unchanged.
+- `landmark_extent.py --readout` converts a saved viewpoint run (`landmark_extent.json`) into `data/derived/landmark_extent/capitol-parts.json` without recomputing anything. To look at it locally, copy that file to `_preview/data/research/capitol-parts.json` and open `http://127.0.0.1:8000/?research=parts`. It is derived data: never publish it (#8).
+- The viewer draws the research viewpoints as dashed rings. A tap within 15 ft of one (or within the fingertip size at low zoom) adds a "Research prototype: Capitol parts" block under the model classes. Elsewhere it says how many research viewpoints there are and how far the nearest is.
+- Tests use a synthetic stepped tower (`tests/parts_fixture.py`): nothing in the way; a foreground wall that hides the drum and cuts the lower dome; and the building's own wing in front, which puts the drum "not in view". `tests/test_landmark_extent.py` checks the words and one share against a hand calculation; `tests/test_mobile.py` checks the wording on three phones.
+
+**Wording in the prototype (option A, cause named in words).** The share is measured against terrain plus the Capitol alone, so anything that lowers it is a foreground obstruction. "Not in view" is always the building itself.
+
+| Word | Prototype text |
+|---|---|
+| clear | "clear (96% of it in sight)" |
+| partly visible | "partly visible: 40% in sight; the rest is hidden by a foreground obstruction" |
+| hidden | "hidden by a foreground obstruction (trees, another building or the ground)" |
+| not in view | "not in view from here: another part of the Capitol (the building itself) hides it" |
+| dome group | "partly visible, 36% of its apparent area in sight (2.4 of 6.6 square degrees)" |
+
+Every block carries the model label, the line "Part bands unverified", the leaf-off and 2.5-D caveats, the map's own tip result, and the statement that it is not a field observation.
+
+**Other wording options for Jack** (not implemented):
+- **B, short labels:** "Drum: hidden (foreground)", "Drum: hidden (by the Capitol itself)". More compact on a phone, but "foreground" is jargon.
+- **C, one sentence per place:** "From here the statue and lantern are clear; the upper dome is partly hidden by trees or buildings; the Capitol's own wing hides the drum." Most readable, but it needs care to avoid saying "trees" when the obstruction class is unknown (the model does not say what the obstruction is).
+- **D, numbers only:** a small table of share and square degrees per part. Precise, but it reads as a measurement of what people see, which it is not.
+
+**What "clear" does not say.** "Clear" means nothing in front hides the part *beyond what the building itself hides*. Where a wing hides the lower half of the drum, the drum's remaining face can still be "clear". The readout does not yet say how much the building hides of each part. That would need a third render (each part alone), which is not built.
+
+### Published dimensions against the part bands (checked 23 December 2026; bands not changed)
+
+Ground references differ between sources. The heights below use the ground floor at **924.1 ft NAVD88**, which is the statue-tip target (1208.46 ft, the highest LiDAR return) minus the Department of Administration's 284.4 ft. NGS's 289.9 ft "total height" implies a base at 918.6 ft, closer to the lower ground around the building. Both figures were already recorded in `docs/data-sources.md`.
+
+| Published figure | Source | In NAVD88 ft (with the reference used) | Band in `config/landmark_extent.toml` | Agreement |
+|---|---|---|---|---|
+| "284.4 feet high from the ground floor to the top of the statue on the dome" | Wisconsin Department of Administration, [Capitol exterior](https://doa.wi.gov/Pages/CapitolTours/Wisconsin-State-Capitol-Exterior.aspx) | sets the ground floor at 924.1 | target z 1208.46 (unchanged) | by construction |
+| Statue "Wisconsin" "is 15 feet, 5 inches tall" | DOA, same page | base 1193.0 (top minus 15.42) | statue ≥ 1192.2 (16.3 ft band) | within 0.8 ft: the band also takes the top 0.8 ft of the lantern roof (1192.0–1192.2 in the LiDAR) |
+| "a gold statue 15.4 feet high at its apex. The total height to the top of the statue is 289.9 feet." | NGS datasheet OM1081 (C&GS description, 1935), `data/raw/reference/OM1081.html` | statue base 1193.1 | statue ≥ 1192.2 | as above |
+| "a cupola 30.6 feet high on the dome" | NGS OM1081, same | lantern 1162.4–1193.0, if it stands directly under the statue | lantern 1158.0–1192.2 (34.2 ft) | the band starts **~4.4 ft lower**: the dome crown around the lantern's foot (1158.7 ft at r 13.5) is counted as lantern |
+| "no portion of any building ... may exceed the elevation of 1,032.8 feet above sea level as established by the U.S. coast and geodetic survey" | [1989 Wisconsin Act 222](https://docs.legis.wisconsin.gov/1989/related/acts/222), creating s. 16.842 | ~1032.8 (NGVD29; the NGVD29–NAVD88 shift at Madison is not computed here; it is likely a fraction of a foot, to be checked with NGS VERTCON) | drum 1022–1078 | the statute is reported (Capital Times, 28 Jan 2014, via Wikipedia) to match "the base of the pillars surrounding the Capitol dome", i.e. the LiDAR ledge at 1032–1034. The drum band starts **~11 ft lower**, so it includes the wall between the peristyle roof and the colonnade's base. The 1030 ft sensitivity variant (§4) is close to the published base and changed the dome-group share by at most 0.025 |
+| Wings "eighty-four feet high"; the dome "rises 162 feet above them" | DOA exterior page | wing top 1008.1; 1008.1 + 162 = 1170.1 | wings and body (outside the dome bands); LiDAR wing roofs 1002–1010 | wing height agrees with the LiDAR roofs. The 162 ft ends at 1170 ft, mid-lantern: what "the dome" means there is not stated, so it is not used to check a band |
+| "the 187 feet columns surrounding the dome" | Wikipedia lead, no citation | 924.1 + 187 = 1111 | — | **inconsistent** with the statute and the LiDAR (column base ~1033). Probably measured from another reference (the lake level is ~850 ft). Not used |
+
+Search results also point to the Historic Structure Report (UW Digital Collections, *The Wisconsin State Capitol*), with a lantern balcony "at a height of 235 feet" and the lantern's top platform "at elevation 269'" as the statue's base. Those would put the balcony near 1159 ft and the platform near 1193 ft (from 924.1), close to the lantern band's ends. **The page text could not be retrieved** (the viewer needs JavaScript), so these figures are unverified OCR snippets and are not in the table. They are worth reading in the original.
+
+**No band or target was changed.** The two bands that start lower than the published architecture (lantern by ~4 ft, drum by ~11 ft) both lean towards counting more of the building as the named part. The dome halves have no published boundary to compare with.
+
+### Checks before any public use of per-part words
+
+- [ ] Read the Historic Structure Report's dome and lantern volumes (elevations and sections) and record the drum, colonnade base, dome springing, lantern balcony, lantern top and statue base in NAVD88, with the datum conversion written down.
+- [ ] Decide whether the lantern band should start at the lantern's base (~1162 ft) and the drum band at the colonnade base (~1033 ft), and rerun the viewpoints and sensitivity *before* any field comparison (#5), so the bands are not tuned to field results.
+- [ ] Confirm the self-occlusion convention with field photos: from the 260 ft ring on a wing axis, the dome should be hidden by the wing ("not in view"); from the 360 ft ring at 150°, the dome and drum should show past trees with the statue partly seen.
+- [ ] Photograph the colonnade from two or three distances to see whether people read it as solid (the model's 2.5-D assumption) or see through it.
+- [ ] Use #5's per-part record (statue; lantern and cupola; dome; drum and colonnade; pediment or wings) at the field sites, and keep the held-out sites out of any wording or band change.
+- [ ] Choose a wording option (A–D above) with Jack and test it on a phone.
+- [ ] Record the WGS84/NAD83(2011) shift of the OSM outline (still unmodelled).

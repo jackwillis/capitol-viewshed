@@ -90,6 +90,19 @@ def add_query_grid(site: Path):
             "outside": (n + (n - s), w - (e - w)), "centre": (lat0, lon0)}
 
 
+RESEARCH_SCENES = {"nw": ("nothing in the way", "clear"), "ne": ("a wall in front", "foreground"),
+                   "sw": ("the building's own wing in front", "self")}
+
+
+def add_research_readout(site: Path, points):
+    """The per-part research readout (#13) from the synthetic stepped tower of tests/parts_fixture.py,
+    placed at three of the grid's quadrants. Test-only: no build ships data/research/."""
+    import parts_fixture
+    doc = parts_fixture.document([(v, points[k]) for k, v in RESEARCH_SCENES.items()])
+    (site / "data/research").mkdir(parents=True)
+    (site / "data/research/capitol-parts.json").write_text(json.dumps(doc, allow_nan=False))
+
+
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     if CHROMIUM is None:
@@ -104,6 +117,7 @@ def server(tmp_path_factory):
         build_site.main(["--out", str(site), "--fixture"])
     shutil.copytree(site, root / "inspect")
     points = add_query_grid(root / "inspect")
+    add_research_readout(root / "inspect", points)
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -492,6 +506,8 @@ def tap_at(page, lat, lon):
 def test_public_build_has_no_tap_inspector_yet(pw, server):
     reg = json.loads((server["site"] / "layers.json").read_text())
     assert "query" not in reg                     # left out of the public build until #8
+    assert "research" not in json.dumps(reg)      # nor the research readout, under any key
+    assert not (server["site"] / "data/research").exists()
 
 
 @pytest.mark.parametrize("device", ("iPhone 13", "Galaxy S5"))
@@ -567,3 +583,82 @@ def test_inspector_failure_is_reported_in_the_panel(pw, server):
     m = box(page, "#map")
     page.touchscreen.tap(m["w"] / 2, m["y"] + m["h"] / 2)
     page.wait_for_selector(".leaflet-popup-content:has-text('Could not read the analysis grid')")
+
+
+# --- research prototype: per-part readout (#3 / #13) ---------------------------------------------
+
+@pytest.mark.parametrize("path", ("inspect/", f"{PREFIX}/"))
+def test_research_readout_is_off_by_default(pw, server, path):
+    p, browser = pw
+    page = open_page(pw, server, "Galaxy S5", path=path)
+    urls = []
+    page.on("request", lambda r: urls.append(r.url))
+    page.reload()
+    page.wait_for_function("document.getElementById('models').dataset.state")
+    page.wait_for_timeout(300)
+    assert not [u for u in urls if "research" in u]
+    assert page.locator("#research-note").count() == 0
+    if path == "inspect/":
+        pts = server["points"]
+        page.get_by_role("button", name="Hide panel").tap()
+        page.evaluate("([la, lo]) => map.setView([la, lo], 19, {animate: false})", list(pts["nw"]))
+        assert "Capitol parts" not in tap_at(page, *pts["nw"])
+
+
+@pytest.mark.parametrize("device", ("iPhone SE", "iPhone 13", "Galaxy S5"))
+def test_research_readout_names_the_cause_of_hiding(pw, server, device):
+    pts = server["points"]
+    page = open_page(pw, server, device, path="inspect/?research=parts&z=19&lat={}&lon={}".format(*pts["nw"]))
+    assert "Not part of the public map" in page.locator("#research-note").inner_text()
+    page.get_by_role("button", name="Hide panel").tap()
+    expect = {
+        "nw": ["Statue: clear", "Drum and colonnade: clear", "Dome group, statue to drum: clear, 100%"],
+        "ne": ["Drum and colonnade: hidden by a foreground obstruction",
+               "Dome, lower half: partly visible", "the rest is hidden by a foreground obstruction",
+               "Statue: clear", "Map result (line to the statue tip): blocked"],
+        "sw": ["Drum and colonnade: not in view from here: another part of the Capitol (the building itself) hides it",
+               "Dome, upper half: clear"],
+    }
+    for k, wants in expect.items():
+        page.evaluate("([la, lo]) => map.setView([la, lo], 19, {animate: false})", list(pts[k]))
+        page.wait_for_timeout(200)
+        page.evaluate("([la, lo]) => map.fire('click', {latlng: L.latLng(la, lo)})", list(pts[k]))
+        page.wait_for_selector(".leaflet-popup-content .research")
+        text = page.locator(".leaflet-popup-content").inner_text()
+        for w in wants:
+            assert w in text, (k, w, text)
+        for must in ("Research prototype", "Part bands unverified", "Leaf-off", "2.5-D", "SYNTHETIC",
+                     "Terrain only:"):          # the model classes are still shown above it
+            assert must in text, (k, must)
+        parts = text.split("Dome group")[0]
+        if k == "ne":                             # a wall in front: no part is blamed on the building
+            assert "not in view" not in parts
+        if k == "sw":                             # the building's own wing: nothing blamed on the foreground
+            assert "foreground" not in parts
+        pop, close = box(page, ".leaflet-popup"), box(page, ".leaflet-popup-close-button")
+        assert pop["x"] >= 0 and pop["x"] + pop["w"] <= page.evaluate("innerWidth")
+        assert close["y"] >= 0 and close["w"] >= 24
+        shot(page, f"{device.replace(' ', '_')}-research-{k}")
+        page.locator(".leaflet-popup-close-button").tap()
+        page.wait_for_selector(".leaflet-popup", state="detached")
+    assert page.errors == []
+
+
+def test_research_readout_says_where_it_has_no_data(pw, server):
+    pts = server["points"]
+    page = open_page(pw, server, "Galaxy S5", path="inspect/?research=parts&z=19&lat={}&lon={}".format(*pts["se"]))
+    page.get_by_role("button", name="Hide panel").tap()
+    page.evaluate("([la, lo]) => map.fire('click', {latlng: L.latLng(la, lo)})", list(pts["se"]))
+    page.wait_for_selector(".leaflet-popup-content .research")
+    assert "parts are computed only at 3 research viewpoints" in page.locator(".leaflet-popup-content").inner_text()
+
+
+def test_research_flag_on_the_public_build_fails_quietly(pw, server):
+    page = open_page(pw, server, "Galaxy S5", path=f"{PREFIX}/?research=parts")
+    assert page.locator("#research-note").is_visible()
+    page.get_by_role("button", name="Hide panel").tap()
+    c = page.evaluate("[map.getCenter().lat, map.getCenter().lng]")
+    page.evaluate("([la, lo]) => map.fire('click', {latlng: L.latLng(la, lo)})", c)
+    page.wait_for_selector(".leaflet-popup-content .research")
+    assert "No research readout is loaded" in page.locator(".leaflet-popup-content").inner_text()
+    assert page.errors == []

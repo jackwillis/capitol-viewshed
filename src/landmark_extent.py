@@ -234,6 +234,69 @@ def visibility_word(frac, rays, min_rays=3):
     return "partly visible"
 
 
+# --- per-part readout for a tapped place (research prototype, #3 / #13) ------------------------
+
+READOUT_PARTS = ((STATUE, "statue"), (LANTERN, "lantern"), (DOME_UPPER, "dome_upper"),
+                 (DOME_LOWER, "dome_lower"), (DRUM, "drum"))
+DOME_GROUP = "dome group (statue to drum)"
+READOUT_CAVEATS = (
+    "Research prototype (#13): not part of the public map. The map's result is still the line to the statue tip.",
+    "Leaf-off lidar (April 2024): trees are treated as solid, so a view through bare branches counts as hidden.",
+    "2.5-D surface: each 1.5 ft cell is a solid column, so there are no overhangs and the colonnade is solid.",
+    "Part boundaries are horizontal height bands read from the lidar. They have not been checked against "
+    "published dimensions or field photos.",
+    "Shares are of apparent (solid-angle) area in a geometric rendering, not of what a person recognises. "
+    "Nothing here is a field observation.",
+)
+
+
+def _readout_entry(q):
+    return {"word": visibility_word(q["fraction"], q["visible_rays"]),
+            "share": None if q["fraction"] is None else round(float(q["fraction"]), 4),
+            "seen_deg2": round(float(q["visible_deg2"]), 6), "in_view_deg2": round(float(q["ref_deg2"]), 6)}
+
+
+def part_readout(metrics, tip=None):
+    """The words of one viewpoint, per part and for the dome group, from `view` metrics.
+
+    The share is relative to the reference (terrain plus the Capitol alone), so what is lost
+    in the share is lost to foreground obstructions only; "not in view" means the building
+    itself hides the whole part. `tip` is the unchanged baseline result, if known."""
+    parts = [{"part": key, "name": NAMES[code], **_readout_entry(metrics["parts"][NAMES[code]])}
+             for code, key in READOUT_PARTS]
+    out = {"parts": parts, "dome_group": _readout_entry(metrics["parts"][DOME_GROUP])}
+    if tip is not None:
+        out["tip"] = tip
+    return out
+
+
+def readout_document(points, *, model, synthetic, source=None, match_ft=15.0):
+    """The small per-point JSON the viewer's research mode reads (never listed in layers.json)."""
+    return {"kind": "capitol-parts-research", "research_only": True, "synthetic": bool(synthetic),
+            "model": model, "bands_verified": False, "match_ft": match_ft, "caveats": list(READOUT_CAVEATS),
+            "source": source or {}, "points": points}
+
+
+def readout_from_record(record, to_lonlat, scenario="gaps filled"):
+    """Per-point readouts from a saved viewpoint run (landmark_extent.json); no recomputation.
+    Viewpoints with the eye inside the surface are listed without parts."""
+    pts = []
+    for v in record["viewpoints"]:
+        lon, lat = to_lonlat(v["x"], v["y"])
+        p = {"label": v["name"], "lat": round(float(lat), 7), "lon": round(float(lon), 7)}
+        m = v.get("extent", {}).get(scenario)
+        if m is None:
+            p["eye_inside"] = True
+        else:
+            p.update(part_readout(m, tip=v["tip_baseline"][scenario]))
+        pts.append(p)
+    model = (f"2024 surveyed surface, exact solid columns, {scenario}; eye {record.get('eye_ft', 5.25)} ft; "
+             "leaf-off, 2.5-D")
+    src = {"generated_utc": record.get("generated_utc"), "code_sha256": record.get("code_sha256"),
+           "bands_used": record.get("bands_used")}
+    return readout_document(pts, model=model, synthetic=bool(record.get("synthetic")), source=src)
+
+
 # --- point samples ----------------------------------------------------------------------------
 
 def standoff_point(top, tr, axis_xy, phi, z, rmax, standoff, step=0.25):
@@ -790,7 +853,17 @@ def main():
     ap.add_argument("--sensitivity", action="store_true", help="one-at-a-time setting changes on a subset")
     ap.add_argument("--limit", type=int, default=None, help="first N viewpoints only (trial)")
     ap.add_argument("--figures", action="store_true", help="draw rendered views of the sensitivity subset")
+    ap.add_argument("--readout", action="store_true",
+                    help="per-point part readout JSON from a saved viewpoint run (local research preview only)")
     a = ap.parse_args()
+    if a.readout:
+        from pyproj import Transformer
+        out_dir = ROOT / "data/derived/landmark_extent"
+        tf = Transformer.from_crs("EPSG:7599", "EPSG:4326", always_xy=True)
+        doc = readout_from_record(json.loads((out_dir / "landmark_extent.json").read_text()), tf.transform)
+        (out_dir / "capitol-parts.json").write_text(json.dumps(doc, indent=1))
+        print(f"wrote {out_dir / 'capitol-parts.json'} ({len(doc['points'])} points; derived data: never publish, #8)")
+        return
     t_all = time.perf_counter()
     cfg = tomllib.loads((ROOT / a.config).read_text())
     out_dir = ROOT / "data/derived/landmark_extent"

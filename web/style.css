@@ -90,6 +90,8 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 .inspect ul { padding-left: 1.1em; margin: .3em 0; }
 .inspect li { margin: .15em 0; }
 .inspect .small { font-size: .82em; color: #444; margin: .3em 0; }
+.inspect .research { border-left: 3px solid #4b2a7b; padding-left: 6px; margin: .4em 0; }
+#research-note { margin: 6px 0 0; background: #efe8f7; border-left: 3px solid #4b2a7b; padding: 3px 6px; color: #3a2160; }
 
 [hidden] { display: none !important; }
 /* Attribution. Desktop: the full wording, no button. Phones (#1): a short form with every credit

@@ -220,3 +220,54 @@ def test_words_are_preregistered():
     assert le.visibility_word(0.5, 2) == "hidden"
     assert le.visibility_word(0.5, 100) == "partly visible"
     assert le.visibility_word(0.95, 100) == "clear"
+
+
+# --- per-part readout (research prototype, #3 / #13) ------------------------------------------
+
+def test_readout_words_name_the_cause_of_hiding():
+    """Foreground obstruction lowers a part's share; the building's own wing makes it 'not in view'."""
+    import parts_fixture as F
+    clear, fg, own = F.readout("clear"), F.readout("foreground"), F.readout("self")
+    assert set(F.words(clear).values()) == {"clear"} and clear["dome_group"]["share"] == pytest.approx(1.0)
+    # Hand check: the line over the 28 ft wall reaches the drum's front at ~50 ft (> its 40 ft top),
+    # and the lower dome's face (40.6 to 60 ft in view at 420 ft) is cut at ~50.9 ft.
+    h, _ = F.line_height_at_axis()
+    assert h > 40.0
+    w = F.words(fg)
+    assert w["drum"] == "hidden" and w["dome_lower"] == "partly visible"
+    assert w["statue"] == w["lantern"] == w["dome_upper"] == "clear"
+    low = next(p for p in fg["parts"] if p["part"] == "dome_lower")
+    assert low["share"] == pytest.approx((60 - 50.91) / (60 - 40.57), abs=0.03)
+    assert fg["dome_group"]["word"] == "partly visible" and fg["tip"] == "blocked"
+    w = F.words(own)
+    assert w["drum"] == "not in view"
+    drum = next(p for p in own["parts"] if p["part"] == "drum")
+    assert drum["share"] is None and drum["in_view_deg2"] == 0.0
+    # the share is of what the building leaves in view, so the rest is still "clear"
+    assert w["dome_upper"] == "clear" and own["dome_group"]["in_view_deg2"] < clear["dome_group"]["in_view_deg2"]
+
+
+def test_readout_document_is_research_only_and_unverified():
+    import json
+    import parts_fixture as F
+    doc = F.document([(("clear", "clear"), (43.0, -89.4))])
+    assert doc["research_only"] is True and doc["bands_verified"] is False and doc["synthetic"] is True
+    assert any("not been checked" in c for c in doc["caveats"]) and any("Leaf-off" in c for c in doc["caveats"])
+    assert [p["part"] for p in doc["points"][0]["parts"]] == ["statue", "lantern", "dome_upper", "dome_lower", "drum"]
+    json.loads(json.dumps(doc, allow_nan=False))       # valid JSON for a browser
+
+
+def test_readout_from_a_saved_record_needs_no_recomputation():
+    import parts_fixture as F
+    z, mask = F.scene("foreground")
+    ground = np.zeros_like(z)
+    met, _ = le.view(z, le.reference_surface(z, ground, mask), ground, mask, F.TR, F.OX, F.OY, F.EYE, 0.0,
+                     F.AXIS, F.BANDS, 0.5)
+    rec = {"synthetic": True, "eye_ft": 5.25, "viewpoints": [
+        {"name": "a", "x": F.OX, "y": F.OY, "tip_baseline": {"gaps filled": "blocked"}, "extent": {"gaps filled": met}},
+        {"name": "inside", "x": F.OX, "y": F.OY, "tip_baseline": {"gaps filled": "eye inside"}}]}
+    doc = le.readout_from_record(rec, lambda x, y: (-89.4, 43.07))
+    a, b = doc["points"]
+    assert a["tip"] == "blocked" and {p["part"]: p["word"] for p in a["parts"]}["drum"] == "hidden"
+    assert b == {"label": "inside", "lat": 43.07, "lon": -89.4, "eye_inside": True}
+    assert "gaps filled" in doc["model"] and "leaf-off" in doc["model"]
