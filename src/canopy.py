@@ -39,6 +39,8 @@ line engine as the exact solid-column reference S0):
        a trunk (the whole cell, opaque from the ground) at each inventory tree;
        every other cell as S0.
   S2t  S2 plus a presumed trunk cell at every LiDAR crown apex (unlisted trees).
+  (canopy_experiment.py adds S2w, a 5x5 crown-base neighbourhood, and S2s, which
+  also requires >= 5 obstacle and >= 5 ground-level returns in the 3x3.)
 
 The line engine reuses solid_column.exact_line unchanged for the chord
 geometry; a crossed cell blocks if the line's height range over its chord
@@ -81,6 +83,7 @@ def return_stats(rows, cols, hag, cls, shape):
     cls: its LAS class. Returns a dict of 2-D arrays:
       n          returns in the cell
       n_ground   returns within GROUND_LEVEL_FT of the DEM (pulses that reached ground level)
+      n_obst     non-ground returns above GROUND_LEVEL_FT (possible obstacle material)
       base       lowest non-ground return above GROUND_LEVEL_FT (ft above DEM; NaN if none)
       top        highest return (ft above DEM; NaN if none)
     """
@@ -91,13 +94,14 @@ def return_stats(rows, cols, hag, cls, shape):
     gl = hag <= GROUND_LEVEL_FT
     n_ground = np.bincount(flat[gl], minlength=size)
     obst = (~gl) & ~np.isin(cls, NON_OBSTACLE_CLASSES)
+    n_obst = np.bincount(flat[obst], minlength=size)
     base = np.full(size, np.inf)
     np.minimum.at(base, flat[obst], hag[obst])
     top = np.full(size, -np.inf)
     np.maximum.at(top, flat, hag)
     base[np.isinf(base)] = np.nan
     top[np.isinf(top)] = np.nan
-    return {"n": n.reshape(shape), "n_ground": n_ground.reshape(shape),
+    return {"n": n.reshape(shape), "n_ground": n_ground.reshape(shape), "n_obst": n_obst.reshape(shape),
             "base": base.reshape(shape), "top": top.reshape(shape)}
 
 
@@ -125,7 +129,7 @@ def nbr_sum(a, size=3):
     return out
 
 
-def crown_base(stats, size=3, min_ground_cell=1, min_ground_nbr=3):
+def crown_base(stats, size=3, min_ground_cell=1, min_ground_nbr=3, min_obst_nbr=0):
     """Crown-base estimate and whether the clearance beneath it is supported.
 
     base: the lowest non-ground return in the size x size neighbourhood (a
@@ -134,11 +138,16 @@ def crown_base(stats, size=3, min_ground_cell=1, min_ground_nbr=3):
     in the neighbourhood (>= min_ground_nbr): with no return between ground
     level and the base, those pulses are positive evidence of an opening. A
     missing return alone is never treated as evidence of clearance.
+    min_obst_nbr additionally requires that many obstacle returns in the
+    neighbourhood, so that the crown itself is sampled more than once or twice
+    (a single high return over bare ground may be a branch tip or a wire).
     Returns (base_ft_above_dem, supported).
     """
     base = nbr_nanmin(stats["base"], size)
     g_nbr = nbr_sum(stats["n_ground"], size)
     supported = (stats["n_ground"] >= min_ground_cell) & (g_nbr >= min_ground_nbr) & np.isfinite(base)
+    if min_obst_nbr:
+        supported &= nbr_sum(stats["n_obst"], size) >= min_obst_nbr
     return base, supported
 
 

@@ -49,6 +49,15 @@ python3 src/contrast_check.py surface_tiles                           # palette 
 scripts/in-container.sh python -I src/landmark_extent.py              # research (#13): which Capitol parts are seen (~45 s)
 ```
 
+Canopy experiment 1 (#11; small windows only, see [`docs/canopy-experiment.md`](docs/canopy-experiment.md)):
+
+```sh
+scripts/in-container.sh python -I src/canopy_sources.py      # Dane County footprints, complete street-tree layer
+scripts/in-container.sh python -I src/canopy_audit.py        # footprint / tree evidence audit (~20 s)
+scripts/in-container.sh python -I src/canopy_experiment.py   # T/H/S0/S1/S2 ablation on four windows (~4 min)
+scripts/in-container.sh python -I src/canopy_report.py       # summaries and figures
+```
+
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
 [`docs/slice2-validation-display.md`](docs/slice2-validation-display.md). The landmark-extent experiment (#13) is in
 [`docs/landmark-extent.md`](docs/landmark-extent.md); it changes no layer.

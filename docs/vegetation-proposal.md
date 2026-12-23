@@ -1,5 +1,7 @@
 # Vegetation-aware visibility (#11): bounded proposal and feasibility (23 December 2026)
 
+*Experiment 1 (hard/soft separation, crown intervals on four windows) is reported in [canopy-experiment.md](canopy-experiment.md).*
+
 **Status.** This is a proposal, with feasibility findings from the saved inputs and a first look at the city's tree data. It does not run a new model. The completed exact solid-column result (`data/derived/solid_column/`, `docs/solid-column-full-run.md`) stays the scientific reference, and nothing here changes it.
 
 ## Why

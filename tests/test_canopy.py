@@ -220,3 +220,17 @@ def test_answer_does_not_depend_on_cell_size_of_a_uniform_crown(split):
     for b, want in ((15.0, False), (12.0, True)):
         bot[r0:r0 + split, 60 * split:62 * split] = b
         assert C.interval_line(top, bot, g, tr, tx, ty, 60.0, ox, oy, EYE, 0.0)["blocked"] is want
+
+
+def test_strict_support_needs_a_sampled_crown():
+    """A single high return over bare ground (a branch tip or a wire) is supported
+    clearance under the basic rule but not under the strict one."""
+    shape = (3, 3)
+    rows = np.array([1, 1] + [r for r in range(3) for _ in range(2)])
+    cols = np.array([1, 1] + [1, 1, 0, 0, 2, 2])
+    hag = np.array([30.0, 0.0, 0.0, 0.1, 0.0, 0.2, 0.1, 0.0])
+    cls = np.array([1, 2, 2, 2, 2, 2, 2, 2])
+    st = C.return_stats(rows, cols, hag, cls, shape)
+    assert st["n_obst"][1, 1] == 1
+    assert C.crown_base(st)[1][1, 1]
+    assert not C.crown_base(st, min_ground_nbr=5, min_obst_nbr=5)[1][1, 1]

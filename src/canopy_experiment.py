@@ -62,7 +62,7 @@ import viewshed as vs  # noqa: E402
 from canopy_audit import CONIFERS, NON_TREE, dilate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ["S0", "T", "H", "S1", "S2", "S2t", "S2w"]
+SCEN = ["S0", "T", "H", "S1", "S2", "S2t", "S2w", "S2s"]
 NEAR_FT = 100.0              # 'near-observer' blocker: within this distance of the eye
 G: dict = {}
 
@@ -95,6 +95,9 @@ def windows(target):
     out["downtown_block"] = {"rule": "400 ft square 900 ft from the target at the cardinal bearing with the "
                                      f"largest footprint share: {best[1]} ({best[0]:.2f})",
                              "geom": box(best[2] - 200, best[3] - 200, best[2] + 200, best[3] + 200)}
+    area = box(tr.c + 15, tr.f - 1.5 * fp.shape[0] + 15, tr.c + 1.5 * fp.shape[1] - 15, tr.f - 15)
+    for v in out.values():                       # inside the analysis area (the park reaches past it)
+        v["geom"] = v["geom"].intersection(area)
     return out
 
 
@@ -191,6 +194,9 @@ def run_window(name, wdef, pool_n, ref):
     pad = 12 * 1.5
     c0, r0 = int((bx0 - pad - TR.c) // 1.5), int((TR.f - by1 - pad) // 1.5)
     c1, r1 = int((bx1 + pad - TR.c) // 1.5) + 1, int((TR.f - by0 + pad) // 1.5) + 1
+    with rasterio.open(s1 / "dem_1.5ft.tif") as d:
+        H, W = d.shape
+    c0, r0, c1, r1 = max(c0, 0), max(r0, 0), min(c1, W), min(r1, H)
     win = Window(c0, r0, c1 - c0, r1 - r0)
     tr = Affine(1.5, 0, TR.c + c0 * 1.5, 0, -1.5, TR.f - r0 * 1.5)
     dem = read_crop(s1 / "dem_1.5ft.tif", win)
@@ -215,16 +221,19 @@ def run_window(name, wdef, pool_n, ref):
     st = C.return_stats(pts["r"], pts["c"], pts["hag"], pts["cls"], dem.shape)
     base3, sup3 = C.crown_base(st, 3)
     base5, sup5 = C.crown_base(st, 5, min_ground_nbr=5)
+    _, sups = C.crown_base(st, 3, min_ground_nbr=5, min_obst_nbr=5)
     gap = np.isnan(zmax)
     top_hag = zmax - dem
     cat = C.categories(top_hag, raised, multi, gap, footprint, sup3)
     cat5 = C.categories(top_hag, raised, multi, gap, footprint, sup5)
+    cats = C.categories(top_hag, raised, multi, gap, footprint, sups)
     trunks, recs = inventory(tr, dem.shape)
     veg = (cat == C.C_VEG_SUP) | (cat == C.C_VEG_UNSUP)
     apex = C.apexes(top_hag, veg)
     sc = C.scenarios(hi, lo, dem, cat, footprint, base3, trunks, apex)
     sc5 = C.scenarios(hi, lo, dem, cat5, footprint, base5, trunks, apex)
     sc["S2w"] = sc5["S2"]
+    sc["S2s"] = C.scenarios(hi, lo, dem, cats, footprint, base3, trunks, apex)["S2"]
 
     G.clear()
     G.update(sc=sc, tr=tr, dem=dem, cat=cat, tx=t["x"], ty=t["y"], tz=t["z"], eye=ref["eye"], cc=ref["cc"])
@@ -332,6 +341,13 @@ def run_window(name, wdef, pool_n, ref):
     vv = (cat == C.C_VEG_SUP) | (cat == C.C_VEG_UNSUP)
     ev = {"cells": int(wc.sum()), "category_cells": {C.CATEGORY_NAMES[k]: int(((cat == k) & wc).sum()) for k in C.CATEGORY_NAMES},
           "category_cells_5x5_base": {C.CATEGORY_NAMES[k]: int(((cat5 == k) & wc).sum()) for k in (C.C_VEG_SUP, C.C_VEG_UNSUP)},
+          "category_cells_strict": {C.CATEGORY_NAMES[k]: int(((cats == k) & wc).sum()) for k in (C.C_VEG_SUP, C.C_VEG_UNSUP)},
+          "obstacle_returns_3x3_in_supported_p10_p50_p90":
+              np.percentile(C.nbr_sum(st["n_obst"])[(cat == C.C_VEG_SUP) & wc], [10, 50, 90]).tolist()
+              if ((cat == C.C_VEG_SUP) & wc).any() else None,
+          "ground_level_returns_3x3_in_supported_p10_p50_p90":
+              np.percentile(C.nbr_sum(st["n_ground"])[(cat == C.C_VEG_SUP) & wc], [10, 50, 90]).tolist()
+              if ((cat == C.C_VEG_SUP) & wc).any() else None,
           "returns_per_cell_p10_p50_p90": np.percentile(st["n"][wc], [10, 50, 90]).tolist(),
           "ground_level_returns_per_cell_in_veg_p10_p50_p90":
               np.percentile(st["n_ground"][wc & vv], [10, 50, 90]).tolist() if (wc & vv).any() else None,
@@ -472,7 +488,8 @@ def main():
               "parameters": {"ground_level_ft": C.GROUND_LEVEL_FT, "veg_min_top_ft": C.VEG_MIN_TOP_FT,
                              "veg_min_multi_share": C.VEG_MIN_MULTI, "solid_max_multi_share": C.SOLID_MAX_MULTI,
                              "crown_base": "3x3 min of lowest non-ground return > 1 ft; supported if >= 1 ground-level "
-                                           "return in the cell and >= 3 in the 3x3 (S2w: 5x5, >= 5)",
+                                           "return in the cell and >= 3 in the 3x3 (S2w: 5x5, >= 5; S2s: 3x3 with "
+                                           ">= 5 ground-level and >= 5 obstacle returns)",
                              "footprint_dilation_cells": 1, "apex": "5x5 local maximum of vegetation-like top > 15 ft",
                              "eye_ft": ref["eye"], "curvature_refraction": ref["cc"], "target": ref["target"],
                              "workers": a.workers},
