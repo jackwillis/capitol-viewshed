@@ -14,6 +14,14 @@ scripts/in-container.sh python -I src/inspect_sources.py   # Slice 0 source insp
 scripts/in-container.sh pytest -q                          # synthetic tests
 ```
 
+Mobile acceptance checks (#1) drive the fixture site in phone emulation and need Playwright
+for Python and a Chromium build on the host (not in the image, so they are skipped there):
+
+```sh
+pip install playwright pytest numpy rasterio shapely pyproj   # in a venv; no browser download
+CHROMIUM=/usr/bin/chromium-browser MOBILE_SCREENSHOTS=/tmp/mobile python -m pytest tests/test_mobile.py
+```
+
 Slice 1 (terrain-only experiment, layered map viewer):
 
 ```sh

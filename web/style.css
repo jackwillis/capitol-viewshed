@@ -16,8 +16,13 @@ html, body { margin: 0; height: 100%; }
   position: absolute; z-index: 1000; top: 12px; right: 12px; width: 340px;
   max-height: calc(100% - 24px); overflow: auto;
   background: var(--panel); border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.2);
-  padding: 12px 16px;
+  padding: 12px 16px; box-sizing: border-box;
 }
+#status:empty { display: none; }
+#status, #basemap-status { margin: 6px 0 0; }
+/* Leaflet's top controls start below the synthetic-data banner, which would otherwise cover
+   the zoom buttons and attribution (app.js sets --banner-h). */
+.leaflet-top { top: var(--banner-h, 0px); }
 #panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 h1 { font-size: 1.15rem; margin: 0; }
 h2 { font-size: 0.95rem; margin: 14px 0 6px; }
@@ -30,7 +35,7 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 4px; }
 .layer { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
 .layer input { margin-top: 3px; }
 .layer.planned label { color: var(--muted); }
-#planned-models summary { font-size: .8rem; color: var(--muted); cursor: pointer; padding: 2px 0; }
+#planned-models summary, #planned-overlays summary { font-size: .8rem; color: var(--muted); cursor: pointer; padding: 2px 0; }
 .layer .note { display: block; font-size: .75rem; color: var(--muted); }
 button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background: #fff; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -61,6 +66,18 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
            padding: 8px 12px; }
   .lede { font-size: .85rem; margin: 4px 0; }
   .cols { grid-template-columns: 1fr; }
+  #synthetic-banner { font-size: .8rem; padding: 4px 10px; }
+}
+/* Touch screens: targets of at least 24 CSS px (WCAG 2.2 target size), 44 px for map controls. */
+@media (pointer: coarse) {
+  .layer { padding: 4px 0; }
+  .layer input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
+  .layer label { min-height: 24px; flex: 1; }
+  #panel-toggle, #planned-models summary, #planned-overlays summary { min-height: 32px; }
+  #panel-toggle { padding: 4px 10px; }
+  .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  .leaflet-container a.leaflet-popup-close-button { width: 32px; height: 32px; font: 24px/32px Tahoma, Verdana, sans-serif; }
+  .leaflet-popup-content { margin-right: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 

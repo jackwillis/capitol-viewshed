@@ -16,6 +16,9 @@
       <h1 id="panel-title">Capitol Views <span class="badge">experiment</span></h1>
       <button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body">Hide panel</button>
     </header>
+    <!-- Outside the collapsible body, near the top: load errors stay visible on a phone. -->
+    <p id="status" class="small" role="status" aria-live="polite"></p>
+    <p id="basemap-status" class="small" role="status" hidden>The base map could not be loaded (offline, or the tile server is unavailable). Model layers are still drawn.</p>
     <div id="panel-body">
       <p class="lede">Where might a straight line to the top of the Wisconsin State Capitol clear the landscape? Each layer is one model with stated assumptions. None of it is a field observation.</p>
 
@@ -51,7 +54,6 @@
         <legend>Overlays</legend>
       </fieldset>
 
-      <p id="status" class="small" role="status" aria-live="polite"></p>
       <p class="small" id="credits">Elevation and lidar: U.S. Geological Survey 3D Elevation Program (3DEP), Dane County, Wisconsin, 2024, produced by NV5 Geospatial; distributed by WisconsinView and the Wisconsin State Cartographer’s Office, UW–Madison. Visibility analysis and display: Capitol Views (a model, not an observation). Base map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
     </div>
   </aside>

@@ -8,7 +8,9 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     + ' | Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO) | Model by Capitol Views',
-}).addTo(map);
+}).on("tileerror", () => { document.getElementById("basemap-status").hidden = false; })
+  .on("tileload", () => { document.getElementById("basemap-status").hidden = true; })
+  .addTo(map);
 // On phones the panel covers the bottom of the map: keep the attribution visible at the top.
 if (window.matchMedia("(max-width: 700px)").matches) map.attributionControl.setPosition("topright");
 // Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
@@ -128,8 +130,17 @@ function renderLegend(def, meta) {
     : v
     ? `Data version: analysis of ${meta.generated_utc}; drawn from ${v.raster} (SHA-256 ${v.raster_sha256.slice(0, 12)}…), ${meta.display_cell_ft} ft display cells.`
     : (meta && meta.generated_utc ? `Data version: analysis of ${meta.generated_utc}.` : "");
-  document.getElementById("synthetic-banner").hidden = !(meta && meta.synthetic);
+  const banner = document.getElementById("synthetic-banner");
+  banner.hidden = !(meta && meta.synthetic);
+  placeBelowBanner();
 }
+
+// Keep Leaflet's top controls (zoom, attribution) clear of the synthetic-data banner.
+function placeBelowBanner() {
+  const b = document.getElementById("synthetic-banner");
+  document.documentElement.style.setProperty("--banner-h", b.hidden ? "0px" : `${b.offsetHeight}px`);
+}
+window.addEventListener("resize", placeBelowBanner);
 
 // Show one model layer (or none). Returns true once the layer and its legend are on the map.
 // A later request supersedes an earlier one still loading, so the map, legend and controls
@@ -264,9 +275,9 @@ function addControl(container, def, type, name) {
 // analysis grid), never from the drawn tiles, so it is independent of any display generalisation.
 const query = { meta: null, chunks: new Map(), precinct: null };
 const CLASS_TEXT = { 1: "line of sight", 2: "blocked", 3: "unknown (the two gap scenarios disagree)",
-                     4: "out of range", 5: "eye level inside the surveyed surface (not computed)", 0: "no data" };
+                     4: "outside the analysis area (not computed)", 5: "eye level inside the surveyed surface (not computed)", 0: "no data" };
 function jointText(t, s) {
-  if (t === 4 || s === 4) return "out of range";
+  if (t === 4 || s === 4) return "outside the analysis area";
   if (t === 3 || s === 3) return "unknown in either model";
   if (s === 5) return "eye inside the surveyed surface";
   if (t === 1 && s === 1) return "both models permit line of sight";
@@ -309,10 +320,22 @@ function inPolygon(lat, lon, gj) {
   }
   return hits;
 }
+// Auto-pan padding that keeps a popup clear of the top controls (attribution, zoom, banner) and,
+// on phones, of the panel docked over the bottom of the map: otherwise they can cover its close button.
+function clearOfControls() {
+  const m = map.getContainer().getBoundingClientRect();
+  const below = (sel) => Math.max(0, ...[...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect().bottom - m.top));
+  const p = document.getElementById("panel").getBoundingClientRect();
+  const docked = p.top > m.top + m.height / 2;
+  return { autoPanPaddingTopLeft: L.point(10, below(".leaflet-top .leaflet-control") + 10),
+           autoPanPaddingBottomRight: L.point(10, docked ? m.bottom - p.top + 10 : 10) };
+}
 async function inspect(e) {
   if (!registry.query) return;
   const { lat, lng } = e.latlng;
-  const pop = L.popup({ maxWidth: 320 }).setLatLng(e.latlng).setContent("Reading the analysis grid…").openOn(map);
+  // Width: content, its margins and the auto-pan padding must fit a 320 px phone.
+  const pop = L.popup({ maxWidth: Math.min(320, map.getSize().x - 80), ...clearOfControls() })
+    .setLatLng(e.latlng).setContent("Reading the analysis grid…").openOn(map);
   try {
     const m = query.meta || (query.meta = await getJSON(`${registry.query.dir}/meta.json`));
     const [x, y] = toGrid(m, lat, lng);
@@ -450,8 +473,11 @@ async function init() {
     initial = first; radios[first.id].checked = true;
   }
   const overlays = document.getElementById("overlays");
+  // Only overlays that exist are shown; planned ones wait in a closed disclosure, as for models.
+  const plannedOverlays = el("details", { id: "planned-overlays" });
+  plannedOverlays.append(el("summary", {}, "Planned overlays"));
   for (const def of registry.overlays) {
-    const input = addControl(overlays, def, "checkbox");
+    const input = addControl(def.status === "available" ? overlays : plannedOverlays, def, "checkbox");
     if (def.status !== "available") continue;
     let layer = null;
     const set = async (on) => {
@@ -465,6 +491,7 @@ async function init() {
     const wantOverlays = params.get("overlays");      // e.g. ?overlays=building-footprints
     if (def.default || (wantOverlays || "").split(",").includes(def.id)) { input.checked = true; set(true); }   // adds to the defaults
   }
+  if (plannedOverlays.children.length > 1) overlays.append(plannedOverlays);
   apply(initial);
 
   const btn = document.getElementById("panel-toggle"), body = document.getElementById("panel-body");
