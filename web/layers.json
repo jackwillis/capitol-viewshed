@@ -99,7 +99,7 @@
       "status": "available",
       "classes": "atlas_joint",
       "meta": "data/atlas-joint-exact.meta.json",
-      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing: purple where both permit a line to the statue tip, amber where the bare ground would permit it but recorded buildings, trees and other objects block it, grey where neither does. Models of one dated survey, not observations; no place shown has been checked.",
+      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing. Places with no colour are where both permit a line to the working point near the statue tip; brown where the bare ground itself blocks it; purple where the ground would allow it but recorded buildings, trees and other objects block it; teal where eye level is inside the surveyed surface. Models of one dated survey, not observations; no place shown has been checked.",
       "includes": [
         "Both models' inputs (see each model)"
       ],
@@ -126,7 +126,7 @@
       "status": "available",
       "classes": "atlas_joint",
       "meta": "data/atlas-joint-gdal.meta.json",
-      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing: purple where both permit a line to the statue tip, amber where the bare ground would permit it but recorded buildings, trees and other objects block it, grey where neither does. Models of one dated survey, not observations; no place shown has been checked.",
+      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing. Places with no colour are where both permit a line to the working point near the statue tip; brown where the bare ground itself blocks it; purple where the ground would allow it but recorded buildings, trees and other objects block it; teal where eye level is inside the surveyed surface. Models of one dated survey, not observations; no place shown has been checked.",
       "includes": [
         "Both models' inputs (see each model)"
       ],

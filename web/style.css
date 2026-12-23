@@ -73,3 +73,8 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 .inspect ul { padding-left: 1.1em; margin: .3em 0; }
 .inspect li { margin: .15em 0; }
 .inspect .small { font-size: .82em; color: #444; margin: .3em 0; }
+
+[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  .leaflet-top.leaflet-right .leaflet-control-attribution { max-width: 70vw; font-size: 10px; line-height: 1.3; }
+}

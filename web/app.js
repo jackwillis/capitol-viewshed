@@ -9,6 +9,8 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     + ' | Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO) | Model by Capitol Views',
 }).addTo(map);
+// On phones the panel covers the bottom of the map: keep the attribution visible at the top.
+if (window.matchMedia("(max-width: 700px)").matches) map.attributionControl.setPosition("topright");
 // Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
 map.createPane("models").style.zIndex = 410;
 map.createPane("overlays").style.zIndex = 420;
