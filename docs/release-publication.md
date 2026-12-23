@@ -59,3 +59,26 @@ After rights clearance **and** Jack's approval of the specific staged archive an
 ```
 
 A missing asset, bad digest, incomplete inventory or mismatched viewer fails the build ahead of Pages upload. Revert the lock to null to redeploy the fixture, or restore the previously approved lock to roll back one atlas version. Changing Pages does not take a published release asset offline. Use a new tag for revised bytes. The download/build path needs no analysis cache, raw files or long-running GIS. [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+## Published: atlas-v1 (23 December 2026)
+
+- **Live preview:** https://jackwillis.github.io/capitol-viewshed/ (public, although the repository is private).
+- **Release:** `atlas-v1`, asset `capitol-atlas.zip`.
+  - 2,552 files; 9,781,890 bytes; SHA-256 `d3f0a8f8f658f10f0ca7fe70ef65cb4b612bf9a047e7e00be164de592b0750c2`.
+  - Profile `combined-exact`: `atlas-terrain`, `atlas-surface-exact` and `atlas-joint-exact` at z12–18, with sidecars, the analysis boundary, the data notice and the manifest.
+- **Records:** the authorization and inventory are on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-7986319160). The rights basis is the delivery metadata. The lock is `config/pages-release.json`, set in `27a96bd`.
+- **Private repository:**
+  - The workflow downloads the asset through the releases API with the read-only `GITHUB_TOKEN`. The token is never forwarded to the storage redirect.
+  - The asset itself is visible only to collaborators. The Pages copy is public.
+  - Pages was enabled with source "GitHub Actions".
+- **Presentation:**
+  - Line of sight is uncoloured.
+  - Terrain occlusion is brown (`#b35806`), added surveyed-surface occlusion purple (`#542788`) and eye-inside teal (`#01665e`), all at 50%.
+  - Unknown is hatched at every zoom, and outside the area is veiled.
+- **Not in the bundle:** OSM footprints, the precinct, point-query chunks and display prototypes.
+- **Smoke test (live):**
+  - The page, registry, manifest, notice, metadata and boundary return 200.
+  - Four sampled tiles match their manifest SHA-256.
+  - Footprint and query paths return 404.
+  - The three layer states load without errors.
+  - Map attribution and panel credits are present.
