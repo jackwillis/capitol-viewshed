@@ -46,10 +46,12 @@ scripts/in-container.sh python -I src/solid_column_full.py   # exact solid colum
 scripts/in-container.sh python -I src/solid_column_review.py # invariants, consistency, changes vs GDAL
 scripts/in-container.sh python -I src/class_tiles.py --layer gdal     # tiles: hatch to z15, fill from z16 (also: exact, compare)
 python3 src/contrast_check.py surface_tiles                           # palette contrast over the basemap
+scripts/in-container.sh python -I src/landmark_extent.py              # research (#13): which Capitol parts are seen (~45 s)
 ```
 
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
-[`docs/slice2-validation-display.md`](docs/slice2-validation-display.md).
+[`docs/slice2-validation-display.md`](docs/slice2-validation-display.md). The landmark-extent experiment (#13) is in
+[`docs/landmark-extent.md`](docs/landmark-extent.md); it changes no layer.
 
 ### Local map preview (real layers, unpublished)
 

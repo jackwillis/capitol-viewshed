@@ -747,6 +747,42 @@ def figures(cfg, I, names, out_png):
     fig.savefig(out_png, dpi=110)
 
 
+def window_figure(tif, out_png):
+    """Map of the window: the baseline class at each sampled cell beside the dome
+    group's visible fraction (gaps filled). Not-in-view and eye-inside kept apart."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import ListedColormap
+    import rasterio
+    with rasterio.open(tif) as d:
+        frac, bits, tip = d.read(1), d.read(2), d.read(3)
+        b = d.bounds
+    ext = [b.left, b.right, b.bottom, b.top]
+    fig, axs = plt.subplots(1, 2, figsize=(13, 6.2))
+    tipc = np.full(tip.shape, np.nan)
+    for k, v in ((1, 0), (2, 1), (3, 2), (5, 3)):
+        tipc[tip == k] = v
+    axs[0].imshow(tipc, extent=ext, cmap=ListedColormap(["#5e3c99", "#bdbdbd", "#c2009f", "#01665e"]),
+                  vmin=-0.5, vmax=3.5, interpolation="nearest")
+    axs[0].set_title("Baseline: line to the statue tip (solid-column layer)\npurple clear, grey blocked, "
+                     "magenta unknown, teal eye inside", fontsize=9)
+    show = np.where(np.isfinite(frac), frac, np.nan)
+    im = axs[1].imshow(show, extent=ext, cmap="viridis", vmin=0, vmax=1, interpolation="nearest")
+    notinview = (tip != 5) & ~np.isfinite(frac) & (bits == 0)
+    axs[1].imshow(np.where(notinview, 1.0, np.nan), extent=ext, cmap=ListedColormap(["#fdb863"]),
+                  interpolation="nearest")
+    axs[1].set_title("Share of the dome group (statue to drum) seen, of what the building itself shows\n"
+                     "white: eye inside the surface (incl. the Capitol); orange: the building itself hides the whole dome group", fontsize=9)
+    fig.colorbar(im, ax=axs[1], fraction=0.04)
+    for ax in axs:
+        ax.set_xlabel("x (ft, EPSG:7599)", fontsize=8); ax.tick_params(labelsize=7)
+    fig.suptitle("Research output (#13): leaf-off trees as solid columns; not field truth; not for publication (#8)",
+                 fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out_png, dpi=110)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="config/landmark_extent.toml")
@@ -763,6 +799,10 @@ def main():
     if a.figures:
         figures(cfg, I, cfg["sensitivity"]["viewpoints"], out_dir / "rendered_views.png")
         print(f"wrote {out_dir / 'rendered_views.png'}")
+        for w in cfg["windows"]:
+            tag = w["name"].split()[0].lower()
+            if (out_dir / f"window_{tag}.tif").exists():
+                window_figure(out_dir / f"window_{tag}.tif", out_dir / f"window_{tag}.png")
         return
     if a.window:
         X = context(cfg, I)
@@ -779,6 +819,8 @@ def main():
         record, _ = experiment(cfg, I, limit=a.limit)
         name = "landmark_extent.json"
     record.setdefault("timing_s", {})["total"] = time.perf_counter() - t_all
+    import resource
+    record["max_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
     (out_dir / name).write_text(json.dumps(record, indent=1, default=float))
     print(f"wrote {out_dir / name} in {record['timing_s']['total']:.0f} s")
 
