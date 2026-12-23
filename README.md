@@ -65,6 +65,12 @@ Dataset terms for the footprints and street trees (#8): [`docs/dataset-terms-foo
 scripts/in-container.sh python -I src/hard_obstacle_pilot.py --window west_washington   # HA/HB brackets (~2 min)
 ```
 
+Field pilot (#5; plan only, nobody has visited; see [`docs/field-pilot.md`](docs/field-pilot.md)):
+
+```sh
+scripts/in-container.sh python -I src/field_pilot.py --sheet-dir <dir>   # sites, block split, sealed predictions, blind sheet (~1.5 min)
+```
+
 See [`docs/slice2-surface-status.md`](docs/slice2-surface-status.md) and
 [`docs/slice2-validation-display.md`](docs/slice2-validation-display.md). The landmark-extent experiment (#13) is in
 [`docs/landmark-extent.md`](docs/landmark-extent.md); it changes no layer.

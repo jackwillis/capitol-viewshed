@@ -390,6 +390,9 @@ def access_review(x: float, y: float, osm: OSM) -> dict:
             ex.append(f"within the estimated carriageway of {nm} (+3 ft)")
         elif margin < 8:
             fl.append(f"close to the kerb of {nm} (about {margin:.0f} ft by the estimate): stand at the back of the sidewalk")
+    med = between_carriageways(p, osm)
+    if med:
+        ex.append(f"between two carriageways of {med} (a median or island)")
     dc, cr = osm.nearest("crossing", p)
     dn, _ = osm.nearest("cross_nodes", p)
     if min(dc, dn) < 8:
@@ -422,6 +425,49 @@ def access_review(x: float, y: float, osm: OSM) -> dict:
                 fl.append(f"park hours (OSM): {t['opening_hours']}")
             break
     return {"ok": not ex, "exclusions": ex, "flags": fl, "basis": basis}
+
+
+def between_carriageways(p, osm: OSM, within_ft: float = 80.0) -> str | None:
+    """Name of a street whose carriageways lie on opposite sides of p within `within_ft`
+    (a point on a median of a dual carriageway), else None."""
+    from shapely.ops import nearest_points
+    if osm.trees.get("road") is None:
+        return None
+    idx = osm.trees["road"].query(p.buffer(within_ft))
+    vecs = {}
+    for i in idx:
+        g, t, _ = osm.road[i]
+        nm = t.get("name")
+        if not nm or g.distance(p) > within_ft:
+            continue
+        q = nearest_points(p, g)[1]
+        v = (q.x - p.x, q.y - p.y)
+        n = math.hypot(*v)
+        if n < 1e-6:
+            return nm
+        vecs.setdefault(base_name(nm), []).append((v[0] / n, v[1] / n))
+    for nm, vs_ in vecs.items():
+        for i in range(len(vs_)):
+            for j in range(i + 1, len(vs_)):
+                if vs_[i][0] * vs_[j][0] + vs_[i][1] * vs_[j][1] < -0.8:
+                    return nm
+    return None
+
+
+EXCLUSION_KINDS = ("walkway", "building", "construction", "carriageway", "median", "crosswalk", "driveway",
+                   "cycleway")
+
+
+def exclusion_tally(reviews: list[dict]) -> dict:
+    """How many candidates each kind of exclusion removed (a candidate can have several)."""
+    out = {k: 0 for k in EXCLUSION_KINDS}
+    for a in reviews:
+        for e in a["exclusions"]:
+            for k in EXCLUSION_KINDS:
+                if k in e:
+                    out[k] += 1
+                    break
+    return out
 
 
 def location_text(x: float, y: float, osm: OSM) -> dict:
@@ -883,13 +929,15 @@ def run(sheet_dir: Path | None, compute: bool = True):
         cands = corridor_candidates(name, osm)
         for c in cands:
             put_block(c)
-        kept = []
+        kept, reviews = [], []
         for c in cands:
             a = access_review(c["x"], c["y"], osm)
+            reviews.append(a)
             if a["ok"]:
                 c["access"] = a
                 kept.append(c)
         review_log[name] = {"candidates_on_walkways_consistent": len(cands), "passed_access_review": len(kept),
+                            "exclusions": exclusion_tally(reviews),
                             "by_stratum": {s: sum(c["stratum"] == s for c in kept) for s in CANOPY_STRATA}}
         print(f"{name}: {len(cands)} candidates, {len(kept)} pass the access review", flush=True)
         chosen += select(kept, CORRIDOR_QUOTA, np.random.default_rng([SEED, k]), MIN_SPACING_FT["corridor"],
@@ -897,13 +945,15 @@ def run(sheet_dir: Path | None, compute: bool = True):
     sq = square_candidates(osm)
     for c in sq:
         put_block(c)
-    kept = []
+    kept, reviews = [], []
     for c in sq:
         a = access_review(c["x"], c["y"], osm)
+        reviews.append(a)
         if a["ok"]:
             c["access"] = a
             kept.append(c)
     review_log["square"] = {"candidates_on_walkways_consistent": len(sq), "passed_access_review": len(kept),
+                            "exclusions": exclusion_tally(reviews),
                             "by_stratum": {s: sum(c["stratum"] == s for c in kept) for s in LANDMARK_STRATA}}
     print(f"square: {len(sq)} candidates, {len(kept)} pass the access review", flush=True)
     chosen += select(kept, SQUARE_QUOTA, np.random.default_rng([SEED, 2]), MIN_SPACING_FT["square"],
@@ -1223,7 +1273,7 @@ h3{{font-size:1.05em;margin:.2em 0}} h3 small{{font-weight:normal;color:#555}}
 .map img,.over img{{width:100%;height:auto;border:1px solid #ccc}}
 .site{{border:1px solid #ccc;border-radius:6px;padding:8px 10px;margin:10px 0;page-break-inside:avoid}}
 .loc{{color:#333;margin:.2em 0}} .basis{{font-size:.8em;color:#666}}
-table.rec{{border-collapse:collapse;width:100%;margin:.4em 0}} table.rec th,table.rec td{{border-top:1px solid #e3e3e3;padding:3px 2px;text-align:left;font-size:.92em}}
+table.rec{{border-collapse:collapse;width:100%;margin:.4em 0;table-layout:fixed}} table.rec th:first-child{{width:30%}} table.rec select{{width:100%}} table.rec th,table.rec td{{border-top:1px solid #e3e3e3;padding:3px 2px;text-align:left;font-size:.92em}}
 select,input{{font-size:15px;max-width:100%}}
 .kv label{{display:inline-block;margin:3px 8px 3px 0;font-size:.9em}}
 ol li,ul li{{margin:.15em 0}}

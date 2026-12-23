@@ -47,3 +47,5 @@ It also keeps the current single-target model honest. That model predicts the li
 - each mismatch, with its stated cause (vegetation, a model limitation, position uncertainty, unknown).
 
 **Format check first.** A synthetic set of observations exercises the format and the comparison code before any real visit.
+
+**Pilot.** The first pilot's sites, block split, sealed held-out predictions, access review, protocol and scoring rules are in [field-pilot.md](field-pilot.md).

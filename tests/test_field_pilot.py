@@ -153,6 +153,10 @@ def synth_osm():
         way(6, [(X0 + 900, Y0 + 35), (X0 + 1000, Y0 + 35), (X0 + 1000, Y0 + 90), (X0 + 900, Y0 + 90), (X0 + 900, Y0 + 35)],
             {"landuse": "construction"}),
         way(7, [(X0 + 1100, Y0 - 200), (X0 + 1100, Y0 + 200)], {"highway": "residential", "name": "Cross Street"}),
+        # a dual carriageway with a median path between its two halves, south of the main road
+        way(8, [(X0, Y0 - 300), (X0 + 600, Y0 - 300)], {"highway": "primary", "lanes": "2", "name": "Twin Avenue"}),
+        way(9, [(X0, Y0 - 360), (X0 + 600, Y0 - 360)], {"highway": "primary", "lanes": "2", "name": "Twin Avenue"}),
+        way(10, [(X0, Y0 - 330), (X0 + 600, Y0 - 330)], {"highway": "footway"}),
     ]
     bld = [way(5, [(X0 + 600, Y0 + 31), (X0 + 700, Y0 + 31), (X0 + 700, Y0 + 80), (X0 + 600, Y0 + 80),
                    (X0 + 600, Y0 + 31)], {"building": "yes", "addr:housenumber": "12", "addr:street": "Test Avenue"})]
@@ -178,6 +182,8 @@ def test_access_review(synth_osm):
     assert not r["ok"] and any("construction" in e for e in r["exclusions"])
     r = F.access_review(X0 + 1050, Y0 + 30, osm)
     assert any("construction" in f for f in r["flags"])
+    r = F.access_review(X0 + 300, Y0 - 330, osm)                      # median path of the dual carriageway
+    assert not r["ok"] and any("median" in e for e in r["exclusions"])
 
 
 def test_location_text(synth_osm):
