@@ -45,6 +45,7 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 #atlas select { font: inherit; font-size: .85rem; }
 #models h3 { margin-top: 8px; }
 .swatch.precinct { background: rgba(94, 60, 153, .55); border: 1.5px dashed #fff; outline: 1px solid #5e3c99; }
+.swatch.clear { border: 1.5px dashed #777; }
 .swatch.outline { background: transparent; border: 1.5px solid #1a1a1a; }
 .swatch.veil { background-image: repeating-linear-gradient(45deg, #c9ccd1 0 3px, #9aa0a8 3px 5px) !important; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

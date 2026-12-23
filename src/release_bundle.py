@@ -10,7 +10,9 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
-from urllib.request import urlopen
+import os
+from urllib.parse import urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zipfile import BadZipFile, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,6 +20,24 @@ import build_site
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = "capitol-atlas.zip"
+
+
+class _DropAuthOnRedirect(HTTPRedirectHandler):
+    """GitHub serves release assets by redirecting to signed storage URLs, which refuse a second
+    credential: never forward the token to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urlparse(newurl).netloc != urlparse(req.full_url).netloc:
+            new.remove_header("Authorization")
+        return new
+
+
+_opener = build_opener(_DropAuthOnRedirect)
+
+
+def urlopen(url, *, timeout):
+    return _opener.open(url, timeout=timeout)
 LOCK = ROOT / "config/pages-release.json"
 PROFILES = {
     "baseline": ("terrain-only", "solid-column"),
@@ -118,6 +138,7 @@ def release_registry(web, man):
                 f"Viewer legend differs from the packaged display: {lid}")
     reg["models"] = models
     reg["overlays"] = bound
+    reg.pop("query", None)          # point-query chunks are not part of the release inventory
     if man["profile"] == "combined-exact":
         selection = reg["selection"]
         require((selection["terrain"], selection["surface"]["exact"], selection["both"]["exact"])
@@ -182,6 +203,16 @@ def pages(lock, real_allowed, repository, out):
         return
     require(REPO.fullmatch(repository), "Invalid GitHub repository name")
     url = f"https://github.com/{repository}/releases/download/{release['tag']}/{ASSET}"
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        # A private repository's release assets need an authenticated API download. The tag and
+        # asset name are the lock's; the archive digest below is checked exactly as before.
+        auth = {"Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"}
+        api = f"https://api.github.com/repos/{repository}/releases/tags/{release['tag']}"
+        with urlopen(Request(api, headers={**auth, "Accept": "application/vnd.github+json"}), timeout=60) as r:
+            assets = [a for a in json.load(r)["assets"] if a["name"] == ASSET]
+        require(len(assets) == 1, f"Release {release['tag']} has no single {ASSET}")
+        url = Request(assets[0]["url"], headers={**auth, "Accept": "application/octet-stream"})
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / ASSET
         with urlopen(url, timeout=60) as response, archive.open("wb") as out_file:

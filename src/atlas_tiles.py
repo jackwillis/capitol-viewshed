@@ -54,7 +54,9 @@ from class_tiles import cut, hex_rgba  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ZOOMS = range(12, 19)
-HATCH_MIN_ZOOM = 14            # below this, unknown is not drawn at all (decision of 23 Dec; legend says so)
+# Unknown is drawn from z12. (Jack's 23 Dec choice of starting at z14 assumed coloured "visible" areas;
+# with clear areas uncoloured, undrawn unknown would read as clear, a false "visible" claim.)
+HATCH_MIN_ZOOM = 12
 HATCH_MAX_ZOOM = 15
 BLOCK = 2048                   # px per block side (8 tiles): bounds memory at every zoom
 PERIOD = 6                     # stripe: px 0-1 dark, px 2 light, of every 6 diagonals

@@ -6,7 +6,8 @@
 const map = L.map("map", { zoomSnap: 0.5, preferCanvas: true }).setView([43.0705, -89.392], 14);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    + ' | Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO) | Model by Capitol Views',
 }).addTo(map);
 // Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
 map.createPane("models").style.zIndex = 410;
@@ -74,6 +75,7 @@ function renderLegend(def, meta) {
     sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
     if (c.pattern === "dashed outline") sw.classList.add("dashed");
     if (c.pattern === "grey veil") sw.classList.add("veil");
+    if (c.pattern === "none") { sw.classList.add("clear"); sw.style.background = "transparent"; sw.style.opacity = 1; }
     if (c.pattern === "stripes") {
       sw.classList.add("stripes"); sw.style.setProperty("--dark", c.fill); sw.style.setProperty("--light", c.stripe);
       sw.style.background = ""; sw.style.opacity = 1;

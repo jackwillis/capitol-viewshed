@@ -26,7 +26,7 @@
       "experimental": true,
       "atlas": true,
       "tiles": "data/tiles/atlas-terrain/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known."
+      "legendNote": "A model, not an observation: bare ground only; buildings and trees are ignored. Clear (uncoloured) places are where the modelled line reaches the working point near the statue tip."
     },
     {
       "id": "atlas-surface-exact",
@@ -58,7 +58,7 @@
       "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
       "experimental": true,
       "tiles": "data/tiles/atlas-surface-exact/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
       "atlas": true
     },
     {
@@ -90,7 +90,7 @@
       "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
       "experimental": true,
       "tiles": "data/tiles/atlas-surface-gdal/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
       "atlas": true
     },
     {
@@ -117,7 +117,7 @@
       "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
       "experimental": true,
       "tiles": "data/tiles/atlas-joint-exact/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
       "atlas": true
     },
     {
@@ -143,7 +143,7 @@
       "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
       "experimental": true,
       "tiles": "data/tiles/atlas-joint-gdal/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
       "atlas": true
     },
     {
@@ -467,14 +467,14 @@
     },
     "atlas_terrain": {
       "visible": {
-        "fill": "#fdb863",
-        "opacity": 0.5,
-        "pattern": "solid",
-        "label": "Terrain permits line of sight"
+        "fill": "#ffffff",
+        "opacity": 0,
+        "pattern": "none",
+        "label": "Terrain permits line of sight (no colour: the map shows through)"
       },
       "blocked": {
-        "fill": "#4d4d4d",
-        "opacity": 0.3,
+        "fill": "#b35806",
+        "opacity": 0.5,
         "pattern": "solid",
         "label": "Terrain blocks the line"
       },
@@ -496,20 +496,20 @@
     },
     "atlas_surface": {
       "visible": {
-        "fill": "#5e3c99",
-        "opacity": 0.7,
-        "pattern": "solid",
-        "label": "Surveyed surface permits line of sight"
+        "fill": "#ffffff",
+        "opacity": 0,
+        "pattern": "none",
+        "label": "Surveyed surface permits line of sight (no colour)"
       },
       "blocked": {
-        "fill": "#4d4d4d",
-        "opacity": 0.3,
+        "fill": "#542788",
+        "opacity": 0.5,
         "pattern": "solid",
         "label": "Surveyed surface blocks the line"
       },
       "inside": {
         "fill": "#01665e",
-        "opacity": 0.6,
+        "opacity": 0.5,
         "pattern": "solid",
         "label": "Eye level inside the surface (roof, canopy, vehicle): not computed"
       },
@@ -531,26 +531,26 @@
     },
     "atlas_joint": {
       "both_visible": {
-        "fill": "#5e3c99",
-        "opacity": 0.7,
-        "pattern": "solid",
-        "label": "Both models permit line of sight"
-      },
-      "terrain_only": {
-        "fill": "#fdb863",
-        "opacity": 0.5,
-        "pattern": "solid",
-        "label": "Terrain permits; surveyed surface blocks"
+        "fill": "#ffffff",
+        "opacity": 0,
+        "pattern": "none",
+        "label": "Line of sight in both models (no colour: the map shows through)"
       },
       "neither": {
-        "fill": "#4d4d4d",
-        "opacity": 0.3,
+        "fill": "#b35806",
+        "opacity": 0.5,
         "pattern": "solid",
-        "label": "Neither model permits line of sight"
+        "label": "Terrain blocks the line (the surface does too)"
+      },
+      "terrain_only": {
+        "fill": "#542788",
+        "opacity": 0.5,
+        "pattern": "solid",
+        "label": "Surveyed surface blocks a line the terrain allows"
       },
       "inside": {
         "fill": "#01665e",
-        "opacity": 0.6,
+        "opacity": 0.5,
         "pattern": "solid",
         "label": "Eye level inside the surveyed surface: not computed"
       },

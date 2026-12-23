@@ -138,6 +138,7 @@ def test_ci_disabled_or_untrusted_always_builds_fixture(tmp_path, monkeypatch):
 
 
 def test_ci_fetches_exact_tag_and_verifies_archive(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     web, reg = viewer(tmp_path, "baseline")
     zipped = archive(tmp_path, "baseline", payload("baseline"), reg)
     seen = []
@@ -163,3 +164,33 @@ def test_ci_fetches_exact_tag_and_verifies_archive(tmp_path, monkeypatch):
         with pytest.raises(ValueError, match=key):
             release.pages(lock, True, "example/project", tmp_path / key)
     assert len(seen) == 1
+
+
+def test_ci_private_release_uses_authenticated_asset_download(tmp_path, monkeypatch):
+    web, reg = viewer(tmp_path, "baseline")
+    zipped = archive(tmp_path, "baseline", payload("baseline"), reg)
+    seen = []
+
+    def fetch(req, *, timeout):
+        seen.append((req.full_url, req.get_header("Authorization"), req.get_header("Accept")))
+        if req.full_url.endswith("/releases/tags/atlas-v1"):
+            return BytesIO(json.dumps({"assets": [
+                {"name": "other.zip", "url": "https://api.github.com/repos/example/project/releases/assets/1"},
+                {"name": release.ASSET, "url": "https://api.github.com/repos/example/project/releases/assets/2"},
+            ]}).encode())
+        return BytesIO(zipped.read_bytes())
+
+    build = release.build
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    monkeypatch.setattr(release, "urlopen", fetch)
+    monkeypatch.setattr(release, "build", lambda archive, digest, out: build(archive, digest, out, web))
+    lock = tmp_path / "lock.json"
+    lock.write_bytes(encode({"release": {"tag": "atlas-v1", "sha256": release.sha256(zipped),
+                                         "rights": "https://example.org/rights",
+                                         "approval": "https://example.org/approval"}}))
+    release.pages(lock, True, "example/project", tmp_path / "public")
+    assert seen == [("https://api.github.com/repos/example/project/releases/tags/atlas-v1", "Bearer t0ken",
+                     "application/vnd.github+json"),
+                    ("https://api.github.com/repos/example/project/releases/assets/2", "Bearer t0ken",
+                     "application/octet-stream")]
+    assert (tmp_path / "public" / "manifest.json").is_file()
