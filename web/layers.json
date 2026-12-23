@@ -58,7 +58,7 @@
       "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
       "experimental": true,
       "tiles": "data/tiles/atlas-surface-exact/{z}/{x}/{y}.png",
-      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is a stone tint over the class beneath: from z14 it is stronger where more of a pixel is unknown (full from a quarter); at z12-13 only places at least half unknown are tinted, so zoom in for small gaps. The tint also covers some ground whose answer is known (about 2x the true unknown area at z18, 3-5x at z14-17). Its strength is a drawing weight, not a probability.",
       "atlas": true
     },
     {
@@ -90,7 +90,7 @@
       "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
       "experimental": true,
       "tiles": "data/tiles/atlas-surface-gdal/{z}/{x}/{y}.png",
-      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is a stone tint over the class beneath: from z14 it is stronger where more of a pixel is unknown (full from a quarter); at z12-13 only places at least half unknown are tinted, so zoom in for small gaps. The tint also covers some ground whose answer is known (about 2x the true unknown area at z18, 3-5x at z14-17). Its strength is a drawing weight, not a probability.",
       "atlas": true
     },
     {
@@ -117,7 +117,7 @@
       "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
       "experimental": true,
       "tiles": "data/tiles/atlas-joint-exact/{z}/{x}/{y}.png",
-      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is a stone tint over the class beneath: from z14 it is stronger where more of a pixel is unknown (full from a quarter); at z12-13 only places at least half unknown are tinted, so zoom in for small gaps. The tint also covers some ground whose answer is known (about 2x the true unknown area at z18, 3-5x at z14-17). Its strength is a drawing weight, not a probability.",
       "atlas": true
     },
     {
@@ -143,7 +143,7 @@
       "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
       "experimental": true,
       "tiles": "data/tiles/atlas-joint-gdal/{z}/{x}/{y}.png",
-      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is striped at every zoom: up to z15 over the class beneath where most of a pixel is known, on a light ground otherwise and from z16. Stripes cover ground whose answer is known (about 2x the true unknown area even at z18); the city view overstates it most.",
+      "legendNote": "A model, not an observation: clear (uncoloured) places are where the modelled line reaches the working point near the statue tip. Every surveyed return, including leaf-off trees, is treated as a solid column from the ground up, so places beside trees and under bare branches can show as blocked when people may see through. Unknown is a stone tint over the class beneath: from z14 it is stronger where more of a pixel is unknown (full from a quarter); at z12-13 only places at least half unknown are tinted, so zoom in for small gaps. The tint also covers some ground whose answer is known (about 2x the true unknown area at z18, 3-5x at z14-17). Its strength is a drawing weight, not a probability.",
       "atlas": true
     },
     {
@@ -479,13 +479,10 @@
         "label": "Terrain blocks the line"
       },
       "unknown": {
-        "label": "Unknown: missing input data",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown: missing input data (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",
@@ -514,13 +511,10 @@
         "label": "Eye level inside the surface (roof, canopy, vehicle): not computed"
       },
       "unknown": {
-        "label": "Unknown: depends on how gaps in the survey are filled",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown: depends on how gaps in the survey are filled (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",
@@ -537,10 +531,10 @@
         "label": "Line of sight in both models (no colour: the map shows through)"
       },
       "neither": {
-        "fill": "#b35806",
-        "opacity": 0.5,
+        "fill": "#3b1c2e",
+        "opacity": 0.72,
         "pattern": "solid",
-        "label": "Terrain blocks the line (the surface does too)"
+        "label": "Terrain blocks the line (the surface model, which includes terrain, blocks it too)"
       },
       "terrain_only": {
         "fill": "#542788",
@@ -561,13 +555,10 @@
         "label": "Terrain blocks but surface permits: inconsistent calculations"
       },
       "unknown": {
-        "label": "Unknown in either model",
-        "fill": "#252525",
-        "stripe": "#ffffff",
-        "ground": "#bdbdbd",
-        "ground_opacity": 0.55,
-        "opacity": 0.9,
-        "pattern": "stripes"
+        "label": "Unknown in either model (stronger where more of the place is unknown; small gaps shown from zoom 14)",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
       },
       "out_of_range": {
         "label": "Outside the analysis area (not computed)",
