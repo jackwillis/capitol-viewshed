@@ -4,15 +4,34 @@
 
 // Canvas rendering: the model layers have tens of thousands of polygons, too many for SVG on a phone.
 const map = L.map("map", { zoomSnap: 0.5, preferCanvas: true }).setView([43.0705, -89.392], 14);
+// Every credit stays in the attribution. On phones (#1) a short form of the elevation credit is
+// shown on one line and the full wording opens with the "Credits" button; the OSM copyright link
+// is in both forms (OSMF attribution guidelines: "OpenStreetMap" linked to /copyright, in a corner).
+const PHONE = window.matchMedia("(max-width: 700px)");
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    + ' | Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO) | Model by Capitol Views',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><span class="attr-long"> contributors</span>'
+    + ' | <span class="attr-long">Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO)</span>'
+    + '<span class="attr-short">USGS 3DEP (NV5; WisconsinView, <span class="nw">UW–Madison SCO</span>)</span>'
+    + ' | <span class="attr-long">Model by </span>Capitol Views'
+    + '<button type="button" class="attr-more" aria-expanded="false" aria-label="Show full credits">More</button>',
 }).on("tileerror", () => { document.getElementById("basemap-status").hidden = false; })
   .on("tileload", () => { document.getElementById("basemap-status").hidden = true; })
   .addTo(map);
 // On phones the panel covers the bottom of the map: keep the attribution visible at the top.
-if (window.matchMedia("(max-width: 700px)").matches) map.attributionControl.setPosition("topright");
+// The Leaflet credit moves to the panel's credits there, to keep the attribution to one or two lines.
+if (PHONE.matches) map.attributionControl.setPosition("topright").setPrefix(false);
+// Expand / collapse the full credit wording (phones). Leaflet stops these taps reaching the map.
+map.attributionControl.getContainer().addEventListener("click", (e) => {
+  const b = e.target.closest(".attr-more");
+  if (!b) return;
+  const open = b.getAttribute("aria-expanded") !== "true";
+  map.attributionControl.getContainer().classList.toggle("attr-open", open);
+  b.setAttribute("aria-expanded", String(open));
+  b.setAttribute("aria-label", open ? "Show short credits" : "Show full credits");
+  b.textContent = open ? "Less" : "More";
+  placeBelowBanner();
+});
 // Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
 map.createPane("models").style.zIndex = 410;
 map.createPane("overlays").style.zIndex = 420;
@@ -142,6 +161,19 @@ function placeBelowBanner() {
 }
 window.addEventListener("resize", placeBelowBanner);
 
+// Small phones (#1): the panel is docked over the bottom of the map and shows ~240 px, so the
+// legend goes above the layer list, where it is on screen without scrolling. The element itself
+// moves (not only CSS order), so screen readers and keyboard focus follow the visual order.
+const DOCKED = window.matchMedia("(max-width: 640px)");
+function placeLegend() {
+  const legend = document.getElementById("legend");
+  const before = DOCKED.matches ? document.getElementById("models") : document.getElementById("about");
+  if (legend.nextElementSibling !== before) before.before(legend);
+  document.getElementById("panel").classList.toggle("legend-first", DOCKED.matches);
+}
+placeLegend();
+DOCKED.addEventListener("change", placeLegend);
+
 // Show one model layer (or none). Returns true once the layer and its legend are on the map.
 // A later request supersedes an earlier one still loading, so the map, legend and controls
 // always describe the most recent selection.
@@ -201,7 +233,7 @@ function fitToArea(bounds) {
   if (fitted) return;
   fitted = true;
   const p = document.getElementById("panel").getBoundingClientRect();
-  const phone = window.matchMedia("(max-width: 640px)").matches;
+  const phone = DOCKED.matches;
   map.fitBounds(bounds, { paddingTopLeft: [10, 10], paddingBottomRight: phone ? [10, p.height + 10] : [p.width + 20, 10] });
 }
 

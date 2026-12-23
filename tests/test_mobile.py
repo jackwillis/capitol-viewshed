@@ -363,13 +363,118 @@ def test_legend_and_explanation_are_readable(pw, server, device):
     assert page.locator("#about-limitations li").count() >= 1 or page.locator("#about-excludes li").count() >= 1
 
 
-def test_legend_is_on_screen_without_scrolling_on_a_small_phone(pw, server):
-    """Records where the legend starts relative to the docked panel on the smallest phone."""
+@pytest.mark.parametrize("device", PHONES)
+def test_legend_is_on_screen_without_scrolling_on_a_phone(pw, server, device):
+    """Small phones (#1): the legend is above the layer list, so its heading and first entries are
+    inside the docked panel as it opens, and it comes before the layers in reading order too."""
+    page = open_page(pw, server, device)
+    panel = box(page, "#panel")
+    first = box(page, "#legend-items li")
+    assert box(page, "#legend-title")["y"] >= panel["y"]
+    assert first["y"] + first["h"] <= panel["y"] + panel["h"], (first, panel)
+    order = page.evaluate("[...document.querySelectorAll('#panel-body > *')].map(e => e.id || e.className)")
+    assert order.index("legend") < order.index("models") < order.index("about"), order
+    # Reaching the layer list is a short scroll of the panel, not of the page.
+    need = page.evaluate("""() => { const p = document.getElementById('panel'), pb = p.getBoundingClientRect();
+      const r = document.querySelector('#models input:not([disabled])').closest('.layer').getBoundingClientRect();
+      return r.bottom - pb.top + p.scrollTop - p.clientHeight; }""")
+    assert need <= 240, need                      # px of panel scroll until the first layer control is whole
+    page.locator("#models input").first.scroll_into_view_if_needed()
+    assert page.evaluate("document.scrollingElement.scrollTop") == 0
+    shot(page, f"{device.replace(' ', '_')}-legend-first")
+
+
+def test_desktop_keeps_the_legend_below_the_layer_list(pw, server):
+    page = open_page(pw, server, "desktop")
+    order = page.evaluate("[...document.querySelectorAll('#panel-body > *')].map(e => e.id || e.className)")
+    assert order.index("models") < order.index("legend") < order.index("about"), order
+
+
+@pytest.mark.parametrize("device", PHONES)
+def test_panel_toggle_and_layers_are_within_thumb_reach(pw, server, device):
+    """Controls used often sit in the lower part of the screen (the docked panel); the panel
+    toggle is a full-size target there. Thumb reach is a rule of thumb, not a measurement."""
+    page = open_page(pw, server, device)
+    vh = page.evaluate("innerHeight")
+    t = box(page, "#panel-toggle")
+    assert t["y"] >= vh * 0.45 and t["h"] >= 32 and t["w"] >= 44, t
+    page.get_by_role("radio", name="2024 surveyed surface GDAL").tap()     # after a panel scroll
+    page.wait_for_function("JSON.parse(document.getElementById('models').dataset.state).active === 'surveyed-surface'")
+    assert "eye level" in page.locator("#legend-items").inner_text().lower()
+
+
+# --- attribution ------------------------------------------------------------------------------
+
+CREDITS = ("OpenStreetMap", "USGS 3DEP", "NV5", "WisconsinView", "UW–Madison SCO", "Capitol Views")
+
+
+def attribution(page):
+    return page.evaluate("""() => { const a = document.querySelector('.leaflet-control-attribution');
+      const b = a.getBoundingClientRect(), lh = parseFloat(getComputedStyle(a).lineHeight);
+      // Lines of text: the distinct line positions of the visible text runs (the button excluded).
+      const tops = new Set(), w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        if (n.parentElement.closest('.attr-more')) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        for (const q of r.getClientRects()) if (q.width > 0) tops.add(Math.round((q.top - b.top) / lh));
+      }
+      return {text: a.innerText, h: b.height, w: b.width, x: b.left, lines: tops.size, px: parseFloat(getComputedStyle(a).fontSize)}; }""")
+
+
+@pytest.mark.parametrize("device", PHONES)
+def test_attribution_is_compact_and_names_every_credit(pw, server, device):
+    page = open_page(pw, server, device)
+    a = attribution(page)
+    for c in CREDITS:
+        assert c in a["text"], (c, a["text"])
+    vw = page.evaluate("innerWidth")
+    # Two lines from 360 px wide; three on a 320 px phone (four before, with the Leaflet credit).
+    assert a["lines"] <= (2 if vw >= 360 else 3) and a["px"] >= 11, a
+    assert a["x"] >= box(page, ".leaflet-control-zoom")["x"] + box(page, ".leaflet-control-zoom")["w"], a  # beside zoom
+    assert a["x"] + a["w"] <= vw
+    # The OSM copyright link stays visible and is the text "OpenStreetMap" (OSMF guidelines).
+    osm = page.locator(".leaflet-control-attribution a[href='https://www.openstreetmap.org/copyright']")
+    assert osm.is_visible() and osm.inner_text() == "OpenStreetMap"
+    btn = page.get_by_role("button", name="Show full credits")
+    b = btn.bounding_box()
+    assert b["width"] >= 24 and b["height"] >= 24, b
+    shot(page, f"{device.replace(' ', '_')}-attribution")
+
+
+@pytest.mark.parametrize("device", ("iPhone SE", "Galaxy S5"))
+def test_attribution_expands_to_the_full_credit_and_back(pw, server, device):
+    page = open_page(pw, server, device)
+    z = page.evaluate("map.getZoom()")
+    short = attribution(page)
+    page.get_by_role("button", name="Show full credits").tap()
+    full = attribution(page)
+    assert "Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO)" in full["text"]
+    assert "Model by Capitol Views" in full["text"] and full["h"] > short["h"]
+    assert page.get_by_role("button", name="Show short credits").get_attribute("aria-expanded") == "true"
+    assert page.locator(".leaflet-control-attribution a[href='https://www.openstreetmap.org/copyright']").is_visible()
+    shot(page, f"{device.replace(' ', '_')}-attribution-open")
+    # Controls still clear of the banner, and the tap did not reach the map.
+    banner = box(page, "#synthetic-banner")
+    assert box(page, ".leaflet-control-attribution")["y"] >= banner["y"] + banner["h"] - 0.5
+    assert page.evaluate("map.getZoom()") == z and page.locator(".leaflet-popup").count() == 0
+    page.get_by_role("button", name="Show short credits").tap()
+    assert attribution(page)["h"] == pytest.approx(short["h"], abs=1)
+    assert page.errors == []
+
+
+def test_desktop_attribution_is_the_full_credit_without_a_button(pw, server):
+    page = open_page(pw, server, "desktop")
+    a = attribution(page)
+    assert "Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO)" in a["text"]
+    assert "Leaflet" in a["text"] and not page.locator(".attr-more").is_visible()
+
+
+def test_panel_credits_carry_the_full_wording(pw, server):
     page = open_page(pw, server, "iPhone SE")
-    legend_top, panel = box(page, "#legend")["y"], box(page, "#panel")
-    if legend_top > panel["y"] + panel["h"]:
-        pytest.xfail(f"legend starts {legend_top - panel['y']:.0f} px into a {panel['h']:.0f} px panel: "
-                     "needs a layout decision (see #1)")
+    text = page.locator("#credits").inner_text()
+    for c in ("OpenStreetMap contributors", "Open Database License", "3D Elevation Program (3DEP)", "NV5 Geospatial",
+              "WisconsinView", "UW–Madison", "Capitol Views", "Leaflet"):
+        assert c in text, c
 
 
 # --- tap to inspect ---------------------------------------------------------------------------

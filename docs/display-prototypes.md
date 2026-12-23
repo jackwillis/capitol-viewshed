@@ -126,3 +126,47 @@ No rule gives both, so **no display claims native-grid fidelity**. The inspector
 - **Memory.** Under a 1,200 MB budget, z18 ran with 2048-pixel blocks and a 647 MB Python peak, most of it the loaded 1.5 ft rasters. Output is byte-identical to the 4096-pixel-block run, so blocking adds no seams.
 - **Output changes.** Against the old sum-based tiles, 27 of 590k pixels differ at z14, 67 of 1.6M at z15 and 360 of 65M at z18. All are at class ties or vanishing overlaps.
 - **The z14 hatch start is in the code but not in the tiles.** It waits for the pyramid rebuild, which follows Jack's choice of treatment.
+
+## Mobile layout (#1): legend first, compact attribution
+
+**Prototype, emulation-checked only** (`tests/test_mobile.py`, iPhone SE, iPhone 13, Galaxy S5 and desktop in Chromium).
+
+**What changed.**
+- **Legend above the layer list when the panel is docked** (≤ 640 px, the width at which the panel moves to the bottom). The legend element itself moves, not only its CSS order, so a screen reader and the Tab key meet it in the order it is seen. Desktop keeps the layer list first. Before: on an iPhone SE the legend started 358 px into a 239 px panel. Now its heading and first entries are on screen as the panel opens, and the first layer control is under 240 px of panel scrolling away.
+- **Compact attribution on phones** (≤ 700 px), top right beside the zoom buttons:
+  - always visible: "© OpenStreetMap | USGS 3DEP (NV5; WisconsinView, UW–Madison SCO) | Capitol Views", plus a **More** button (24 px or larger; `aria-expanded`) that opens the full wording;
+  - two lines from 360 px wide, three on a 320 px phone (four before);
+  - the OpenStreetMap link to `/copyright` is in both forms. The OSMF attribution guidelines (<https://osmfoundation.org/wiki/Licence/Attribution_Guidelines>) ask for "OpenStreetMap" linked to openstreetmap.org/copyright, in a corner of the map, and allow a collapsed form only if the licence can still be found. No credit is collapsed here: only the long wording is;
+  - the "Leaflet" prefix is left out of the phone attribution and named in the panel's credits, which carry the full wording at every width (including the Open Database License).
+- **Reach.** The panel toggle stays in the lower half of the screen (thumb zone) and at least 32 × 44 px; the map keeps at least 40% of the screen with the panel open and 75% with it hidden. The zoom buttons stay top left, out of easy one-handed reach, as before; pinch zoom works and is not blocked.
+
+**Decisions taken while Jack was away.** The 640 px breakpoint for the legend matches the panel's docking breakpoint (between 641 and 700 px the panel is still at the side, so moving the legend there gains nothing). The lede stays above the legend because it carries "None of it is a field observation."
+
+**Screenshots** (not committed): `MOBILE_SCREENSHOTS=<dir>` with the mobile tests writes `<phone>-start`, `-legend-first`, `-attribution` and `-attribution-open` for each phone; run it on the parent commit for the before views.
+
+### Checks that remain on a physical phone (for Jack)
+
+Use the local preview (`BIND=0.0.0.0 scripts/preview.sh`, on a trusted network only) or the Pages fixture.
+
+- [ ] **iPhone (Safari) and an Android phone (Chrome):** the page opens without sideways scrolling, portrait and landscape.
+- [ ] With the panel open, the legend heading and the first two legend entries are visible without scrolling.
+- [ ] One-handed: you can reach and tap **Hide panel**, a layer control and a legend line with your thumb, without regrip.
+- [ ] Scrolling the panel scrolls only the panel, not the page or the map, and does not trigger a pull-to-refresh.
+- [ ] Pan with one finger and pinch-zoom with two over the map; double-tap zoom works; page zoom (pinch on the panel) is not blocked.
+- [ ] The attribution is readable at arm's length; **More** opens the full credits and **Less** closes them; the OpenStreetMap link opens the copyright page.
+- [ ] Rotating the phone with the panel open keeps the legend and the controls in place (the legend moves below the layers only if the panel moves to the side).
+- [ ] Safari's bottom toolbar and the iPhone home indicator do not cover the panel toggle or the last panel line.
+- [ ] Tap a point (preview with the inspector): the result opens clear of the attribution and the panel, and its close button is easy to hit.
+- [ ] Dark mode and enlarged system text (iOS Larger Text, Android Font size at the largest step): nothing overlaps or is clipped.
+- [ ] With the network off after load: the base-map notice appears and the model layer stays.
+
+### Checks that remain with a screen reader
+
+- [ ] **VoiceOver (iPhone):** swipe right from the top. Expected order: banner (synthetic only), "Capitol Views", Hide panel, the lede, Legend and its entries, Model layer and its options, About this model, Overlays, Credits. Each radio and checkbox is read with its name and state.
+- [ ] VoiceOver: the **More** button is read as "Show full credits, button, collapsed" and changes to "Show short credits, expanded" after a double-tap; the full text is then read.
+- [ ] VoiceOver: changing a layer is announced (radio state) and the legend that follows is read with its new entries. Load errors in the status line are announced (it is a polite live region).
+- [ ] VoiceOver: the rotor's Headings list reaches Legend and About this model.
+- [ ] **TalkBack (Android):** the same order, names and states with swipe navigation; double-tap toggles Hide / Show panel and its expanded state is read.
+- [ ] TalkBack: the map container is announced as "Map of Madison with model layers" and does not trap focus.
+- [ ] Both: swatch images are not read (they are `aria-hidden`); each legend line is read as its text alone.
+- [ ] Record the device, OS version, browser and screen reader version with each result in #1.
