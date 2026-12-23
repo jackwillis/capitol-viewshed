@@ -39,7 +39,7 @@ classes with the serial window result using the same sample stride and
 render resolution. Use separate run directories for different worker counts.
 Measure both input preparation and rendering wall time. Measure East
 Washington separately because longer sightlines can change the work per
-observer. A successful fixture test alone does not establish real-data parity.
+observer. A successful fixture test alone does not establish real-data parity. The [batch runner](landmark-batch.md) does these comparisons and records the results.
 
 The local analytical point inspector can explain the source classes when the
 query grid is present. Generate it with

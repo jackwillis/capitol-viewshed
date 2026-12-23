@@ -133,3 +133,12 @@ def test_score_formula_and_same_cohort_ranks():
     assert rows["big partial"]["rank"]["0.25"] == 1 and rows["small whole"]["rank"]["0.85"] == 1
     assert rows["hidden"]["rank"]["0.60"] == 3
     assert R.competition_rank({"a": 1.0, "b": 1.0, "c": 0.5}) == {"a": 1, "b": 1, "c": 3}
+
+
+def test_window_score_ties_are_handled():
+    import landmark_window_scores as WS
+    v = np.array([100.0, 100.0, 100.0, 50.0, 0.0, 0.0])
+    assert WS.top_set(v, 0.01) == {0, 1, 2}                 # every tie at the cut is in the top set
+    assert list(WS.avg_rank(v)) == [4.0, 4.0, 4.0, 2.0, 0.5, 0.5]
+    assert WS.spearman(v, v[::-1]) < 0 and WS.spearman(v, v) == pytest.approx(1.0)
+    assert WS.jaccard({1, 2}, {2, 3}) == pytest.approx(1 / 3)
