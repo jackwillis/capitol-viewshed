@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capitol Views palette review</title>
+<meta name="claude:search" content="A review page comparing map styles for a Capitol viewshed atlas of downtown Madison: quieter non-hatched treatments for unknown areas and darker colours where two obstruction layers overlap. Phone-sized map crops over OpenStreetMap at city, neighbourhood and street scale, with measured trade-offs, colour-vision checks and a draft legend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17121a);--ink:light-dark(#1d1820,#eee8ec);--soft:light-dark(#5d5560,#b9afb6);--plum:light-dark(#3b1c2e,#e3b9cf);--stone:#b8a88a;--band:light-dark(#f3efe7,#231b25);--line:light-dark(#ddd5ca,#3b3040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;font-weight:800;margin:20px 0 10px;color:var(--plum)}
+h2{font-size:24px;line-height:1.15;margin:36px 0 6px}
+h3{font-size:17px;margin:18px 0 4px}
+p{max-width:70ch;margin:6px 0}
+.small{font-size:13.5px;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button,.btn{font:600 15px "Public Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--plum);background:transparent;color:var(--plum);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--plum);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--stone);outline-offset:2px}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:820px}
+.scroller{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.card{flex:0 0 min(300px,80vw);scroll-snap-align:start;background:var(--band);border-radius:10px;padding:8px;display:flex;flex-direction:column}
+.hero .card{flex:none}
+figure{margin:0}
+img.map{width:100%;height:auto;aspect-ratio:390/640;display:block;border-radius:6px;cursor:zoom-in;background:#ddd}
+.card b{display:block;margin-top:6px}
+.nums{font-size:13.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:8px;margin:4px 0}
+.bars{display:grid;gap:8px;max-width:820px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.track{background:var(--band);border-radius:4px;height:22px;position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--plum);opacity:.85}
+.fill.s{background:var(--stone);opacity:1;height:50%;top:50%}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%;max-width:820px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{font-weight:600}
+td.n{font-variant-numeric:tabular-nums}
+.legend{list-style:none;padding:0;max-width:820px}
+.legend li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw{width:34px;height:24px;border-radius:4px;border:1px solid var(--line);background:#f2efe9}
+.decide{background:var(--band);border-radius:10px;padding:12px 16px;max-width:820px}
+.decide li{margin:6px 0}
+dialog{max-width:96vw;max-height:92vh;padding:0;border:0;border-radius:8px;background:#222}
+dialog::backdrop{background:#000a}
+dialog .wrap{overflow:auto;max-width:96vw;max-height:calc(92vh - 50px)}
+dialog img{display:block}
+dialog form{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;color:#eee;font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Stone for unknown, deep plum where both models block</h1>
+<p>A display-only comparison for atlas-v1, over the real OpenStreetMap basemap with the viewer's filter. No class, ray calculation or statistic changes. Tap any map to open the matching desktop-sized view. Left: the public map today. Right: the leading candidate.</p>
+<div class="tabs" id="tabs" role="group" aria-label="View"></div>
+<div class="hero" id="hero"></div>
+
+<h2>1 · Unknown without hatching</h2>
+<p>Each candidate draws unknown from the share of a pixel's 1.5 ft cells that are unknown. That share is a drawing weight, not a probability of visibility. Occlusion colours are the current ones, so only unknown differs.</p>
+<div class="nav"><button class="btn" data-go="u" data-d="-1">Previous</button><button class="btn" data-go="u" data-d="1">Next</button></div>
+<div class="scroller" id="u"></div>
+<p class="small">Recall: share of unknown cells inside pixels marked at ≥25% of full strength. Slivers: unknown cells with at most two unknown neighbours (isolated cells and one-cell lines). Area ×: marked area ÷ true unknown area. The window is the desktop view (1400×900 px).</p>
+
+<h3>The tradeoff: unknown that you can see vs area overstated</h3>
+<p id="geo-note"></p>
+<div class="bars" id="geo"></div>
+<p class="small">Plum bar: all unknown cells shown. Stone bar: sliver cells shown. Number: marked area ÷ true unknown area (1.0 = exact).</p>
+
+<h2>2 · Overlaps that get darker</h2>
+<p>Turning on a second layer should darken the map, never lighten or recolour it. The surveyed surface already includes the terrain, so every place the terrain blocks, the surface blocks too. The overlap means <em>blocked in both models</em>. It does not mean two separate causes, and it says nothing about buildings or trees.</p>
+<div class="nav"><button class="btn" data-go="x" data-d="-1">Previous</button><button class="btn" data-go="x" data-d="1">Next</button></div>
+<div class="scroller" id="x"></div>
+<h3>Toggling layers: terrain → surface → both</h3>
+<p id="steps-note" class="small"></p>
+<div class="nav"><button class="btn" data-go="s" data-d="-1">Previous</button><button class="btn" data-go="s" data-d="1">Next</button></div>
+<div class="scroller" id="s"></div>
+<h3>Is the overlap darker than each layer alone?</h3>
+<p>Every 7th real basemap pixel in the current view, comparing CIE L* lightness of the overlap with terrain alone and with surface alone, at the same pixel.</p>
+<table class="stack" id="dark"></table>
+
+<h2>3 · Telling states apart</h2>
+<p>The weakest colour differences (CIEDE2000) between map states on flat OSM colours after the viewer's filter, with normal vision and simulated colour-vision deficiencies (Machado 2009). Under 5 is hard to tell apart at a glance; under 10 is weak for small marks.</p>
+<table class="stack" id="de"></table>
+<p class="small" id="de-note"></p>
+
+<h3>Draft legend with both layers on (candidate)</h3>
+<ul class="legend" id="legend"></ul>
+
+<h3>Future independent causes (synthetic)</h3>
+<p>No separate buildings or vegetation model exists yet (#11). This uses made-up masks only to test the rule for later: multiply each cause at 50%. Every added cause is darker on every basemap colour. The weakest step is <span id="syn"></span> L*.</p>
+<figure><img src="img/synthetic.webp" alt="Synthetic swatch grid: three hypothetical causes combined by multiply over OSM colours" style="max-width:100%;border-radius:6px"></figure>
+
+<h2>Decisions for Jack</h2>
+<div class="decide"><ol>
+<li><b>Unknown colour.</b> Stone (U5/U6) is the most distinct of the quiet options. White wash disappears on white roads (ΔE 0 against clear). Grey is mistaken for the outside veil (ΔE 3.2) and fades on teal.</li>
+<li><b>How strongly to show slivers.</b> U5 marks pixels at full strength from 50% unknown; U6 from 25%. At street zoom, U6 shows about 95% of sliver cells, against 83% for U5, and overstates area 2.8–3.2×, against 2.2–2.5×. At city zoom no threshold is both visible and proportionate. Stone there is faint by design; zoom in for detail.</li>
+<li><b>Overlap rule.</b> X3, a fixed deep plum for "terrain blocks (surface too)", was darker than both layers alone on 99.95–100% of sampled pixels, with a median of 19–21 L* darker. It works with ordinary tile blending. X2 (multiply) always darkens in theory but only by 0.3 L* on the darkest pixels. It also needs CSS blending and darkens the whole map. X1 (plain stacking) fails on 1–3% of pixels.</li>
+<li><b>Legend wording.</b> For the deep plum, the draft says "Terrain blocks the line (the surface model, which includes terrain, blocks it too)" rather than two causes.</li>
+</ol></div>
+
+<h2>How this was made</h2>
+<p class="small">Native classes come from the atlas-v1 rasters (<span id="src"></span>), hash-checked, and are averaged to each display pixel. The known class is the most common known class, as in the production tiles. Crops are 390×640 phone and 1400×900 desktop in CSS pixels at 1×, as Leaflet draws these tiles. Basemap © OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP Dane County 2024 (NV5 Geospatial; WisconsinView / UW–Madison SCO). These are models, not observations; no place has been checked in the field. Generated by <code>src/palette_review.py</code> and <code>src/palette_review_page.py</code>.</p>
+</main>
+
+<dialog id="dlg"><form method="dialog"><span id="dlg-t"></span><button class="btn" style="color:#eee;border-color:#eee">Close</button></form><div class="wrap"><img id="dlg-i" alt=""></div></dialog>
+
+<script>
+{
+const D = /*DATA*/null;
+const VIEWS = {"city":"City · z13","neighbourhood":"Neighbourhood · z15","street-state":"State St · z17","street-east-washington":"E Washington · z17"};
+const U = [["U0","Current hatch","Stripes on any pixel touching unknown (z14–15), light fill from z16; none at z12–13."],
+  ["U5","Stone","Quiet stone tint, up to 70%, full where half or more of the pixel is unknown."],
+  ["U6","Stone, stronger slivers","As Stone, full strength from a quarter unknown."],
+  ["U3","Grey","Neutral grey, up to 75%. Close to the outside veil; fades on teal."],
+  ["U2","White wash","Lightens. Invisible on white roads and reads like clear."]];
+const X = [["X0","Current (exclusive)","Terrain-blocked places switch from purple to brown when terrain is added: not darker."],
+  ["X1","Stacked alpha","Brown then purple at 50% each. Usually darker; fails over dark map features."],
+  ["X2","Multiply","Each layer multiplies the map. Always darker in theory; dims the whole map."],
+  ["X3","Fixed deep plum","One deep plum (#3b1c2e, 72%) for blocked in both. Darker on every sampled pixel."]];
+const STEP = [["X0-terrain","Terrain only"],["X0-surface","Surface only"],["X0","Both, current"],["X3-terrain","Terrain only (same)"],["X3-surface","Surface only (same)"],["X3","Both, deep plum"],["X2-surface","Surface only, multiply"],["X2","Both, multiply"]];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v) => `${Math.round(v * 100)}%`;
+let view = "neighbourhood";
+try { const h = location.hash.slice(1); if (VIEWS[h]) view = h; } catch (e) {}
+
+const card = (img, desk, title, desc, nums) => `<figure class="card"><img class="map" loading="lazy" src="img/${img}.webp" data-desk="${desk ? `img/${desk}.webp` : ""}" data-t="${esc(title)}" alt="${esc(title)}, ${esc(VIEWS[view])}"><b>${esc(title)}</b><span class="small">${esc(desc)}</span>${nums ? `<div class="nums">${nums}</div>` : ""}</figure>`;
+
+function draw() {
+  document.getElementById("tabs").innerHTML = Object.entries(VIEWS).map(([k, t]) => `<button data-v="${k}" aria-pressed="${k === view}">${esc(t)}</button>`).join("");
+  const V = D.views[view];
+  document.getElementById("hero").innerHTML = card(`p-${view}-U0`, `d-${view}-U0`, "Now: atlas-v1", "Hatched unknown, brown terrain block.") +
+    card(`p-${view}-X3`, `d-${view}-X3`, "Candidate: stone + deep plum", "U5 unknown, X3 overlap.");
+  document.getElementById("u").innerHTML = U.map(([id, t, d]) => {
+    const m = V.unknown[id];
+    return card(`p-${view}-${id}`, `d-${view}-${id}`, `${id} ${t}`, d,
+      `Recall ${pct(m.unknown_recall)} · slivers ${pct(m.sliver_recall)} · area ×${m.marked_area_over_unknown}`);
+  }).join("");
+  const G = V.geometry;
+  const gl = {"any":"any unknown","share>=10%":"≥10% unknown","share>=25%":"≥25% (U6)","share>=50%":"≥50% (U5)","coverage":"pure coverage","feathered":"feathered 3×3"};
+  document.getElementById("geo-note").textContent = `${VIEWS[view]}: full-strength threshold on a pixel's unknown share.`;
+  document.getElementById("geo").innerHTML = Object.entries(G).map(([k, m]) => `<div class="row"><span>${esc(gl[k] || k)}</span><div class="track" aria-label="recall ${pct(m.unknown_recall)}, slivers ${pct(m.sliver_recall)}"><div class="fill" style="width:${m.unknown_recall * 100}%;height:50%"></div><div class="fill s" style="width:${m.sliver_recall * 100}%"></div></div><span class="n">×${m.marked_area_over_unknown}</span></div>`).join("");
+  document.getElementById("x").innerHTML = X.map(([id, t, d]) => {
+    const r = V.darker[id].normal;
+    return card(`p-${view}-${id}`, `d-${view}-${id}`, `${id} ${t}`, d, `Darker by ≥3 L*: ${(r.share_darker_by_3 * 100).toFixed(2)}% of pixels`);
+  }).join("");
+  const sv = (view === "street-state" || view === "neighbourhood") ? view : "neighbourhood";
+  document.getElementById("steps-note").textContent = `Shown for ${VIEWS[sv]}${sv !== view ? " (steps are rendered for two views only)" : ""}. Stone unknown throughout.`;
+  document.getElementById("s").innerHTML = STEP.map(([id, t]) => card(`p-${sv}-${id}`, "", t, "")).join("");
+  const kinds = ["normal", "protanopia", "deuteranopia", "tritanopia"];
+  document.getElementById("dark").innerHTML = `<thead><tr><th>Rule</th>${kinds.map((k) => `<th>${k}</th>`).join("")}</tr></thead><tbody>` +
+    X.map(([id, t]) => `<tr><td>${id} ${esc(t)}</td>${kinds.map((k) => { const r = V.darker[id][k]; return `<td class="n">${(r.share_darker_by_3 * 100).toFixed(2)}% · min ${r.min_dL} · median ${r.median_dL}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+}
+
+function still() {
+  const S = D.swatch;
+  const labels = {"U5+X3":"Candidate: stone + deep plum","U0+X0":"Current: hatch (mean) + exclusive","U3+X0":"Grey unknown","U2+X0":"White wash unknown","U5+X2":"Stone + multiply"};
+  const kinds = ["normal", "protanopia", "deuteranopia", "tritanopia"];
+  document.getElementById("de").innerHTML = `<thead><tr><th>Palette</th>${kinds.map((k) => `<th>Weakest: ${k}</th>`).join("")}</tr></thead><tbody>` +
+    Object.entries(S).map(([k, s]) => `<tr><td>${esc(labels[k] || k)}</td>${kinds.map((kd) => { const [pair, [de, bg]] = Object.entries(s[kd])[0]; return `<td class="n">${de} · ${esc(pair)} on ${esc(bg)}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+  const c = S["U5+X3"]["normal:unknown"];
+  document.getElementById("de-note").textContent = "Candidate, unknown against each other state (normal vision, weakest basemap): " +
+    Object.entries(c).map(([k, [de, bg]]) => `${k.replace(" / unknown", "")} ${de} (${bg})`).join("; ") + ".";
+  const L = [["transparent", "No colour: line of sight in both models"],
+    ["rgba(84,39,136,.5)", "Surveyed surface blocks a line the terrain allows"],
+    ["rgba(59,28,46,.72)", "Terrain blocks the line (the surface model, which includes terrain, blocks it too)"],
+    ["rgba(1,102,94,.5)", "Eye level inside the surveyed surface: not computed"],
+    ["rgba(184,168,138,.7)", "Unknown in either model: stronger where more of the place is unknown; zoom in for small gaps"],
+    ["rgba(125,131,140,.45)", "Outside the analysis area (not computed)"]];
+  document.getElementById("legend").innerHTML = L.map(([c, t]) => `<li><span class="sw" style="background:linear-gradient(${c},${c}),#f2efe9"></span><span>${esc(t)}</span></li>`).join("");
+  const w = D.synthetic;
+  document.getElementById("syn").textContent = Math.min(...Object.values(w).map((x) => x[0])).toFixed(1);
+  document.getElementById("src").textContent = D.sources.map((s) => `${s.raster} ${s.sha}…`).join("; ");
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-v]");
+  if (b) { view = b.dataset.v; try { history.replaceState(null, "", "#" + view); } catch (er) {} draw(); return; }
+  const g = e.target.closest("[data-go]");
+  if (g) { const sc = document.getElementById(g.dataset.go); sc.scrollBy({ left: Number(g.dataset.d) * (sc.firstElementChild?.offsetWidth + 12 || 300), behavior: "smooth" }); return; }
+  const im = e.target.closest("img.map");
+  if (im) {
+    const dlg = document.getElementById("dlg");
+    document.getElementById("dlg-i").src = im.dataset.desk || im.src;
+    document.getElementById("dlg-t").textContent = `${im.dataset.t} · ${VIEWS[view]}${im.dataset.desk ? " · desktop 1400×900" : ""}`;
+    dlg.showModal();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const sc = e.target.closest?.(".scroller"); if (!sc) return;
+  sc.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * 312, behavior: "smooth" });
+});
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; draw(); } });
+draw(); still();
+}
+</script>
+</body>
+</html>
