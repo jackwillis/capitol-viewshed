@@ -14,10 +14,10 @@
 - Without the guard, about 15 mostly-unknown pixels in that window would look clear.
 - It is an easy one-line change in `src/atlas_tiles.py` (`CITY_SHARE`) if Jack prefers nothing at all below z14.
 
-**Implementation.**
+**Implementation: branch `palette/stone-plum`, not main.**
 - **Tile builder** (`src/atlas_tiles.py`): stone in 8 strength steps, in the tile palette, over the most common known class.
 - **Registry** (`web/layers.json`): stone unknown, plus the deep plum and new label for "terrain blocks (surface too)".
-- **Not live yet.** These are local tiles awaiting a release through #8; the public atlas-v1 preview still shows the hatch and the exclusive palette.
+- **Why a branch.** The Pages release build requires main's viewer legend to equal the legend packaged in the released bundle (`release_registry`, tested in `tests/test_release_bundle.py`), so an unreleased palette cannot sit on main. Merge it with the next release lock through #8. The public atlas-v1 preview still shows the hatch and the exclusive palette.
 
 No class, ray calculation or statistic has changed.
 

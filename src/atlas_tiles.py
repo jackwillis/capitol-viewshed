@@ -21,12 +21,10 @@ Joint classes, decided per native cell (never by browser alpha blending):
 Codes 1-7 (unknown = 3, as in the five-state rasters, so the display rules of
 unknown_zoom apply unchanged).
 
-Unknown is a quiet stone tint over the pixel's most common known class (Jack's
-23 Dec 2026 choice; docs/palette-review.md, "U6"). From z14 its strength grows
-with the share of the pixel's cells that are unknown, full from a quarter. At
-z12-13 only pixels at least half unknown are tinted (full strength): small gaps
-wait for z14, but a mostly-unknown pixel is never left uncoloured, where it
-would read as line of sight. The share is a drawing weight, not a probability.
+Unknown is shown by pattern, not hue: dark and light diagonal stripes. To z15,
+pixels that contain unknown but are mostly known keep their known class
+between the stripes; pixels at least half unknown, and every pixel with
+unknown from z16, get the stripes on a light ground.
 
 Run: scripts/in-container.sh python -I src/atlas_tiles.py [--layers id,id]
 Writes web/data/tiles/<id>/ and web/data/<id>.meta.json (local only until #8).
@@ -56,13 +54,13 @@ from class_tiles import cut, hex_rgba  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ZOOMS = range(12, 19)
-STONE_MIN_ZOOM = 14           # graded stone from here; below, only majority-unknown pixels (see docstring)
-FULL_SHARE = 0.25              # z14+: full strength where >= this share of the pixel is unknown
-CITY_SHARE = 0.5               # z12-13: tinted only where >= this share is unknown
-LEVELS = 8                     # strength steps in the tile palette
-STONE0 = 16                    # palette index of (known 0, level 1); 16 + known * LEVELS + level - 1
-VISIBLE_MARK = 0.25            # a mark at >= 25 % strength counts as showing unknown (metrics)
+# Unknown is drawn from z12. (Jack's 23 Dec choice of starting at z14 assumed coloured "visible" areas;
+# with clear areas uncoloured, undrawn unknown would read as clear, a false "visible" claim.)
+HATCH_MIN_ZOOM = 12
+HATCH_MAX_ZOOM = 15
 BLOCK = 2048                   # px per block side (8 tiles): bounds memory at every zoom
+PERIOD = 6                     # stripe: px 0-1 dark, px 2 light, of every 6 diagonals
+DARK, LIGHT, GROUND = 8, 9, 10
 J = {1: "both_visible", 2: "terrain_only", 3: "unknown", 4: "out_of_range", 5: "inside", 6: "neither",
      7: "inconsistent"}
 SINGLE = {vs.VISIBLE: "visible", vs.BLOCKED: "blocked", vs.UNKNOWN: "unknown", vs.OUT_OF_RANGE: "out_of_range",
@@ -89,22 +87,22 @@ def joint(t, s):
     return out
 
 
-def strength(u, n, z):
-    """Stone strength in [0, 1] per pixel from its unknown (u) and other (n) native cell counts."""
-    share = u / np.maximum(u + n, 1e-9)
-    if z < STONE_MIN_ZOOM:
-        return (share >= CITY_SHARE).astype(np.float32)
-    return np.clip(share / FULL_SHARE, 0, 1).astype(np.float32)
-
-
 def pattern(known, u, n, origin, z):
-    """Palette index per pixel, and the mask of pixels visibly drawn as unknown. (origin: unused,
-    kept for callers; the stone tint has no pattern phase.)"""
-    lev = np.rint(strength(u, n, z) * LEVELS).astype(np.uint8)
+    """Displayed codes per pixel, and the mask of pixels drawn as unknown."""
+    if z < HATCH_MIN_ZOOM:          # city scale: known classes only; unknown left to closer zooms
+        return known.copy(), np.zeros(known.shape, bool)
+    A = u > 0
+    F = A & ((u >= n) | (known == 0) | (z > HATCH_MAX_ZOOM))
+    # Stripe phase from small broadcast uint8 vectors (full-size int64 index grids need ~2 GB at z18).
+    cx = ((np.arange(A.shape[1]) + origin[0]) % PERIOD).astype(np.uint8)
+    cy = ((np.arange(A.shape[0]) + origin[1]) % PERIOD).astype(np.uint8)
+    s = (cy[:, None] + cx[None, :]) % PERIOD
     shown = known.copy()
-    m = lev > 0
-    shown[m] = STONE0 + known[m] * LEVELS + lev[m] - 1
-    return shown, lev >= VISIBLE_MARK * LEVELS
+    shown[F] = GROUND
+    shown[A & (s < 2)] = DARK
+    shown[A & (s == 2)] = LIGHT
+    paint = F | (A & (s <= 2))
+    return shown, paint
 
 
 PAD = 128                      # zero-valued cells around the sources: averages then include empty space
@@ -246,14 +244,14 @@ def build_zoom(paths, shape, tr, to_merc, z, keys, pal, outdir, work, block=BLOC
             marked = paint | (A & UZ.neighbours(paint))
             speck = A & ~UZ.neighbours(A)
             I = (slice(1, 1 + bh), slice(1, 1 + bw))
-            u, n, A, paint, marked, speck, grid, kn = u[I], n[I], A[I], paint[I], marked[I], speck[I], grid[I], known[I]
+            u, n, A, paint, marked, speck, grid = u[I], n[I], A[I], paint[I], marked[I], speck[I], grid[I]
             area = u + n
             acc["U"] += float(u.sum()); acc["N"] += float(n.sum())
             acc["u_unmarked"] += float(u[~marked].sum()); acc["n_paint"] += float(n[paint].sum())
             acc["n_marked"] += float(n[marked].sum()); acc["A"] += int(A.sum()); acc["speck"] += int(speck.sum())
             acc["paint_area"] += float(area[paint].sum())
             for code in keys:
-                shown_area[code] += float(area[(kn == code) & ~paint].sum())
+                shown_area[code] += float(area[grid == code].sum())
             t, b = cut(grid, (px0 + bx, py0 + by), z, pal, outdir)
             tiles += t; size += b
             k += 1
@@ -274,15 +272,9 @@ def palette(class_set, keys):
         if c and key not in ("out_of_range", "unknown"):
             pal[code] = hex_rgba(c["fill"], c["opacity"])
     u = class_set["unknown"]
-    st = hex_rgba(u["fill"], u["opacity"])
-    for k in range(8):                                  # stone over each known class (0: none)
-        kr, kg, kb, ka = pal[k] if k in keys else (0, 0, 0, 0)
-        for lev in range(1, LEVELS + 1):
-            sa = st[3] / 255 * lev / LEVELS
-            ka_ = ka / 255
-            oa = sa + ka_ * (1 - sa)
-            rgb = [round((c * sa + d * ka_ * (1 - sa)) / oa) for c, d in zip(st[:3], (kr, kg, kb))]
-            pal[STONE0 + k * LEVELS + lev - 1] = (*rgb, round(oa * 255))
+    pal[DARK] = hex_rgba(u["fill"], u["opacity"])
+    pal[LIGHT] = hex_rgba(u["stripe"], u["opacity"])
+    pal[GROUND] = hex_rgba(u["ground"], u["ground_opacity"])
     return pal
 
 
@@ -371,7 +363,7 @@ def main():
                        if native_cells[c] and keys[c] not in ("unknown", "out_of_range")}
                 fid["unknown"] = round(paint_area / max(native_cells.get(vs.UNKNOWN, 0), 1), 2)
                 m["shown_area_over_native_area"] = fid
-                treat = "stone, majority unknown only" if z < STONE_MIN_ZOOM else "stone, graded by share"
+                treat = "none" if z < HATCH_MIN_ZOOM else "hatch" if z <= HATCH_MAX_ZOOM else "fill"
                 per_zoom[str(z)] = {"treatment": treat, **m, "tiles": tiles, "bytes": size,
                                     "pixels": list(wh), "seconds": round(time.perf_counter() - tz, 1)}
                 if not prog.tty:
@@ -393,11 +385,10 @@ def main():
                                                            if "slice2" in s["manifest"]), None)},
                 "display": {"tiles": f"z{min(ZOOMS)}-z{max(ZOOMS)} built per zoom from native classes, "
                                      "in blocks sized from free memory (see peak_memory.plans)",
-                            "unknown": f"stone tint over the most common known class; below z{STONE_MIN_ZOOM} only "
-                                       f"pixels at least {CITY_SHARE:.0%} unknown, at full strength; from "
-                                       f"z{STONE_MIN_ZOOM} strength = unknown share / {FULL_SHARE} (capped at 1), in "
-                                       f"{LEVELS} steps; a pixel counts as marked at >= {VISIBLE_MARK:.0%} strength; "
-                                       f"the share is a drawing weight, not a probability",
+                            "unknown": f"not drawn below z{HATCH_MIN_ZOOM}; dark/light stripes over the known class "
+                                       f"to z{HATCH_MAX_ZOOM} where the pixel is mostly known, on a light ground "
+                                       f"otherwise and from z{HATCH_MAX_ZOOM + 1}; from z{HATCH_MAX_ZOOM + 1} every "
+                                       f"pixel touching an unknown cell is drawn unknown (about 2.2x its area at z18)",
                             "per_zoom": dict(sorted(per_zoom.items(), key=lambda kv: int(kv[0]))),
                             "seconds_this_run": round(time.perf_counter() - t0, 1), "peak_memory": peak},
                 "text_summary": summary(lid, land_counts, int(land.sum()))}
