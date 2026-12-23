@@ -82,3 +82,15 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
   - Footprint and query paths return 404.
   - The three layer states load without errors.
   - Map attribution and panel credits are present.
+
+## Published: atlas-v2 (23 December 2026)
+
+- **Release:** `atlas-v2`, asset `capitol-atlas.zip`. It has 2,552 files and 11,202,998 bytes, SHA-256 `ba8f75ac49c4c869e223a430f7514358591375374d677db5d22e1bbbbd97b13e`. The profile is `combined-exact`.
+- **What changed:** only the display.
+  - The analysis is the same as atlas-v1: identical class-raster and manifest hashes.
+  - Unknown is a flat stone tint (`#b8a88a`) with no hatching. From z14 it is graded by share, and at z12–13 only pixels at least half unknown are tinted.
+  - "Blocked in both models" is deep plum (`#3b1c2e` at 72%), darker than either layer alone.
+  - The legend swatch for outside the analysis area is plain, like the map's veil.
+  - The viewer is current main, with the #1 mobile fixes. See [palette-review.md](palette-review.md).
+- **Records:** the approval and inventory are on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8004929353). The rights basis is unchanged (the delivery metadata). The bundle contains no new data sources.
+- **Rollback:** restore the atlas-v1 lock (`d3f0a8f8…`). Its asset is still in place.
