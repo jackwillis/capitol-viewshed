@@ -1,0 +1,74 @@
+# Landmark extent experiment (#13). Research only: no model layer is changed.
+# Units: WISCRS Dane (EPSG:7599) US survey feet; heights NAVD88 (GEOID18) US survey feet.
+# Every number below was fixed from the geometry audit BEFORE the viewpoint comparison was run;
+# docs/landmark-extent.md records where each one comes from.
+
+[target]
+# The unchanged statue-tip baseline target (config/slice1.toml); checked against the Slice 1 record.
+x = 821170.33
+y = 482830.98
+z = 1208.46
+
+[geometry]
+osm = "data/raw/osm/capitol_square.json"
+osm_way = 26720999            # "Wisconsin State Capitol" building outline (ODbL)
+mask_grow_cells = 1           # the outline is aligned to the survey within about one cell (docs/combined-layers.md)
+# Dome axis relative to the target: mean of circle fits to the dome shell at 1140-1150 and
+# 1110-1120 ft (rms 0.38 and 0.43 ft). The highest return (the target) is ~2.1 ft off this axis.
+axis_offset_ft = [-1.35, 1.62]
+
+[bands]
+# [zmin, zmax, max horizontal distance from the dome axis]; tried in this order inside the mask.
+# A Capitol hit matching none is "wings and body". From the radial profile of the point cloud.
+statue = [1192.2, 1300.0, 7.5]       # above the lantern roof (1192.0-1192.2)
+lantern = [1158.0, 1192.2, 14.0]     # lantern on its ring (1167) above the dome crown (~1158.7 at r 13.5)
+dome_upper = [1118.0, 1158.0, 50.0]  # upper half of the shell
+dome_lower = [1078.0, 1118.0, 56.0]  # lower half, down to the base ring (~1078-1086 at r 46-53)
+drum = [1022.0, 1078.0, 68.0]        # drum with its colonnade, above the peristyle roof (~1016-1022)
+
+[samples]
+standoff_ft = 0.75
+statue_axis_z = [1200.0, 1194.0]     # on the target's vertical, statue capped as in the baseline
+rings = [
+  { name = "lantern",    part = 11, z = 1176.0, n = 8,  rmax = 14.0 },
+  { name = "dome upper", part = 12, z = 1140.0, n = 16, rmax = 50.0 },
+  { name = "dome lower", part = 13, z = 1100.0, n = 16, rmax = 56.0 },
+  { name = "drum",       part = 14, z = 1050.0, n = 16, rmax = 68.0 },
+]
+
+[render]
+res_ft = 0.5        # angular step = res_ft at the distance of the dome axis
+
+[square]
+# Capitol Square viewpoints: rings around the dome axis; a point whose eye is inside the
+# surface is moved outward along its bearing, in 1.5 ft steps, up to max_move_ft (recorded).
+distances_ft = [260.0, 360.0, 480.0]
+bearing_step_deg = 30.0
+max_move_ft = 60.0
+
+[scenarios]
+# A bracket, not a vegetation model (#11): raised cells whose returns are mostly from
+# multiple-return pulses, outside the Capitol mask, are set to bare ground.
+vegetation_removed = true
+
+[[windows]]
+name = "Square 1,000 ft window"
+bounds = [820669.0, 482334.0, 821669.0, 483334.0]
+stride_cells = 4
+res_ft = 2.0
+
+[audit]
+laz = ["data/raw/laz/819481.laz", "data/raw/laz/821481.laz"]
+axis_bands = [[1140.0, 1150.0, 40.0], [1110.0, 1120.0, 50.0], [1090.0, 1100.0, 60.0], [1070.0, 1080.0, 60.0]]
+# NGS datasheet OM1081 "MADISON WIS ST CAPITOL DOME" (data/raw/reference/OM1081.html)
+ngs_om1081_nad83_1991 = { lat = 43.07469174722, lon = -89.38416689444 }
+
+[sensitivity]
+# Viewpoints re-run with one setting changed at a time (gaps filled only). Chosen to cover
+# near and far, clear, partial, fully blocked and self-occluded cases.
+viewpoints = ["State Street ~1000 ft", "State Street ~2500 ft", "East Washington Avenue ~2500 ft",
+              "Olin Park, north shoreline (desk candidate)", "West Washington Avenue ~2500 ft",
+              "Square ring 260 ft, bearing 030", "Square ring 360 ft, bearing 090",
+              "Square ring 360 ft, bearing 150", "Square ring 360 ft, bearing 180",
+              "Square ring 360 ft, bearing 300", "Square ring 480 ft, bearing 000",
+              "Square ring 480 ft, bearing 180"]
