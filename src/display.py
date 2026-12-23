@@ -16,6 +16,7 @@ that loses, especially narrow features.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -29,6 +30,7 @@ import shapely
 from shapely.geometry import box, mapping, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handoff  # noqa: E402
 import viewshed as vs  # noqa: E402
 
 CLASS_KEYS = {vs.VISIBLE: "visible", vs.BLOCKED: "blocked", vs.UNKNOWN: "unknown", vs.OUT_OF_RANGE: "out_of_range"}
@@ -121,16 +123,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--derived", type=Path, default=Path("data/derived/slice1"))
     ap.add_argument("--web", type=Path, default=Path("web/data"))
+    ap.add_argument("--web-only", action="store_true", help="export web layers without writing diagnostic figures or reports")
     args = ap.parse_args(argv)
     d, webd = args.derived, args.web
     webd.mkdir(parents=True, exist_ok=True)
-    man = json.loads((d / "manifest.json").read_text())
+    manifest_path = d / "manifest.json"
+    manifest_bytes = manifest_path.read_bytes()
+    man = json.loads(manifest_bytes)
+    raster = d / "terrain_only_classes_1.5ft.tif"
+    raster_sha = handoff.sha256(raster)
+    if not man.get("complete") or raster_sha != man["outputs"][raster.name]["sha256"]:
+        raise SystemExit("Terrain class raster does not match the complete Slice 1 manifest")
     cfg = man["config"]
     disp = cfg["display"]
     to_geo = pyproj.Transformer.from_crs(7599, 4326, always_xy=True)
     t0 = time.perf_counter()
 
-    with rasterio.open(d / "terrain_only_classes_1.5ft.tif") as ds:
+    with rasterio.open(raster) as ds:
         cls = ds.read(1); tr = ds.transform; native = abs(tr.a)
     f = int(round(disp["vector_cell_ft"] / native))
     dcls = aggregate_majority(cls, f)
@@ -205,12 +214,20 @@ def main(argv=None):
     frac = {CLASS_KEYS[k]: base[vs.CLASS_NAMES[k]] / base["cells"] for k in CLASS_KEYS}
     (webd / "terrain-only.meta.json").write_text(json.dumps({
         "synthetic": False, "class_area_fraction": frac,
+        "source": {"slice1_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                   "raster": raster.name, "raster_sha256": raster_sha,
+                   "display_script_sha256": handoff.sha256(Path(__file__)),
+                   "geojson_sha256": handoff.sha256(webd / "terrain-only.geojson"),
+                   "analysis_area_sha256": handoff.sha256(webd / "analysis-area.geojson")},
         "text_summary": (f"In this {(a['xmax'] - a['xmin']) / 3280.84:.1f} km square, terrain alone permits a line of sight "
                          f"to the statue tip from {frac['visible']:.0%} of the area ({base['visible_fraction_land']:.0%} of land). "
                          "Because the target stands about 284 ft above a hilltop, terrain blocks the line mainly on the far "
                          "sides of ridges. Buildings would change this a great deal downtown."),
         "generated_utc": man["generated_utc"], "display_cell_ft": report["display_cell_ft"]}, indent=1))
     report["seconds"] = time.perf_counter() - t0
+
+    if args.web_only:
+        return
 
     # ---- static images
     import matplotlib
