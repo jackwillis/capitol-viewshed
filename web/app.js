@@ -255,7 +255,8 @@ async function init() {
   const wanted = params.get("model");   // e.g. ?model=surveyed-surface
   const byId = Object.fromEntries(registry.models.filter((d) => d.status === "available").map((d) => [d.id, d]));
   const sel = registry.selection;
-  const atlas = sel && [sel.terrain, ...Object.values(sel.surface), ...Object.values(sel.both)].every((id) => byId[id]);
+  const atlas = sel && byId[sel.terrain]
+    && Object.keys(sel.surface).some((k) => byId[sel.surface[k]] && sel.both[k] && byId[sel.both[k]]);
   const radios = {};
   let first = null;
   const planned = document.getElementById("planned-models");
@@ -276,7 +277,12 @@ async function init() {
     const s_ = row("atlas-surface-on", "2024 surveyed surface");
     const er = el("div", { class: "layer engine" });
     const eng = el("select", { id: "atlas-engine", "aria-label": "Surface calculation" });
-    eng.append(el("option", { value: "exact" }, "exact solid columns"), el("option", { value: "gdal" }, "GDAL approximation"));
+    // Offer only engines that have both a surface and a joint layer in this registry (a release
+    // bundle may carry the exact engine alone); a single engine needs no menu.
+    const names = { exact: "exact solid columns", gdal: "GDAL approximation" };
+    const engines = Object.keys(sel.surface).filter((k) => sel.both[k] && byId[sel.surface[k]] && byId[sel.both[k]]);
+    for (const k of engines) eng.append(el("option", { value: k }, names[k] || k));
+    if (engines.length < 2) er.hidden = true;
     er.append(el("label", { for: "atlas-engine" }, "Surface calculation: "), eng);
     box.append(er, el("span", { class: "note" }, "Both on: one layer combining the two models cell by cell."));
     models.append(box, el("h3", {}, "Other views"));
@@ -285,7 +291,8 @@ async function init() {
     const lp = params.get("layers");
     t.checked = lp !== null ? lp.split(",").includes("terrain") : !!d.terrain;
     s_.checked = lp !== null ? lp.split(",").includes("surface") : !!d.surface;
-    eng.value = params.get("engine") || d.engine || "exact";
+    const want = [params.get("engine"), d.engine, engines[0]].find((k) => engines.includes(k));
+    eng.value = want;
   }
   const atlasId = () => {
     const { t, s: s_, eng } = toggles;

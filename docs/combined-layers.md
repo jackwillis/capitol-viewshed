@@ -15,6 +15,8 @@ Open `http://127.0.0.1:8765/`. URL states:
 - `&overlays=building-footprints`
 - `&z=17&lat=43.0738&lon=-89.3868`
 
+**Release bundles.** The engine menu lists only engines with both a surface and a joint layer in the registry, and it is hidden when only one remains. An unavailable `?engine=` falls back. This makes the viewer compatible with the `combined-exact` release profile in [release-publication.md](release-publication.md); checked by removing the GDAL layers from a built registry. The `baseline` profile needs the `solid-column` registry entry, which this viewer no longer lists; that profile is tied to the `a1c3f81` viewer.
+
 The public fixture build lists no experimental layer. It draws synthetic squares for the footprints.
 
 ## What the panel does
