@@ -34,8 +34,10 @@ def viewer(tmp_path, profile):
         else:
             layer["tiles"] = "data/tiles/" + lid + "/{z}/{x}/{y}.png"
         reg["models"].append(layer)
-    if profile == "combined-exact":
-        terrain, surface, joint = release.PROFILES[profile]
+    for oid in release.EXTRA_OVERLAYS.get(profile, ()):
+        reg["overlays"].append({"id": oid, "status": "available", "data": release.EXTRA_FILES[profile][1]})
+    if profile in release.ATLAS_PROFILES:
+        terrain, surface, joint = release.PROFILES[profile][:3]
         reg["selection"] = {"terrain": terrain, "surface": {"exact": surface, "gdal": "other"},
                             "both": {"exact": joint, "gdal": "other-joint"},
                             "default": {"terrain": True, "surface": True, "engine": "gdal"}}
@@ -45,6 +47,8 @@ def viewer(tmp_path, profile):
 
 def payload(profile):
     assets = {"DATA-NOTICE.txt": b"test notice", "data/analysis-area.geojson": b"{}"}
+    for name in release.EXTRA_FILES.get(profile, ()):
+        assets[name] = encode({"synthetic": False, "research_only": True})
     for lid in release.PROFILES[profile]:
         assets[f"data/{lid}.meta.json"] = encode({"synthetic": False})
         if lid == "terrain-only":
@@ -85,7 +89,8 @@ def test_build_preserves_profile_and_only_inventoried_data(tmp_path, profile):
     }
     out_reg = json.loads((site / "layers.json").read_text())
     assert [m["id"] for m in out_reg["models"]] == list(release.PROFILES[profile])
-    if profile == "combined-exact":
+    assert [o["id"] for o in out_reg["overlays"]] == ["analysis-area", *release.EXTRA_OVERLAYS.get(profile, ())]
+    if profile in release.ATLAS_PROFILES:
         assert set(out_reg["selection"]["surface"]) == set(out_reg["selection"]["both"]) == {"exact"}
         assert out_reg["selection"]["default"]["engine"] == "exact"
 
@@ -194,3 +199,31 @@ def test_ci_private_release_uses_authenticated_asset_download(tmp_path, monkeypa
                     ("https://api.github.com/repos/example/project/releases/assets/2", "Bearer t0ken",
                      "application/octet-stream")]
     assert (tmp_path / "public" / "manifest.json").is_file()
+
+
+def test_synthetic_release_only_with_explicit_local_flag(tmp_path):
+    profile = "combined-exact-landmark"
+    web, registry = viewer(tmp_path, profile)
+    assets = {k: (encode({"synthetic": True, "research_only": True}) if k.endswith(".json") else v)
+              for k, v in payload(profile).items()}
+    zipped = archive(tmp_path, profile, assets, registry)
+    man = json.loads(ZipFile(zipped).read("manifest.json"))
+    man["synthetic"] = True
+    with ZipFile(zipped, "w") as zf:
+        zf.writestr("manifest.json", encode(man))
+        for p, b in assets.items():
+            zf.writestr(p, b)
+    with pytest.raises(ValueError, match="Unsupported release manifest"):
+        release.build(zipped, release.sha256(zipped), tmp_path / "refused", web)
+    release.build(zipped, release.sha256(zipped), tmp_path / "site", web, allow_synthetic=True)
+    assert (tmp_path / "site/data/landmark-coverage.json").exists()
+
+
+def test_landmark_profile_requires_coverage_manifest(tmp_path):
+    profile = "combined-exact-landmark"
+    web, registry = viewer(tmp_path, profile)
+    assets = payload(profile)
+    del assets["data/landmark-coverage.json"]
+    zipped = archive(tmp_path, profile, assets, registry)
+    with pytest.raises(ValueError, match="Unexpected or missing"):
+        release.build(zipped, release.sha256(zipped), tmp_path / "site", web)

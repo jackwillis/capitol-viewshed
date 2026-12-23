@@ -1,0 +1,129 @@
+# Incremental landmark-extent snapshots (#13)
+
+The landmark-extent measurements (`docs/landmark-batch.md`) are published, when approved, as
+experimental snapshots: each snapshot adds verified regions to the previous one and reuses
+their measurements unchanged. Nothing here is approved for publication; the release path is
+verified locally (and with synthetic data in the tests) under the #8 gate.
+
+## Fixed observer lattice
+
+| Unit | Definition | Size |
+|---|---|---|
+| native cell (R, C) | R = floor((486000 - y) / 1.5), C = floor((x - 814500) / 1.5), EPSG:7599 US ft | 1.5 ft |
+| block (BR, BC) | (R // 4, C // 4) | 6 ft |
+| grid tile `r{TR}c{TC}` | (BR // 64, BC // 64) | 384 ft |
+
+The IDs are fixed for ever and extend past the study area. A batch window with the 4-cell
+stride puts at most one observer in each block, at a fixed offset (its phase); the block takes
+that observer's measurement. The four existing windows have phases square (1, 0),
+east_washington (3, 0), west_washington (2, 2) and shoreline_olin (1, 1); new windows should
+start on a block corner (phase 0, 0), as state_street does. Two regions may not share a block;
+the build refuses an overlap.
+
+## Workflow
+
+```sh
+scripts/in-container.sh python -I src/landmark_snapshot.py build --snapshot snapshot-2
+scripts/in-container.sh python -I src/landmark_snapshot.py package --snapshot snapshot-2 \
+    --base-archive <approved atlas zip> --base-sha256 <its pinned digest> --base-tag atlas-v2 \
+    --out data/derived/landmark_extent/release_candidates/snapshot-2
+scripts/in-container.sh python -I src/release_bundle.py build \
+    --archive .../snapshot-2/capitol-atlas.zip --sha256 <printed digest> --out .../site-2
+```
+
+1. **Ingest** (`ingest`, run by `build`): one complete batch run becomes a region. It needs a
+   recorded comparison with the serial reference in the window's `comparisons.jsonl`. Its
+   measurements are written per grid tile to `store/cells/<region>/<tile>.npz`: status,
+   water tag, tip class and all eight part groups' reference and visible solid angles. Each file
+   has a content hash, recorded in `store/regions/<region>.json` with the run key, the
+   observers' SHA-256, the model, scenario, phase, spacing and render step. A region whose
+   source is unchanged is reused, not rewritten.
+2. **Build**: the snapshot's spec in `config/landmark_snapshots.toml` lists its regions. Every
+   cell file is checked against its hash. The blocks are assembled over the analysis area,
+   which has 3,515,625 blocks. The build writes display tiles at z12–18, a water-tag
+   overlay, the coverage manifest and per-layer metadata to `snapshots/<id>/`. Display tiles
+   are cached by the hash of their palette and pixel classes. Snapshots are immutable: a change
+   needs a new ID. The renderer is never imported; `snapshot.json` records this.
+3. **Package**: the base atlas archive must match its pinned digest. Every base file must match
+   the base inventory and is copied byte for byte, including its data notice. A snapshot
+   file may not replace a base file. The archive is the deterministic zip of
+   `prepare_release.py`, under profile `combined-exact-landmark`.
+4. **Verify**: `release_bundle.py build` checks the archive digest, the exact inventory
+   (`files_for`: three atlas layers, three landmark layers with full zoom sets, the coverage
+   manifest and the water overlay), each file's hash, the legends against `web/layers.json`,
+   and the coverage manifest's synthetic flag. Synthetic candidates are refused unless
+   `--allow-synthetic` is given locally. `pages` never passes that option.
+
+## Display
+
+Three experimental layers are drawn, so the score is never shown alone:
+
+| Layer | Value | Bins |
+|---|---|---|
+| `landmark-score` | 100 (w x fraction + (1 - w)(1 - exp(-deg2 / 5))), w = 0.60 | under 25, 25–50, 50–75, 75+ |
+| `landmark-dome-fraction` | visible fraction of the dome group (statue to drum) | 1–25%, 25–50%, 50–90%, 90%+ |
+| `landmark-apparent-size` | visible dome group, square degrees | under 0.5, 0.5–2, 2–10, 10+ |
+
+All three layers share the other classes:
+
+- **Blocked** (purple) is the pre-registered "hidden": under 1% of the outline visible, or
+  fewer than 3 rays.
+- **Not in view** (dark plum): the ground or the Capitol's own body hides the whole dome group.
+- **Inside** (teal): the eye is inside the surveyed surface or the Capitol outline.
+- **Unknown** (stone): the solid-column layer's tip line is unknown there.
+- **Pending** (light grey wash) is inside the analysis area but not computed.
+- **Outside the analysis area** is the viewer's existing veil.
+
+No class uses stripes (#12). Observers on water are computed and drawn like any other: buildings
+on the shore shadow parts of the lake. The `landmark-water` overlay outlines them as a tag.
+
+The coverage manifest (`data/landmark-coverage.json`, public in a release) records:
+
+- the lattice;
+- each region's bounds, phase, block counts by status, water blocks, run key, observers'
+  SHA-256, verification evidence and per-tile content hashes;
+- the model, scenario and scoring (displayed weight 0.60; reviewed weights 0.25, 0.60 and
+  0.85; size scale 5 deg2);
+- the resolution: 6 ft observers, 2 ft render step at the dome axis, pixel-centre display
+  sampling that is exact from z16;
+- totals and the change from the previous snapshot.
+
+Raw solid angles stay in the local store.
+
+## Snapshots built (2026-12-23, local only)
+
+| Snapshot | Regions | Blocks covered | Pending | Archive SHA-256 |
+|---|---|---|---|---|
+| snapshot-1 | square, east_washington, west_washington, shoreline_olin | 111,556 (3.17%) | 3,404,069 | `9f259a47…3030` |
+| snapshot-2 | + state_street | 139,445 (3.97%) | 3,376,180 | `f4116446…a8c` |
+
+Block status in snapshot-2:
+
+| Status | Blocks |
+|---|---|
+| measured | 29,800 |
+| blocked | 52,347 |
+| not in view | 1,269 |
+| inside | 55,534 |
+| unknown | 495 |
+| water (measured) | 14,306 |
+
+Each candidate holds 6,718 files and about 13 MB. Both candidates pass `release_bundle.py
+build`. All 2,551 atlas-v2 files are byte-identical in both sites. Repackaging snapshot-1
+reproduces its SHA-256.
+
+The incremental proof is recorded in `snapshots/incremental_proof.json`:
+
+- snapshot-2 adds one region, State Street: 27,889 blocks, 1.0 million ft².
+- The four earlier regions were reused from the store. Their run keys, observers' SHA-256 and
+  every cell-file hash are identical to snapshot-1's.
+- The renderer was not imported.
+- Of 4,161 display tiles, 4,095 are byte-identical. All 66 that changed overlap the State
+  Street window.
+- The water overlay is identical.
+
+To add a region:
+
+1. Run it with `landmark_batch.py` on the lattice.
+2. Compare a sample with `--windows-reference`.
+3. Append it to a new snapshot entry and build.

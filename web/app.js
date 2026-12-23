@@ -280,6 +280,8 @@ const overlayBuilders = {
     }
     return g;
   },
+  // Experimental tags (#13): outlines only, so the model classes underneath stay readable.
+  "tag-outline": (gj, def) => L.geoJSON(gj, { pane: "overlays", interactive: false, style: () => ({ ...def.style }) }),
   "desk-candidates": (gj) => L.geoJSON(gj, {
     pointToLayer: (f, ll) => L.circleMarker(ll, { pane: "overlays", radius: 6, color: "#222", weight: 2, fillColor: "#fff", fillOpacity: 1 }),
     onEachFeature: (f, l) => l.bindTooltip(`${f.properties.label}<br>${f.properties.status}<br>Terrain-only model: ${f.properties.terrain_only_result}`),

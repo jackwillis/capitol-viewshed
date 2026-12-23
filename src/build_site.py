@@ -147,6 +147,7 @@ def main(argv=None):
         # (fixture) build lists none of them.
         reg = json.loads((out / "layers.json").read_text())
         reg["models"] = [m for m in reg["models"] if not m.get("experimental")]
+        reg["overlays"] = [o for o in reg["overlays"] if not o.get("experimental")]
         # No point inspector in the public build yet: its chunk files are outside the release
         # inventory (src/release_bundle.py), which belongs to the #8 publication gate.
         reg.pop("query", None)

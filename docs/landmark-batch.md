@@ -204,3 +204,6 @@ Overlap is the Jaccard index of the top sets, ties included. Spearman uses avera
 - Not run: the gaps-empty scenario on the windows, other render steps, and any field comparison. The
   extent experiment's caveats apply unchanged: 2.5-D columns, leaf-off trees treated as solid, and part
   bands not verified.
+
+Follow-ups: the windows are packaged as incremental experimental snapshots in
+`docs/landmark-snapshots.md`, and the US 151 corridor pilot is in `docs/corridor-pilot.md`.

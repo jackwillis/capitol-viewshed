@@ -1,0 +1,29 @@
+# Experimental landmark-extent snapshots (#13). Each snapshot lists the verified batch runs
+# (regions) it contains; a later snapshot adds regions and reuses the earlier ones' measurements
+# unchanged. Snapshots are immutable: a change needs a new id. Packaging and publication follow
+# docs/release-publication.md; nothing here is approved for publication (#8).
+
+[scoring]
+display_weight = 0.60                 # the drawn score; dome-group fraction and apparent size are drawn beside it
+weights_reviewed = [0.25, 0.60, 0.85] # docs/landmark-batch.md: rank sensitivity at these weights
+size_scale_deg2 = 5.0
+
+[[snapshots]]
+id = "snapshot-1"
+regions = [
+  { window = "square",          run = "full_shared-chords_w6_b16" },
+  { window = "east_washington", run = "full_shared-chords_w6_b16" },
+  { window = "west_washington", run = "full_shared-chords_w12_b16" },
+  { window = "shoreline_olin",  run = "full_shared-chords_w12_b16" },
+]
+
+[[snapshots]]
+id = "snapshot-2"
+previous = "snapshot-1"
+regions = [
+  { window = "square",          run = "full_shared-chords_w6_b16" },
+  { window = "east_washington", run = "full_shared-chords_w6_b16" },
+  { window = "west_washington", run = "full_shared-chords_w12_b16" },
+  { window = "shoreline_olin",  run = "full_shared-chords_w12_b16" },
+  { window = "state_street",    run = "full_shared-chords_w12_b16" },
+]

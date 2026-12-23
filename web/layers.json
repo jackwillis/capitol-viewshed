@@ -200,6 +200,90 @@
       "note": "GDAL approximation; leaf-off trees treated as solid."
     },
     {
+      "id": "landmark-score",
+      "title": "Landmark view score (experimental)",
+      "status": "available",
+      "experimental": true,
+      "classes": "landmark_score",
+      "tiles": "data/tiles/landmark-score/{z}/{x}/{y}.png",
+      "meta": "data/landmark-score.meta.json",
+      "note": "Experimental score; read it beside the dome fraction and apparent size.",
+      "about": "How much of the Capitol's dome group (statue to drum) a person standing here would see in the 2024 surveyed surface, as one experimental score: 100 x (0.60 x the visible fraction + 0.40 x a saturating term in apparent size). Model of one dated survey; no place shown has been checked.",
+      "includes": [
+        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
+        "Earth curvature and refraction (coefficient 0.857)"
+      ],
+      "excludes": [
+        "Any field observation",
+        "Places outside the computed windows (shown as pending)",
+        "Leaf-on trees, see-through foliage, glare, weather"
+      ],
+      "limitations": [
+        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
+        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
+        "Computed for a few 1,000 ft windows only; everything else is pending.",
+        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
+      ],
+      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
+    },
+    {
+      "id": "landmark-dome-fraction",
+      "title": "Dome group visible, fraction (experimental)",
+      "status": "available",
+      "experimental": true,
+      "classes": "landmark_fraction",
+      "tiles": "data/tiles/landmark-dome-fraction/{z}/{x}/{y}.png",
+      "meta": "data/landmark-dome-fraction.meta.json",
+      "note": "Fraction of the dome group's outline not hidden by the surveyed surface.",
+      "about": "The fraction of the dome group's silhouette (statue, lantern, dome and drum) that the 2024 surveyed surface leaves visible from a 5.25 ft eye here. Model of one dated survey; no place shown has been checked.",
+      "includes": [
+        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
+        "Earth curvature and refraction (coefficient 0.857)"
+      ],
+      "excludes": [
+        "Any field observation",
+        "Places outside the computed windows (shown as pending)",
+        "Leaf-on trees, see-through foliage, glare, weather"
+      ],
+      "limitations": [
+        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
+        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
+        "Computed for a few 1,000 ft windows only; everything else is pending.",
+        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
+      ],
+      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
+    },
+    {
+      "id": "landmark-apparent-size",
+      "title": "Dome group visible, apparent size (experimental)",
+      "status": "available",
+      "experimental": true,
+      "classes": "landmark_size",
+      "tiles": "data/tiles/landmark-apparent-size/{z}/{x}/{y}.png",
+      "meta": "data/landmark-apparent-size.meta.json",
+      "note": "Apparent size of the visible dome group, in square degrees.",
+      "about": "The visible part of the dome group as a solid angle in square degrees (the full Moon is about 0.2). Large near the Capitol, small far away. Model of one dated survey; no place shown has been checked.",
+      "includes": [
+        "Per-part solid angles of the Capitol from a 5.25 ft eye, every 6 ft, inside the computed windows only",
+        "2024 surveyed surface (USGS 3DEP Dane County, leaf-off) as exact solid columns, gaps filled; statue restored",
+        "Earth curvature and refraction (coefficient 0.857)"
+      ],
+      "excludes": [
+        "Any field observation",
+        "Places outside the computed windows (shown as pending)",
+        "Leaf-on trees, see-through foliage, glare, weather"
+      ],
+      "limitations": [
+        "Experimental: the score's weighting is a working choice; its ranks change with the weight (reviewed at 0.25, 0.60 and 0.85).",
+        "Leaf-off trees are solid. Removing vegetation changes many places from hidden to visible (see the sensitivity review).",
+        "Computed for a few 1,000 ft windows only; everything else is pending.",
+        "At zooms 12-15 each pixel shows one 6 ft block under its centre: a sample, not an average."
+      ],
+      "legendNote": "Pending (light grey) means not computed yet, not blocked. Water observers are drawn like any other and tagged by the water overlay."
+    },
+    {
       "id": "solid-vs-gdal",
       "title": "Review: exact solid columns vs GDAL",
       "status": "available",
@@ -283,6 +367,23 @@
       "default": false,
       "data": "data/desk-candidates.geojson",
       "note": "Points chosen on a map as possible places to check. Nobody has visited them for this project; they are not known to be safe or accessible."
+    },
+    {
+      "id": "landmark-water",
+      "title": "Landmark observers on water (tag)",
+      "status": "available",
+      "experimental": true,
+      "default": false,
+      "data": "data/landmark-water.geojson",
+      "kind": "tag-outline",
+      "style": {
+        "color": "#1d5f99",
+        "weight": 1.2,
+        "dashArray": "3 3",
+        "fill": false
+      },
+      "legend": "Observer at the lake's water level (computed like any other; outline only)",
+      "note": "Places where the eye is at the lake's surface level. They are computed and drawn like land: buildings on the shore shadow parts of the lake."
     },
     {
       "id": "analysis-area",
@@ -558,6 +659,192 @@
         "label": "Unknown in either model (stronger where more of the place is unknown; small gaps shown from zoom 14)",
         "fill": "#b8a88a",
         "opacity": 0.7,
+        "pattern": "solid"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "landmark_score": {
+      "bin1": {
+        "label": "Score under 25",
+        "fill": "#fed98e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin2": {
+        "label": "Score 25 to 50",
+        "fill": "#fe9929",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin3": {
+        "label": "Score 50 to 75",
+        "fill": "#d95f0e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin4": {
+        "label": "Score 75 or more",
+        "fill": "#993404",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "fill": "#542788",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "not_in_view": {
+        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "fill": "#3b1c2e",
+        "opacity": 0.72,
+        "pattern": "solid"
+      },
+      "inside": {
+        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "fill": "#01665e",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
+      },
+      "pending": {
+        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "fill": "#f2f2f2",
+        "opacity": 0.6,
+        "pattern": "solid"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "landmark_fraction": {
+      "bin1": {
+        "label": "1% to 25% of the dome group visible",
+        "fill": "#fed98e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin2": {
+        "label": "25% to 50% visible",
+        "fill": "#fe9929",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin3": {
+        "label": "50% to 90% visible",
+        "fill": "#d95f0e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin4": {
+        "label": "90% or more visible",
+        "fill": "#993404",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "fill": "#542788",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "not_in_view": {
+        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "fill": "#3b1c2e",
+        "opacity": 0.72,
+        "pattern": "solid"
+      },
+      "inside": {
+        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "fill": "#01665e",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
+      },
+      "pending": {
+        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "fill": "#f2f2f2",
+        "opacity": 0.6,
+        "pattern": "solid"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "landmark_size": {
+      "bin1": {
+        "label": "Visible dome group under 0.5 square degrees",
+        "fill": "#fed98e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin2": {
+        "label": "0.5 to 2 square degrees",
+        "fill": "#fe9929",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin3": {
+        "label": "2 to 10 square degrees",
+        "fill": "#d95f0e",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "bin4": {
+        "label": "10 square degrees or more",
+        "fill": "#993404",
+        "opacity": 0.8,
+        "pattern": "solid"
+      },
+      "blocked": {
+        "label": "Dome group hidden by the surveyed surface (under 1% of its outline visible)",
+        "fill": "#542788",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "not_in_view": {
+        "label": "The ground or the Capitol's own body hides the whole dome group",
+        "fill": "#3b1c2e",
+        "opacity": 0.72,
+        "pattern": "solid"
+      },
+      "inside": {
+        "label": "Eye level inside the surveyed surface or the Capitol outline: not computed",
+        "fill": "#01665e",
+        "opacity": 0.5,
+        "pattern": "solid"
+      },
+      "unknown": {
+        "label": "Unknown: data gaps leave the line to the statue tip undecided",
+        "fill": "#b8a88a",
+        "opacity": 0.7,
+        "pattern": "solid"
+      },
+      "pending": {
+        "label": "Inside the analysis area, not yet computed for this snapshot",
+        "fill": "#f2f2f2",
+        "opacity": 0.6,
         "pattern": "solid"
       },
       "out_of_range": {

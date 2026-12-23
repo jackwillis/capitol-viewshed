@@ -52,6 +52,8 @@ scripts/in-container.sh python -I src/class_tiles.py --layer gdal     # tiles: h
 python3 src/contrast_check.py surface_tiles                           # palette contrast over the basemap
 scripts/in-container.sh python -I src/landmark_extent.py              # research (#13): which Capitol parts are seen (~45 s)
 scripts/in-container.sh python -I src/landmark_batch.py --window square --engine shared-chords --workers 6   # resumable batched windows (#13, ~2 min)
+scripts/in-container.sh python -I src/landmark_snapshot.py build --snapshot snapshot-2   # incremental experimental snapshot (#13, docs/landmark-snapshots.md)
+scripts/in-container.sh python -I src/corridor_pilot.py run     # US 151 corridor pilot (#13, docs/corridor-pilot.md)
 ```
 
 Canopy experiment 1 (#11; small windows only, see [`docs/canopy-experiment.md`](docs/canopy-experiment.md)):

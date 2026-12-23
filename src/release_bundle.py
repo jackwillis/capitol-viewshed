@@ -42,7 +42,13 @@ LOCK = ROOT / "config/pages-release.json"
 PROFILES = {
     "baseline": ("terrain-only", "solid-column"),
     "combined-exact": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact"),
+    # The approved atlas plus an experimental landmark-extent snapshot (src/landmark_snapshot.py, #13).
+    "combined-exact-landmark": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
+                                "landmark-score", "landmark-dome-fraction", "landmark-apparent-size"),
 }
+EXTRA_FILES = {"combined-exact-landmark": ("data/landmark-coverage.json", "data/landmark-water.geojson")}
+EXTRA_OVERLAYS = {"combined-exact-landmark": ("landmark-water",)}
+ATLAS_PROFILES = ("combined-exact", "combined-exact-landmark")
 ZOOMS = set(range(12, 19))
 MAX_BYTES = 1_000_000_000
 HEX = re.compile(r"[a-f0-9]{64}")
@@ -65,7 +71,7 @@ def files_for(profile, paths):
     """Require exactly the named assets and one complete zoom set per tile layer."""
     require(profile in PROFILES, "Unknown atlas release profile")
     names = set(paths)
-    expected = {"DATA-NOTICE.txt", "data/analysis-area.geojson"}
+    expected = {"DATA-NOTICE.txt", "data/analysis-area.geojson", *EXTRA_FILES.get(profile, ())}
     for lid in PROFILES[profile]:
         expected.add(f"data/{lid}.meta.json")
         if lid == "terrain-only":
@@ -84,8 +90,9 @@ def files_for(profile, paths):
     require(names == expected, f"Unexpected or missing atlas files: {sorted(names ^ expected)[:8]}")
 
 
-def extract(archive, digest, staging):
-    """Authenticate the zip before reading its manifest or extracting files."""
+def extract(archive, digest, staging, allow_synthetic=False):
+    """Authenticate the zip before reading its manifest or extracting files. Synthetic archives
+    are accepted only for local verification of the release path (never by `pages`)."""
     require(HEX.fullmatch(digest) and sha256(archive) == digest, "Release archive SHA-256 mismatch")
     with ZipFile(archive) as zf:
         members = zf.infolist()
@@ -94,7 +101,8 @@ def extract(archive, digest, staging):
                 "Duplicate entries or missing release manifest")
         require(sum(m.file_size for m in members) <= MAX_BYTES, "Bundle exceeds the Pages size limit")
         man = json.loads(zf.read("manifest.json"))
-        require(man["schema"] == 1 and man["synthetic"] is False, "Unsupported release manifest")
+        require(man["schema"] == 1 and (man["synthetic"] is False or (allow_synthetic and man["synthetic"] is True)),
+                "Unsupported release manifest")
         files = man["files"]
         require(names == set(files) | {"manifest.json"} and "manifest.json" not in files,
                 "Archive and inventory differ")
@@ -126,6 +134,11 @@ def release_registry(web, man):
     require(len(bound) == 1 and bound[0]["data"] == "data/analysis-area.geojson",
             "Viewer registry is missing the analysis-area overlay")
     require(bound[0]["status"] == "available", "Analysis area is unavailable in the viewer")
+    for oid in EXTRA_OVERLAYS.get(man["profile"], ()):
+        extra = [o for o in reg["overlays"] if o["id"] == oid and o["status"] == "available"]
+        require(len(extra) == 1 and extra[0]["data"] in EXTRA_FILES[man["profile"]],
+                f"Viewer registry does not support the released overlay: {oid}")
+        bound += extra
     for layer in models:
         lid = layer["id"]
         require(layer["meta"] == f"data/{lid}.meta.json", f"Incompatible metadata path: {lid}")
@@ -139,10 +152,10 @@ def release_registry(web, man):
     reg["models"] = models
     reg["overlays"] = bound
     reg.pop("query", None)          # point-query chunks are not part of the release inventory
-    if man["profile"] == "combined-exact":
+    if man["profile"] in ATLAS_PROFILES:
         selection = reg["selection"]
         require((selection["terrain"], selection["surface"]["exact"], selection["both"]["exact"])
-                == model_ids, "Atlas selection does not match the exact release layers")
+                == model_ids[:3], "Atlas selection does not match the exact release layers")
         selection["surface"] = {"exact": model_ids[1]}
         selection["both"] = {"exact": model_ids[2]}
         selection["default"]["engine"] = "exact"
@@ -151,17 +164,22 @@ def release_registry(web, man):
     return reg
 
 
-def build(archive, digest, out, web=ROOT / "web"):
+def build(archive, digest, out, web=ROOT / "web", allow_synthetic=False):
     require(not out.exists() and not out.is_symlink(), f"Output must be a fresh directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         staged = Path(tmp) / "site"
         staged.mkdir()
-        man = extract(archive, digest, staged)
+        man = extract(archive, digest, staged, allow_synthetic)
         reg = release_registry(web, man)
         for layer in reg["models"]:
             meta = json.loads((staged / layer["meta"]).read_text())
-            require(meta.get("synthetic") is False, f"Expected real layer: {layer['id']}")
+            require(meta.get("synthetic") is man["synthetic"],
+                    f"Expected {'synthetic' if man['synthetic'] else 'real'} layer: {layer['id']}")
+        if "data/landmark-coverage.json" in man["files"]:
+            cov = json.loads((staged / "data/landmark-coverage.json").read_text())
+            require(cov.get("synthetic") is man["synthetic"] and cov.get("research_only") is True,
+                    "Landmark coverage manifest does not match the release")
         for name in build_site.STATIC:
             if name == "layers.json":
                 continue
@@ -231,6 +249,8 @@ def main():
     local.add_argument("--archive", type=Path, required=True)
     local.add_argument("--sha256", required=True)
     local.add_argument("--web", type=Path, default=ROOT / "web")
+    local.add_argument("--allow-synthetic", action="store_true",
+                       help="verify a synthetic candidate (local tests of the release path; Pages never does)")
     ci = commands.add_parser("pages", help="build from the default-branch lock or the synthetic fixture")
     ci.add_argument("--lock", type=Path, default=LOCK)
     ci.add_argument("--repository", required=True)
@@ -240,7 +260,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "build":
-            build(args.archive, args.sha256, args.out, args.web)
+            build(args.archive, args.sha256, args.out, args.web, args.allow_synthetic)
         else:
             pages(args.lock, args.real_allowed, args.repository, args.out)
     except (OSError, KeyError, TypeError, ValueError, BadZipFile) as exc:

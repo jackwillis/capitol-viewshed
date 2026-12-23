@@ -35,3 +35,8 @@ key = "shoreline_olin"
 name = "Monona shoreline 1,000 ft window: Olin Park desk point, John Nolen Drive shore"
 bounds = [820364.0, 476508.0, 821364.0, 477508.0]
 tag_water = true          # lake cells are rendered and tagged (Slice 1 hydro-flattened mask)
+
+[[windows]]
+key = "state_street"
+name = "State Street 1,000 ft window, ~1,300-2,300 ft west of the dome, on the fixed observer lattice"
+bounds = [818904.0, 482372.0, 819904.0, 483372.0]   # first observer at a lattice block corner (phase 0, 0)
