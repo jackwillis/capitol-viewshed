@@ -91,6 +91,17 @@ def main(argv=None):
         {"type": "Feature", "properties": {"name": "target", "label": "Target (synthetic fixture)", "z_ft": 0},
          "geometry": {"type": "Point", "coordinates": [lon, lat]}}]}, separators=(",", ":")))
     (out / "desk-candidates.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+    # Synthetic "building footprints" for the context overlay: a grid of squares, not real buildings.
+    cx, cy = TARGET[:2]
+    sq = [box(cx + i * 300 - 40, cy + j * 300 - 40, cx + i * 300 + 40, cy + j * 300 + 40)
+          for i in range(-4, 5) for j in range(-4, 5) if (i, j) != (0, 0)]
+    bf = [{"type": "Feature", "properties": {"synthetic": True, "building": "synthetic"},
+           "geometry": mapping(shapely.transform(g, lambda c: np.column_stack(to_geo.transform(c[:, 0], c[:, 1]))))}
+          for g in sq]
+    (out / "buildings.geojson").write_text(json.dumps({"type": "FeatureCollection", "name": "buildings (SYNTHETIC FIXTURE)",
+                                                       "features": bf}, separators=(",", ":")))
+    (out / "buildings.meta.json").write_text(json.dumps({"synthetic": True, "features": len(bf),
+                                                         "source": "SYNTHETIC squares, not buildings"}, indent=1))
     print(f"fixture written to {out}: {stats}")
 
 

@@ -118,7 +118,8 @@ def metrics(u, n, A, paint):
     marked = paint | (A & neighbours(paint))
     speck = A & ~neighbours(A)
     U, N = u.sum(), n.sum()
-    return {"unknown_not_marked": float(u[~marked].sum() / U),
+    # No unknown at all (e.g. terrain-only): None, not NaN, so the metadata stays valid JSON.
+    return {"unknown_not_marked": float(u[~marked].sum() / U) if U > 0 else None,
             "known_painted_unknown": float(n[paint].sum() / N),
             "known_inside_marked_pixels": float(n[marked].sum() / N),
             "pixels_with_unknown": int(A.sum()),

@@ -74,6 +74,17 @@ function renderLegend(def, meta) {
     sw.style.background = c.fill; sw.style.opacity = Math.max(c.opacity, 0.25) + 0.3;
     if (c.pattern === "dashed outline") sw.classList.add("dashed");
     if (c.pattern === "grey veil") sw.classList.add("veil");
+    if (c.pattern === "stripes") {
+      sw.classList.add("stripes"); sw.style.setProperty("--dark", c.fill); sw.style.setProperty("--light", c.stripe);
+      sw.style.background = ""; sw.style.opacity = 1;
+    }
+    if (key === "inconsistent") {
+      // Never silently dropped: say so when the selected results contain none.
+      const n = meta && meta.class_cells ? meta.class_cells[key] : undefined;
+      li.append(sw, el("span", {}, `${c.label}${n === 0 ? " (none in these results)" : ""}`));
+      ul.append(li);
+      continue;
+    }
     if (c.pattern === "hatch then fill") {
       // Two swatches: hatched over a known class (city / neighbourhood zooms), solid (street zooms).
       sw.classList.add("hatch"); sw.style.setProperty("--hatch", c.fill); sw.style.background = ""; sw.style.opacity = 1;
@@ -102,7 +113,10 @@ function renderLegend(def, meta) {
   document.getElementById("limits").hidden = !(def.limitations || []).length;
   document.getElementById("about-summary").textContent = meta ? meta.text_summary : "";
   const v = meta && meta.source;
-  document.getElementById("about-version").textContent = v && meta.display
+  document.getElementById("about-version").textContent = v && v.rasters
+    ? "Data version: " + v.rasters.map((r) => `${r.raster} (SHA-256 ${r.raster_sha256.slice(0, 12)}…, manifest ${r.manifest_sha256.slice(0, 12)}…, ${r.generated_utc})`).join("; ")
+      + `. Tiles ${meta.display.tiles}; unknown ${meta.display.unknown}.`
+    : v && meta.display
     ? `Data version: analysis of ${meta.generated_utc}; drawn from ${v.raster}${v.raster_sha256 ? ` (SHA-256 ${v.raster_sha256.slice(0, 12)}…)` : ""}`
       + `; Slice 2 manifest ${v.slice2_manifest_sha256.slice(0, 12)}…`
       + (v.solid_column_manifest_sha256 ? `; solid-column manifest ${v.solid_column_manifest_sha256.slice(0, 12)}…` : "")
@@ -113,15 +127,39 @@ function renderLegend(def, meta) {
   document.getElementById("synthetic-banner").hidden = !(meta && meta.synthetic);
 }
 
+// Show one model layer (or none). Returns true once the layer and its legend are on the map.
+// A later request supersedes an earlier one still loading, so the map, legend and controls
+// always describe the most recent selection.
+let request = 0;
 async function showModel(def) {
+  const mine = ++request;
+  if (!def) {
+    if (activeModel && loaded[activeModel]) map.removeLayer(loaded[activeModel].layer);
+    activeModel = null;
+    renderEmptyLegend();
+    return true;
+  }
   try {
     const m = await loadModel(def);
-    if (activeModel) map.removeLayer(loaded[activeModel].layer);
+    if (def.meta && !m.meta) throw new Error(`${def.meta} did not load`);
+    if (mine !== request) return false;
+    renderLegend(def, m.meta);          // first: if it throws, the map is left unchanged
+    if (activeModel && loaded[activeModel]) map.removeLayer(loaded[activeModel].layer);
     m.layer.addTo(map); activeModel = def.id;
-    renderLegend(def, m.meta);
+    return true;
   } catch (e) {
-    status(`Could not load ${def.title}: ${e.message}. Generate it with src/display2.py or src/class_tiles.py (see README).`);
+    if (mine === request) status(`Could not load ${def.title}: ${e.message}. Generate it with src/display2.py or src/atlas_tiles.py (see README).`);
+    delete loaded[def.id];
+    return false;
   }
+}
+
+function renderEmptyLegend() {
+  document.getElementById("legend-items").replaceChildren(el("li", {}, "No model layer selected."));
+  const note = document.getElementById("legend-note"); note.hidden = true;
+  for (const id of ["about-text", "about-summary", "about-version"]) document.getElementById(id).textContent = "";
+  for (const id of ["about-includes", "about-excludes", "about-limitations"]) document.getElementById(id).replaceChildren();
+  document.getElementById("limits").hidden = true;
 }
 
 // Outside-the-analysis veil: world polygon with the analysis area as a hole.
@@ -152,7 +190,26 @@ function fitToArea(bounds) {
   map.fitBounds(bounds, { paddingTopLeft: [10, 10], paddingBottomRight: phone ? [10, p.height + 10] : [p.width + 20, 10] });
 }
 
+// Overlay legend lines (shown while an overlay with a "legend" entry is on).
+const overlayLegend = new Map();
+function renderOverlayLegend() {
+  const ul = document.getElementById("legend-overlays");
+  ul.replaceChildren(...[...overlayLegend.values()].map(([text, cls]) => {
+    const li = el("li"); li.append(el("span", { class: `swatch ${cls}`, "aria-hidden": "true" }), el("span", {}, text)); return li;
+  }));
+}
+
 const overlayBuilders = {
+  "building-footprints": (gj, def) => {
+    const layer = L.geoJSON(gj, { pane: "overlays", interactive: false,
+                                  style: () => ({ ...def.style, fillOpacity: 0 }) });
+    // Outlines below the overlay's minimum zoom would be clutter; hide them there.
+    const g = L.layerGroup();
+    const sync = () => (map.getZoom() >= (def.minZoom || 0) ? g.addLayer(layer) : g.removeLayer(layer));
+    g.on("add", () => { map.on("zoomend", sync); sync(); });
+    g.on("remove", () => map.off("zoomend", sync));
+    return g;
+  },
   "analysis-area": (gj) => {
     const g = L.layerGroup();
     for (const f of gj.features) {
@@ -194,20 +251,99 @@ function addControl(container, def, type, name) {
 async function init() {
   try { registry = await getJSON("layers.json"); } catch (e) { status(`Could not load layers.json: ${e.message}`); return; }
   const models = document.getElementById("models");
-  const wanted = new URLSearchParams(location.search).get("model");   // e.g. ?model=surveyed-surface
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get("model");   // e.g. ?model=surveyed-surface
+  const byId = Object.fromEntries(registry.models.filter((d) => d.status === "available").map((d) => [d.id, d]));
+  const sel = registry.selection;
+  const atlas = sel && [sel.terrain, ...Object.values(sel.surface), ...Object.values(sel.both)].every((id) => byId[id]);
+  const radios = {};
   let first = null;
-  const inputs = {};
   const planned = document.getElementById("planned-models");
+
+  // Atlas toggles: terrain and surveyed surface can be on together; their combination is a
+  // layer computed cell by cell (layers.json "selection"), not a blend of two drawn layers.
+  let toggles = null, last = null;
+  if (atlas) {
+    const box = el("div", { id: "atlas" });
+    const row = (id, text) => {
+      const r = el("div", { class: "layer" });
+      const i = el("input", { type: "checkbox", id });
+      r.append(i, el("label", { for: id }, text));
+      box.append(r);
+      return i;
+    };
+    const t = row("atlas-terrain-on", "Terrain only");
+    const s_ = row("atlas-surface-on", "2024 surveyed surface");
+    const er = el("div", { class: "layer engine" });
+    const eng = el("select", { id: "atlas-engine", "aria-label": "Surface calculation" });
+    eng.append(el("option", { value: "exact" }, "exact solid columns"), el("option", { value: "gdal" }, "GDAL approximation"));
+    er.append(el("label", { for: "atlas-engine" }, "Surface calculation: "), eng);
+    box.append(er, el("span", { class: "note" }, "Both on: one layer combining the two models cell by cell."));
+    models.append(box, el("h3", {}, "Other views"));
+    toggles = { t, s: s_, eng };
+    const d = sel.default || {};
+    const lp = params.get("layers");
+    t.checked = lp !== null ? lp.split(",").includes("terrain") : !!d.terrain;
+    s_.checked = lp !== null ? lp.split(",").includes("surface") : !!d.surface;
+    eng.value = params.get("engine") || d.engine || "exact";
+  }
+  const atlasId = () => {
+    const { t, s: s_, eng } = toggles;
+    if (t.checked && s_.checked) return sel.both[eng.value];
+    if (t.checked) return sel.terrain;
+    if (s_.checked) return sel.surface[eng.value];
+    return null;
+  };
+  const snapshot = () => ({ t: toggles && toggles.t.checked, s: toggles && toggles.s.checked,
+                            eng: toggles && toggles.eng.value,
+                            radio: Object.keys(radios).find((k) => radios[k].checked) || null });
+  const restore = (st) => {
+    if (!st) return;
+    if (toggles) { toggles.t.checked = st.t; toggles.s.checked = st.s; toggles.eng.value = st.eng; }
+    for (const [k, r] of Object.entries(radios)) r.checked = k === st.radio;
+  };
+  const apply = async (def) => {
+    const before = last;
+    const ok = await showModel(def);
+    // A failed load leaves map, legend and controls on the last good state; if nothing has
+    // loaded yet, everything is cleared rather than left claiming a layer that is not shown.
+    if (ok) last = snapshot();
+    else if (before) restore(before);
+    else { restore({ t: false, s: false, eng: toggles ? toggles.eng.value : null, radio: null }); await showModel(null); }
+    // For tests and review: the controls' state and the layer on the map, after every change.
+    document.getElementById("models").dataset.state = JSON.stringify({ ...snapshot(), active: activeModel, ok });
+  };
+
   for (const def of registry.models) {
+    if (def.atlas && atlas) continue;                 // reached through the toggles
     const input = addControl(def.status === "available" ? models : planned, def, "radio", "model");
     if (def.status === "available") {
-      input.addEventListener("change", () => input.checked && showModel(def));
-      inputs[def.id] = input;
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        if (toggles) { toggles.t.checked = false; toggles.s.checked = false; }
+        apply(def);
+      });
+      radios[def.id] = input;
       if (!first || def.id === wanted) first = def;
     }
   }
   models.append(planned);
-  if (first) inputs[first.id].checked = true;
+  if (toggles) {
+    const onToggle = () => { for (const r of Object.values(radios)) r.checked = false; const id = atlasId(); apply(id ? byId[id] : null); };
+    toggles.t.addEventListener("change", onToggle);
+    toggles.s.addEventListener("change", onToggle);
+    toggles.eng.addEventListener("change", onToggle);
+  }
+  let initial = null;
+  if (wanted && byId[wanted] && !(byId[wanted].atlas && atlas)) {
+    initial = byId[wanted];
+    if (toggles) { toggles.t.checked = false; toggles.s.checked = false; }
+    radios[wanted].checked = true;
+  } else if (toggles) {
+    const id = atlasId(); initial = id ? byId[id] : null;
+  } else if (first) {
+    initial = first; radios[first.id].checked = true;
+  }
   const overlays = document.getElementById("overlays");
   for (const def of registry.overlays) {
     const input = addControl(overlays, def, "checkbox");
@@ -215,14 +351,16 @@ async function init() {
     let layer = null;
     const set = async (on) => {
       try {
-        if (on && !layer) layer = overlayBuilders[def.id](await getJSON(def.data));
+        if (on && !layer) layer = overlayBuilders[def.id](await getJSON(def.data), def);
         if (layer) (on ? layer.addTo(map) : map.removeLayer(layer));
+        if (def.legend) { on ? overlayLegend.set(def.id, [def.legend, "outline"]) : overlayLegend.delete(def.id); renderOverlayLegend(); }
       } catch (e) { status(`Could not load ${def.title}: ${e.message}`); input.checked = false; }
     };
     input.addEventListener("change", () => set(input.checked));
-    if (def.default) { input.checked = true; set(true); }
+    const wantOverlays = params.get("overlays");      // e.g. ?overlays=building-footprints
+    if (def.default || (wantOverlays || "").split(",").includes(def.id)) { input.checked = true; set(true); }   // adds to the defaults
   }
-  if (first) showModel(first);
+  apply(initial);
 
   const btn = document.getElementById("panel-toggle"), body = document.getElementById("panel-body");
   btn.addEventListener("click", () => {

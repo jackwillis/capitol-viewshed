@@ -7,6 +7,8 @@ and (b) every pair of classes on the same basemap, and the hatch: unknown
 stripes against each known class beneath. Rule of thumb: dE00 < 5 is hard to
 tell apart at a glance, < 10 weak for small marks.
 
+Also under simulated protanopia, deuteranopia and tritanopia (Machado et al. 2009).
+
 Run: python3 src/contrast_check.py [class-set name ...]   (no dependencies)
 """
 import json, math, sys
@@ -28,6 +30,22 @@ def css_filter(c, sat=0.55, con=0.95, bri=1.03):
     c = [min(max(sum(m[i][j] * [r, g, b][j] for j in range(3)), 0), 1) for i in range(3)]
     c = [min(max((v - .5) * con + .5, 0), 1) for v in c]
     return [min(v * bri, 1) for v in c]
+
+
+# Machado, Oliveira & Fernandes (2009), severity 1.0, applied in linear RGB.
+CVD = {"protanopia": [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+       "deuteranopia": [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+       "tritanopia": [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]}
+
+
+def simulate(c, kind):
+    if kind is None:
+        return c
+    def lin(v): return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+    def enc(v): v = min(max(v, 0), 1); return 12.92 * v if v <= .0031308 else 1.055 * v ** (1 / 2.4) - .055
+    l = [lin(v) for v in c]
+    m = CVD[kind]
+    return [enc(sum(m[i][j] * l[j] for j in range(3))) for i in range(3)]
 
 
 def over(fg, a, bg): return [a * f + (1 - a) * b for f, b in zip(fg, bg)]
@@ -60,18 +78,19 @@ def de00(l1, l2):
     return math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH))
 
 
-def check(cs):
+def check(cs, cvd=None):
     out = {"vs_basemap_min": {}, "pairs_min": {}}
     classes = {k: v for k, v in cs.items() if k != "out_of_range"}
     for k, c in classes.items():
-        worst = min((de00(lab(over(rgb(c["fill"]), c["opacity"], css_filter(rgb(b)))), lab(css_filter(rgb(b)))), n)
+        worst = min((de00(lab(simulate(over(rgb(c["fill"]), c["opacity"], css_filter(rgb(b))), cvd)),
+                          lab(simulate(css_filter(rgb(b)), cvd))), n)
                     for n, b in BASE.items())
         out["vs_basemap_min"][k] = [round(worst[0], 1), worst[1]]
     ks = list(classes)
     for i, k1 in enumerate(ks):
         for k2 in ks[i + 1:]:
-            worst = min((de00(lab(over(rgb(classes[k1]["fill"]), classes[k1]["opacity"], css_filter(rgb(b)))),
-                              lab(over(rgb(classes[k2]["fill"]), classes[k2]["opacity"], css_filter(rgb(b))))), n)
+            worst = min((de00(lab(simulate(over(rgb(classes[k1]["fill"]), classes[k1]["opacity"], css_filter(rgb(b))), cvd)),
+                              lab(simulate(over(rgb(classes[k2]["fill"]), classes[k2]["opacity"], css_filter(rgb(b))), cvd))), n)
                         for n, b in BASE.items())
             out["pairs_min"][f"{k1} / {k2}"] = [round(worst[0], 1), worst[1]]
     return out
@@ -80,4 +99,8 @@ def check(cs):
 if __name__ == "__main__":
     reg = json.loads((ROOT / "web/layers.json").read_text())
     for name in sys.argv[1:] or ["surface"]:
-        print(name, json.dumps(check(reg["classSets"][name]), indent=1))
+        for kind in [None, *CVD]:
+            r = check(reg["classSets"][name], kind)
+            worst_b = min(r["vs_basemap_min"].items(), key=lambda kv: kv[1][0])
+            worst_p = min(r["pairs_min"].items(), key=lambda kv: kv[1][0]) if r["pairs_min"] else None
+            print(f"{name:16s} {kind or 'normal vision':13s} weakest vs basemap: {worst_b}  weakest pair: {worst_p}")

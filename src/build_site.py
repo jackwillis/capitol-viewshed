@@ -97,6 +97,13 @@ def main(argv=None):
             print(f"note: experimental layers not generated, left out: {', '.join(missing)}")
             reg["models"] = [m for m in reg["models"] if m["id"] not in missing]
             (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
+        absent = [o["id"] for o in reg["overlays"] if o.get("status") == "available" and o.get("data")
+                  and not (args.local_data / o["data"].removeprefix("data/")).exists()]
+        if absent:
+            print(f"note: overlay data not generated, left out: {', '.join(absent)}")
+            reg["overlays"] = [o for o in reg["overlays"] if o["id"] not in absent]
+        if missing or absent:
+            (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
         files = registered_data(reg)
         for f in files:
             if f.endswith(".meta.json") and not json.loads((args.local_data / f).read_text()).get("synthetic") \

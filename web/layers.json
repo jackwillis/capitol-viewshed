@@ -2,6 +2,151 @@
   "about": "Layer registry for the Capitol Views map. Model layers are mutually exclusive (one shown at a time); overlays can be combined. Layers with status 'planned' are listed but cannot be switched on. Each model names the class set its legend uses.",
   "models": [
     {
+      "id": "atlas-terrain",
+      "title": "Terrain only",
+      "status": "available",
+      "classes": "atlas_terrain",
+      "meta": "data/atlas-terrain.meta.json",
+      "about": "Shaded where a straight line from a person's eyes (5.25 ft above the bare ground) to the top of the Capitol statue clears the ground surface. Buildings, trees and the Capitol building itself are not included, so many places that look open here are blocked in reality. This is a model, not an observation; no place shown has been checked.",
+      "includes": [
+        "2024 USGS 3DEP bare-earth DEM (1.5 ft cells), lakes hydro-flattened",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Buildings and bridges",
+        "Trees and other vegetation",
+        "The Capitol building's own walls and dome",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Bare ground only: almost every place shown with line of sight is blocked by buildings or trees in reality.",
+        "Computed with GDAL's viewshed. An independent line check agreed on 1,499 of 1,500 random cells, 46% of them open water; it has not been repeated on a land-only sample."
+      ],
+      "experimental": true,
+      "atlas": true,
+      "tiles": "data/tiles/atlas-terrain/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known."
+    },
+    {
+      "id": "atlas-surface-exact",
+      "title": "2024 surveyed surface (exact solid columns)",
+      "status": "available",
+      "classes": "atlas_surface",
+      "meta": "data/atlas-surface-exact.meta.json",
+      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested exactly against every 1.5 ft cell it crosses, each cell read as a solid column up to the highest return the April 2024 LiDAR survey recorded. 'Exact' refers to the line calculation for this grid and this assumption, not to the real world. This is a model of one dated survey, not an observation; no place shown has been checked.",
+      "includes": [
+        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
+        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Leaf-on foliage, and how see-through bare branches are",
+        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
+        "Vehicles and other temporary objects at any other time",
+        "Space under overhangs, bridges and canopies (filled as solid)",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Leaf-off trees count as solid. This matters most here: about two thirds of the places where this calculation and GDAL's differ are blocked by tree-like columns (mostly multiple-return LiDAR). Parks, shores and tree-lined streets are likely shown more blocked than they are in winter, and leaf-on summer views are not modelled at all.",
+        "Each 1.5 ft cell is a solid column up to its highest return: overhanging branches and eaves reach down to the ground, so a point beside a tree or building can show as blocked or 'eye inside'.",
+        "Unknown means the two gap scenarios (gaps empty, gaps filled) disagree under this calculation. They are assumptions about what the survey missed, not bounds on reality.",
+        "Differs from GDAL's layer in both directions over land: 8.3% of GDAL's line-of-sight cells become blocked and 1.2% unknown; 0.4% of GDAL's blocked cells become clear. See the review layer.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
+      "experimental": true,
+      "tiles": "data/tiles/atlas-surface-exact/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "atlas": true
+    },
+    {
+      "id": "atlas-surface-gdal",
+      "title": "2024 surveyed surface (GDAL)",
+      "status": "available",
+      "classes": "atlas_surface",
+      "meta": "data/atlas-surface-gdal.meta.json",
+      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested against everything the April 2024 LiDAR survey recorded: buildings, trees, wires, vehicles and other objects. The survey does not label which is which. This is a model of one dated survey, not an observation; no place shown has been checked.",
+      "includes": [
+        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
+        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
+        "Earth curvature and refraction (coefficient 0.857)",
+        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
+      ],
+      "excludes": [
+        "Leaf-on foliage, and how see-through bare branches are",
+        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
+        "Vehicles and other temporary objects at any other time",
+        "Space under overhangs, bridges and canopies (filled as solid)",
+        "Weather, haze, and whether anyone could detect or recognise the statue"
+      ],
+      "limitations": [
+        "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
+        "Computed with GDAL, an approximation. The exact solid-column calculation over the whole area blocks 8.3% of the land cells shown here with line of sight (and makes another 1.2% unknown), and clears 0.4% of the land cells shown blocked: thin fringes along shadow edges, mostly at trees.",
+        "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
+      "experimental": true,
+      "tiles": "data/tiles/atlas-surface-gdal/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "atlas": true
+    },
+    {
+      "id": "atlas-joint-exact",
+      "title": "Terrain only + 2024 surveyed surface (exact solid columns)",
+      "status": "available",
+      "classes": "atlas_joint",
+      "meta": "data/atlas-joint-exact.meta.json",
+      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing: purple where both permit a line to the statue tip, amber where the bare ground would permit it but recorded buildings, trees and other objects block it, grey where neither does. Models of one dated survey, not observations; no place shown has been checked.",
+      "includes": [
+        "Both models' inputs (see each model)"
+      ],
+      "excludes": [
+        "Weather, haze, and whether anyone could detect or recognise the statue",
+        "Leaf-on foliage; see-through bare branches"
+      ],
+      "limitations": [
+        "Inherits both models' limitations: terrain-only ignores every object; the surveyed surface treats leaf-off trees as solid columns down to the ground.",
+        "Each 1.5 ft cell is a solid column up to its highest return: overhanging branches and eaves reach down to the ground, so a point beside a tree or building can show as blocked or 'eye inside'.",
+        "Unknown means the two gap scenarios (gaps empty, gaps filled) disagree under this calculation. They are assumptions about what the survey missed, not bounds on reality.",
+        "Differs from GDAL's layer in both directions over land: 8.3% of GDAL's line-of-sight cells become blocked and 1.2% unknown; 0.4% of GDAL's blocked cells become clear. See the review layer.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
+      "experimental": true,
+      "tiles": "data/tiles/atlas-joint-exact/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "atlas": true
+    },
+    {
+      "id": "atlas-joint-gdal",
+      "title": "Terrain only + 2024 surveyed surface (GDAL)",
+      "status": "available",
+      "classes": "atlas_joint",
+      "meta": "data/atlas-joint-gdal.meta.json",
+      "about": "Both models at once, combined cell by cell on the same 1.5 ft grid before drawing: purple where both permit a line to the statue tip, amber where the bare ground would permit it but recorded buildings, trees and other objects block it, grey where neither does. Models of one dated survey, not observations; no place shown has been checked.",
+      "includes": [
+        "Both models' inputs (see each model)"
+      ],
+      "excludes": [
+        "Weather, haze, and whether anyone could detect or recognise the statue",
+        "Leaf-on foliage; see-through bare branches"
+      ],
+      "limitations": [
+        "Inherits both models' limitations: terrain-only ignores every object; the surveyed surface treats leaf-off trees as solid columns down to the ground.",
+        "Computed with GDAL, an approximation. The exact solid-column calculation over the whole area blocks 8.3% of the land cells shown here with line of sight (and makes another 1.2% unknown), and clears 0.4% of the land cells shown blocked: thin fringes along shadow edges, mostly at trees.",
+        "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
+        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
+      ],
+      "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
+      "experimental": true,
+      "tiles": "data/tiles/atlas-joint-gdal/{z}/{x}/{y}.png",
+      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). Up to z15, places containing some unknown are striped over the class beneath; mostly-unknown places, and every place with unknown from z16, are striped on a light ground. The stripes cover some ground whose answer is known.",
+      "atlas": true
+    },
+    {
       "id": "terrain-only",
       "title": "Terrain only",
       "status": "available",
@@ -53,69 +198,6 @@
         "Display: drawn on 6 ft cells, which hides many thin unknown strips (about 60% of unknown cells); zooming in does not restore them."
       ],
       "note": "GDAL approximation; leaf-off trees treated as solid."
-    },
-    {
-      "id": "surveyed-surface-tiles",
-      "title": "2024 surveyed surface: GDAL, new unknown display",
-      "status": "available",
-      "classes": "surface_tiles",
-      "meta": "data/surveyed-surface-tiles.meta.json",
-      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested against everything the April 2024 LiDAR survey recorded: buildings, trees, wires, vehicles and other objects. The survey does not label which is which. This is a model of one dated survey, not an observation; no place shown has been checked.",
-      "includes": [
-        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
-        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
-        "Earth curvature and refraction (coefficient 0.857)",
-        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
-      ],
-      "excludes": [
-        "Leaf-on foliage, and how see-through bare branches are",
-        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
-        "Vehicles and other temporary objects at any other time",
-        "Space under overhangs, bridges and canopies (filled as solid)",
-        "Weather, haze, and whether anyone could detect or recognise the statue"
-      ],
-      "limitations": [
-        "Leaf-off trees count as solid: each 1.5 ft cell is treated as a solid column up to its highest return, so bare branches block as much as walls. Parks and shores are likely shown more blocked than they are.",
-        "Computed with GDAL, an approximation. The exact solid-column calculation over the whole area blocks 8.3% of the land cells shown here with line of sight (and makes another 1.2% unknown), and clears 0.4% of the land cells shown blocked: thin fringes along shadow edges, mostly at trees.",
-        "Overhanging branches are extended down to the ground, so a point beside a tree can show as blocked or 'eye inside'.",
-        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
-      ],
-      "note": "Experimental display: same GDAL result, drawn as tiles so unknown stays visible at every zoom.",
-      "experimental": true,
-      "tiles": "data/tiles/surveyed-surface-tiles/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). At city and neighbourhood zooms (up to z15) places containing unknown are hatched over the class beneath; from z16 they are filled. Both marks cover some ground whose answer is known."
-    },
-    {
-      "id": "solid-column",
-      "title": "2024 surveyed surface: exact solid columns",
-      "status": "available",
-      "classes": "surface_tiles",
-      "meta": "data/solid-column.meta.json",
-      "about": "The same straight line from a person's eyes on the bare ground to the statue tip, tested exactly against every 1.5 ft cell it crosses, each cell read as a solid column up to the highest return the April 2024 LiDAR survey recorded. 'Exact' refers to the line calculation for this grid and this assumption, not to the real world. This is a model of one dated survey, not an observation; no place shown has been checked.",
-      "includes": [
-        "Highest non-noise LiDAR return per 1.5 ft cell (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off)",
-        "The Capitol's own dome and wings (the statue itself is the target, not an obstacle)",
-        "Earth curvature and refraction (coefficient 0.857)",
-        "Target: highest LiDAR return on the statue, 1208.46 ft NAVD88 (a working assumption)"
-      ],
-      "excludes": [
-        "Leaf-on foliage, and how see-through bare branches are",
-        "Changes since April 2024: new buildings, demolitions, tree growth or removal",
-        "Vehicles and other temporary objects at any other time",
-        "Space under overhangs, bridges and canopies (filled as solid)",
-        "Weather, haze, and whether anyone could detect or recognise the statue"
-      ],
-      "limitations": [
-        "Leaf-off trees count as solid. This matters most here: about two thirds of the places where this calculation and GDAL's differ are blocked by tree-like columns (mostly multiple-return LiDAR). Parks, shores and tree-lined streets are likely shown more blocked than they are in winter, and leaf-on summer views are not modelled at all.",
-        "Each 1.5 ft cell is a solid column up to its highest return: overhanging branches and eaves reach down to the ground, so a point beside a tree or building can show as blocked or 'eye inside'.",
-        "Unknown means the two gap scenarios (gaps empty, gaps filled) disagree under this calculation. They are assumptions about what the survey missed, not bounds on reality.",
-        "Differs from GDAL's layer in both directions over land: 8.3% of GDAL's line-of-sight cells become blocked and 1.2% unknown; 0.4% of GDAL's blocked cells become clear. See the review layer.",
-        "Display: unknown is hatched up to z15 and filled from z16; at coarse zooms this marks up to about 15% of known ground and leaves up to about 8% of unknown unmarked. Not yet tested on a physical phone."
-      ],
-      "note": "Experimental: exact line calculation for this grid with every cell a solid column; leaf-off trees treated as solid.",
-      "experimental": true,
-      "tiles": "data/tiles/solid-column/{z}/{x}/{y}.png",
-      "legendNote": "Unknown is drawn exactly only at the closest zoom (z18, 1.5 ft cells). At city and neighbourhood zooms (up to z15) places containing unknown are hatched over the class beneath; from z16 they are filled. Both marks cover some ground whose answer is known."
     },
     {
       "id": "solid-vs-gdal",
@@ -177,6 +259,22 @@
       "title": "Field observations",
       "status": "planned",
       "note": "Dated records from field visits. None exist yet."
+    },
+    {
+      "id": "building-footprints",
+      "title": "Building footprints (context)",
+      "status": "available",
+      "default": false,
+      "data": "data/buildings.geojson",
+      "meta": "data/buildings.meta.json",
+      "minZoom": 14,
+      "style": {
+        "color": "#1a1a1a",
+        "weight": 0.9,
+        "fill": false
+      },
+      "legend": "Building footprint (OpenStreetMap; outline only, from zoom 14)",
+      "note": "Context only: outlines of mapped buildings. Not a visibility model, and says nothing about access. The surveyed-surface layers are not buildings-only."
     },
     {
       "id": "desk-candidates",
@@ -366,6 +464,134 @@
         "opacity": 0.45,
         "pattern": "grey veil"
       }
+    },
+    "atlas_terrain": {
+      "visible": {
+        "fill": "#fdb863",
+        "opacity": 0.5,
+        "pattern": "solid",
+        "label": "Terrain permits line of sight"
+      },
+      "blocked": {
+        "fill": "#4d4d4d",
+        "opacity": 0.3,
+        "pattern": "solid",
+        "label": "Terrain blocks the line"
+      },
+      "unknown": {
+        "label": "Unknown: missing input data",
+        "fill": "#252525",
+        "stripe": "#ffffff",
+        "ground": "#bdbdbd",
+        "ground_opacity": 0.55,
+        "opacity": 0.9,
+        "pattern": "stripes"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "atlas_surface": {
+      "visible": {
+        "fill": "#5e3c99",
+        "opacity": 0.7,
+        "pattern": "solid",
+        "label": "Surveyed surface permits line of sight"
+      },
+      "blocked": {
+        "fill": "#4d4d4d",
+        "opacity": 0.3,
+        "pattern": "solid",
+        "label": "Surveyed surface blocks the line"
+      },
+      "inside": {
+        "fill": "#01665e",
+        "opacity": 0.6,
+        "pattern": "solid",
+        "label": "Eye level inside the surface (roof, canopy, vehicle): not computed"
+      },
+      "unknown": {
+        "label": "Unknown: depends on how gaps in the survey are filled",
+        "fill": "#252525",
+        "stripe": "#ffffff",
+        "ground": "#bdbdbd",
+        "ground_opacity": 0.55,
+        "opacity": 0.9,
+        "pattern": "stripes"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    },
+    "atlas_joint": {
+      "both_visible": {
+        "fill": "#5e3c99",
+        "opacity": 0.7,
+        "pattern": "solid",
+        "label": "Both models permit line of sight"
+      },
+      "terrain_only": {
+        "fill": "#fdb863",
+        "opacity": 0.5,
+        "pattern": "solid",
+        "label": "Terrain permits; surveyed surface blocks"
+      },
+      "neither": {
+        "fill": "#4d4d4d",
+        "opacity": 0.3,
+        "pattern": "solid",
+        "label": "Neither model permits line of sight"
+      },
+      "inside": {
+        "fill": "#01665e",
+        "opacity": 0.6,
+        "pattern": "solid",
+        "label": "Eye level inside the surveyed surface: not computed"
+      },
+      "inconsistent": {
+        "fill": "#d7191c",
+        "opacity": 0.9,
+        "pattern": "solid",
+        "label": "Terrain blocks but surface permits: inconsistent calculations"
+      },
+      "unknown": {
+        "label": "Unknown in either model",
+        "fill": "#252525",
+        "stripe": "#ffffff",
+        "ground": "#bdbdbd",
+        "ground_opacity": 0.55,
+        "opacity": 0.9,
+        "pattern": "stripes"
+      },
+      "out_of_range": {
+        "label": "Outside the analysis area (not computed)",
+        "fill": "#7d838c",
+        "opacity": 0.45,
+        "pattern": "grey veil"
+      }
+    }
+  },
+  "selection": {
+    "about": "The atlas toggles: which layer to draw for each combination of selected models and surface calculation.",
+    "terrain": "atlas-terrain",
+    "surface": {
+      "exact": "atlas-surface-exact",
+      "gdal": "atlas-surface-gdal"
+    },
+    "both": {
+      "exact": "atlas-joint-exact",
+      "gdal": "atlas-joint-gdal"
+    },
+    "default": {
+      "terrain": true,
+      "surface": true,
+      "engine": "exact"
     }
   }
 }
