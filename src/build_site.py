@@ -87,6 +87,9 @@ def main(argv=None):
         # (fixture) build lists none of them.
         reg = json.loads((out / "layers.json").read_text())
         reg["models"] = [m for m in reg["models"] if not m.get("experimental")]
+        # No point inspector in the public build yet: its chunk files are outside the release
+        # inventory (src/release_bundle.py), which belongs to the #8 publication gate.
+        reg.pop("query", None)
         (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
     else:
         reg = json.loads((ROOT / "web" / "layers.json").read_text())
@@ -115,6 +118,15 @@ def main(argv=None):
             shutil.copy2(args.local_data / f, data / f)
         for t in registered_tiles(reg):
             shutil.copytree(args.local_data / t, data / t)
+        q = reg.get("query")
+        if q:
+            qdir = args.local_data / q["dir"].removeprefix("data/")
+            if not (qdir / "meta.json").exists():
+                print("note: point-query data not generated, left out")
+                reg.pop("query")
+                (out / "layers.json").write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
+            else:
+                shutil.copytree(qdir, data / q["dir"].removeprefix("data/"))
 
     problems = check_relative(out)
     if problems:

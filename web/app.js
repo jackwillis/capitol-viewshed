@@ -200,6 +200,14 @@ function renderOverlayLegend() {
 }
 
 const overlayBuilders = {
+  // Discovery-view prototype (#12): a destination rule, drawn in the favourable family with a
+  // dashed edge so it reads as a place, not as a computed visibility class.
+  precinct: (gj, def) => L.geoJSON(gj, {
+    pane: "overlays",
+    filter: (f) => !def.variant || f.properties.variant === def.variant,
+    style: () => ({ color: "#ffffff", weight: 2, dashArray: "6 4", fillColor: def.fill || "#5e3c99", fillOpacity: def.fillOpacity ?? 0.55 }),
+    onEachFeature: (f, l) => l.bindTooltip(`At the landmark: Capitol Square (${f.properties.variant}). ${def.note || ""}`, { sticky: true }),
+  }),
   "building-footprints": (gj, def) => {
     const layer = L.geoJSON(gj, { pane: "overlays", interactive: false,
                                   style: () => ({ ...def.style, fillOpacity: 0 }) });
@@ -246,6 +254,92 @@ function addControl(container, def, type, name) {
   row.append(input, label);
   container.append(row);
   return input;
+}
+
+// Point inspector (#3): the native 1.5 ft classes at a tapped point, read from data/query/ (the
+// analysis grid), never from the drawn tiles, so it is independent of any display generalisation.
+const query = { meta: null, chunks: new Map(), precinct: null };
+const CLASS_TEXT = { 1: "line of sight", 2: "blocked", 3: "unknown (the two gap scenarios disagree)",
+                     4: "out of range", 5: "eye level inside the surveyed surface (not computed)", 0: "no data" };
+function jointText(t, s) {
+  if (t === 4 || s === 4) return "out of range";
+  if (t === 3 || s === 3) return "unknown in either model";
+  if (s === 5) return "eye inside the surveyed surface";
+  if (t === 1 && s === 1) return "both models permit line of sight";
+  if (t === 1 && s === 2) return "terrain permits; surveyed surface blocks";
+  if (t === 2 && s === 2) return "neither model permits line of sight";
+  if (t === 2 && s === 1) return "inconsistent (terrain blocks, surface permits)";
+  return "no joint class";
+}
+function toGrid(m, lat, lon) {
+  const p = m.projection, u = lon - p.lon0, v = lat - p.lat0;
+  let x = 0, y = 0;
+  p.terms.forEach(([i, j], k) => { const t = u ** i * v ** j; x += p.cx[k] * t; y += p.cy[k] * t; });
+  return [x, y];
+}
+async function readChunk(m, R, C) {
+  const key = `${R}_${C}`;
+  if (!query.chunks.has(key)) {
+    query.chunks.set(key, (async () => {
+      const r = await fetch(`${registry.query.dir}/r${R}_c${C}.bin.gz`);
+      if (!r.ok) throw new Error(`chunk ${key}: ${r.status}`);
+      return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    })());
+  }
+  try { return await query.chunks.get(key); } catch (e) { query.chunks.delete(key); throw e; }
+}
+function inPolygon(lat, lon, gj) {
+  const hits = [];
+  for (const f of gj.features) {
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) {
+      let inside = false;
+      for (const ring of poly) {
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [xi, yi] = ring[i], [xj, yj] = ring[j];
+          if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+      }
+      if (inside) { hits.push(f.properties); break; }
+    }
+  }
+  return hits;
+}
+async function inspect(e) {
+  if (!registry.query) return;
+  const { lat, lng } = e.latlng;
+  const pop = L.popup({ maxWidth: 320 }).setLatLng(e.latlng).setContent("Reading the analysis grid…").openOn(map);
+  try {
+    const m = query.meta || (query.meta = await getJSON(`${registry.query.dir}/meta.json`));
+    const [x, y] = toGrid(m, lat, lng);
+    const col = Math.floor((x - m.transform.x0) / m.transform.dx), row = Math.floor((y - m.transform.y0) / m.transform.dy);
+    if (row < 0 || col < 0 || row >= m.rows || col >= m.cols) { pop.setContent("Outside the analysis area: not computed."); return; }
+    const R = Math.floor(row / m.chunk), C = Math.floor(col / m.chunk);
+    const h = Math.min(m.chunk, m.rows - R * m.chunk), w = Math.min(m.chunk, m.cols - C * m.chunk);
+    const buf = await readChunk(m, R, C);
+    const at = (k) => buf[k * h * w + (row - R * m.chunk) * w + (col - C * m.chunk)];
+    const v = Object.fromEntries(m.fields.map((f, k) => [f, at(k)]));
+    const tapFt = (10 * 156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom() / 0.3048006;
+    const li = (label, text) => `<li><b>${label}:</b> ${text}</li>`;
+    const exact = v.exact === 3
+      ? `${CLASS_TEXT[3]}: gaps filled → ${CLASS_TEXT[v.exact_gaps_filled]}; gaps empty → ${CLASS_TEXT[v.exact_gaps_empty]}`
+      : CLASS_TEXT[v.exact];
+    let html = `<div class="inspect"><p class="small">Model classes of the 1.5 ft cell here (row ${row}, column ${col}), from the analysis grid, not from the drawn map.${m.synthetic ? " <b>SYNTHETIC fixture data.</b>" : ""}</p><ul>`
+      + li("Terrain only", CLASS_TEXT[v.terrain])
+      + li("2024 surveyed surface, exact solid columns", exact)
+      + li("2024 surveyed surface, GDAL (comparison)", CLASS_TEXT[v.gdal])
+      + li("Both together (exact)", jointText(v.terrain, v.exact)) + "</ul>";
+    const pdef = registry.overlays.find((o) => o.kind === "precinct" && o.status === "available");
+    if (pdef) {
+      query.precinct = query.precinct || await getJSON(pdef.data).catch(() => null);
+      const hits = query.precinct ? inPolygon(lat, lng, query.precinct) : [];
+      if (hits.length) html += `<p class="small"><b>At the landmark</b> (Capitol Square, ${hits.map((p) => p.variant).join(" and ")}): a destination rule for discovery. The model result above is unchanged, and this says nothing about access or safety.</p>`;
+    }
+    html += `<p class="small">Your tap covers roughly ±${tapFt < 3 ? tapFt.toFixed(1) : Math.round(tapFt)} ft (a fingertip) at this zoom${tapFt > 5 && map.getZoom() < 18 ? "; zoom in to place it precisely" : ""}. Models, not an observation. Data: ${Object.entries(m.sources).filter(([, s]) => s.raster_sha256).map(([k, s]) => `${k} ${s.raster_sha256.slice(0, 10)}…`).join(", ")}.</p></div>`;
+    pop.setContent(html);
+  } catch (err) {
+    pop.setContent(`Could not read the analysis grid here: ${err.message}`);
+  }
 }
 
 async function init() {
@@ -358,9 +452,9 @@ async function init() {
     let layer = null;
     const set = async (on) => {
       try {
-        if (on && !layer) layer = overlayBuilders[def.id](await getJSON(def.data), def);
+        if (on && !layer) layer = overlayBuilders[def.kind || def.id](await getJSON(def.data), def);
         if (layer) (on ? layer.addTo(map) : map.removeLayer(layer));
-        if (def.legend) { on ? overlayLegend.set(def.id, [def.legend, "outline"]) : overlayLegend.delete(def.id); renderOverlayLegend(); }
+        if (def.legend) { on ? overlayLegend.set(def.id, [def.legend, def.swatch || "outline"]) : overlayLegend.delete(def.id); renderOverlayLegend(); }
       } catch (e) { status(`Could not load ${def.title}: ${e.message}`); input.checked = false; }
     };
     input.addEventListener("change", () => set(input.checked));
@@ -375,4 +469,9 @@ async function init() {
     btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "Hide panel" : "Show panel";
   });
 }
-init();
+init().then(() => {
+  if (!registry || !registry.query) return;
+  map.on("click", inspect);
+  const ip = new URLSearchParams(location.search).get("inspect");   // ?inspect=lat,lon (links, review)
+  if (ip) { const [la, lo] = ip.split(",").map(Number); if (isFinite(la) && isFinite(lo)) inspect({ latlng: L.latLng(la, lo) }); }
+});

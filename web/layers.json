@@ -593,5 +593,9 @@
       "surface": true,
       "engine": "exact"
     }
+  },
+  "query": {
+    "dir": "data/query",
+    "note": "Tap the map: the model classes of the 1.5 ft cell at that point, read from the analysis grid, not from the drawn map."
   }
 }

@@ -33,6 +33,8 @@ Writes web/data/tiles/<id>/ and web/data/<id>.meta.json (local only until #8).
 from __future__ import annotations
 
 import argparse
+import resource
+import subprocess
 import json
 import shutil
 import sys
@@ -52,7 +54,9 @@ from class_tiles import cut, hex_rgba  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ZOOMS = range(12, 19)
+HATCH_MIN_ZOOM = 14            # below this, unknown is not drawn at all (decision of 23 Dec; legend says so)
 HATCH_MAX_ZOOM = 15
+BLOCK = 2048                   # px per block side (8 tiles): bounds memory at every zoom
 PERIOD = 6                     # stripe: px 0-1 dark, px 2 light, of every 6 diagonals
 DARK, LIGHT, GROUND = 8, 9, 10
 J = {1: "both_visible", 2: "terrain_only", 3: "unknown", 4: "out_of_range", 5: "inside", 6: "neither",
@@ -83,6 +87,8 @@ def joint(t, s):
 
 def pattern(known, u, n, origin, z):
     """Displayed codes per pixel, and the mask of pixels drawn as unknown."""
+    if z < HATCH_MIN_ZOOM:          # city scale: known classes only; unknown left to closer zooms
+        return known.copy(), np.zeros(known.shape, bool)
     A = u > 0
     F = A & ((u >= n) | (known == 0) | (z > HATCH_MAX_ZOOM))
     # Stripe phase from small broadcast uint8 vectors (full-size int64 index grids need ~2 GB at z18).
@@ -95,6 +101,166 @@ def pattern(known, u, n, origin, z):
     shown[A & (s == 2)] = LIGHT
     paint = F | (A & (s <= 2))
     return shown, paint
+
+
+PAD = 128                      # zero-valued cells around the sources: averages then include empty space
+
+
+def memory_budget_mb(fixed=None):
+    """Memory this run may use: a share of what is free now (or the container limit if lower)."""
+    if fixed:
+        return fixed
+    avail = None
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"):
+                avail = int(line.split()[1]) / 1024
+    except OSError:
+        pass
+    for limit in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            v = open(limit).read().strip()
+            if v != "max":
+                avail = min(avail or 1e12, int(v) / 2 ** 20)
+        except (OSError, ValueError):
+            pass
+    return max(256, 0.5 * (avail or 2048))
+
+
+def plan(budget_mb):
+    """Block side and GDAL limits for a budget, from what is resident now plus measured costs per
+    block pixel (23 Dec, z18, 4096 px block): Python ~42 B, gdalwarp -r average ~75 B (-wm 256)."""
+    try:
+        rss_mb = int(open("/proc/self/statm").read().split()[1]) * resource.getpagesize() / 2 ** 20
+    except OSError:
+        rss_mb = 700
+    gdal_mb = int(min(256, max(32, budget_mb / 8)))
+    per_px = 48 + 80
+    side = int((max(budget_mb - rss_mb, 64) * 2 ** 20 / per_px) ** 0.5) // 256 * 256
+    return {"block_px": int(min(max(side, 256), 4096)), "gdal_cache_mb": gdal_mb, "warp_mb": gdal_mb,
+            "budget_mb": round(budget_mb), "resident_mb": round(rss_mb)}
+
+
+def write_sources(native, tr, crs, work):
+    """The per-cell inputs to every zoom's warp, written once per layer and padded with zeros."""
+    unk = native == vs.UNKNOWN
+    ptr = tr * rasterio.Affine.translation(-PAD, -PAD)
+    pad = lambda a: np.pad(a, PAD)  # noqa: E731
+    paths = {"known": work / "_known.tif", "un": work / "_un.tif"}
+    kw = dict(driver="GTiff", width=native.shape[1] + 2 * PAD, height=native.shape[0] + 2 * PAD, dtype="uint8",
+              crs=crs, transform=ptr, compress="deflate", tiled=True)
+    with rasterio.open(paths["known"], "w", count=1, nodata=0, **kw) as o:
+        o.write(pad(np.where(unk, 0, native).astype(np.uint8)), 1)
+    with rasterio.open(paths["un"], "w", count=2, **kw) as o:      # no nodata: padding counts as empty
+        o.write(pad(unk.astype(np.uint8)), 1)
+        o.write(pad(((native > 0) & ~unk).astype(np.uint8)), 2)
+    paths["crs"], paths["cell_area"] = crs, abs(tr.a * tr.e)
+    return paths
+
+
+def warp_block(paths, te, res, work, limits=None):
+    """known (mode) and u, n (native cells per pixel) on one block of zoom z's pixel grid.
+
+    u and n come from an area-weighted average over the zero-padded sources, times each
+    pixel's area in native cells: the same counts as -r sum, which needs ~40x the memory."""
+    limits = limits or {"gdal_cache_mb": 128, "warp_mb": 128}
+    common = ["-q", "-overwrite", "-t_srs", "EPSG:3857", "-te", *[repr(float(v)) for v in te],
+              "-tr", repr(res), repr(res), "-et", "0", "-wm", str(limits["warp_mb"]),
+              "--config", "GDAL_CACHEMAX", str(limits["gdal_cache_mb"])]
+    out = {}
+    for name, extra in (("known", ["-r", "mode", "-dstnodata", "0"]), ("un", ["-r", "average", "-ot", "Float32"])):
+        dst = work / f"_{name}_m.tif"
+        subprocess.run(["gdalwarp", *common, *extra, str(paths[name]), str(dst)], check=True)
+        with rasterio.open(dst) as d:
+            out[name] = d.read()
+        dst.unlink()
+    # Native cells per pixel, row by row (Mercator pixel area in the native CRS varies with latitude).
+    to_nat = pyproj.Transformer.from_crs("EPSG:3857", paths["crs"], always_xy=True)
+    h = out["un"].shape[1]
+    yc = te[3] - (np.arange(h) + 0.5) * res
+    xc = np.full(h, (te[0] + te[2]) / 2)
+    xa, ya = to_nat.transform(xc - res / 2, yc - res / 2)
+    xb, yb = to_nat.transform(xc + res / 2, yc - res / 2)
+    xd, yd = to_nat.transform(xc - res / 2, yc + res / 2)
+    cells = np.abs((xb - xa) * (yd - ya) - (yb - ya) * (xd - xa)) / paths["cell_area"]
+    un = np.nan_to_num(out["un"]) * cells[None, :, None].astype(np.float32)
+    return out["known"][0], un[0], un[1]
+
+
+def zoom_grid(shape, tr, to_merc, z):
+    """Zoom z's tile-aligned pixel grid over the raster: res, top-left, size and pixel origin."""
+    res = 2 * UZ.ORIGIN / 2 ** z / 256
+    w, h = shape[1] * tr.a, shape[0] * -tr.e
+    xs, ys = to_merc.transform([tr.c, tr.c + w, tr.c, tr.c + w], [tr.f, tr.f, tr.f - h, tr.f - h])
+    q = res * 256
+    x0 = -UZ.ORIGIN + np.floor((min(xs) + UZ.ORIGIN) / q) * q
+    y1 = UZ.ORIGIN - np.floor((UZ.ORIGIN - max(ys)) / q) * q
+    W = int(round((-UZ.ORIGIN + np.ceil((max(xs) + UZ.ORIGIN) / q) * q - x0) / res))
+    H = int(round((y1 - (UZ.ORIGIN - np.ceil((UZ.ORIGIN - min(ys)) / q) * q)) / res))
+    px0, py0 = int(round((x0 + UZ.ORIGIN) / res)), int(round((UZ.ORIGIN - y1) / res))
+    return res, x0, y1, W, H, px0, py0
+
+
+class Progress:
+    """One bar over the whole run, weighted by pixels: in place on a terminal, a line per step in a log."""
+
+    def __init__(self, total_px, label):
+        self.total, self.done, self.t0, self.label = max(total_px, 1), 0, time.perf_counter(), label
+        self.tty = sys.stdout.isatty()
+
+    def step(self, px, note):
+        self.done += px
+        f = self.done / self.total
+        el = time.perf_counter() - self.t0
+        eta = el / f - el if f > 0 else 0
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        bar = "#" * int(30 * f) + "-" * (30 - int(30 * f))
+        line = (f"{self.label} [{bar}] {100 * f:5.1f}%  {note}  elapsed {el / 60:4.1f} min  "
+                f"eta {eta / 60:4.1f} min  python peak {rss:.0f} MB")
+        print(("\r" + line) if self.tty else line, end="" if self.tty else "\n", flush=True)
+
+    def close(self):
+        if self.tty:
+            print(flush=True)
+
+
+def build_zoom(paths, shape, tr, to_merc, z, keys, pal, outdir, work, block=BLOCK, limits=None, progress=None):
+    """Tiles and display metrics for one zoom, a block at a time (1 px halo for neighbour tests)."""
+    res, x0, y1, W, H, px0, py0 = zoom_grid(shape, tr, to_merc, z)
+    nblocks = -(-W // block) * -(-H // block)
+    k = 0
+    acc = {k: 0.0 for k in ("U", "N", "u_unmarked", "n_paint", "n_marked", "A", "speck", "paint_area")}
+    shown_area = {code: 0.0 for code in keys}
+    tiles = size = 0
+    for by in range(0, H, block):
+        for bx in range(0, W, block):
+            bw, bh = min(block, W - bx), min(block, H - by)
+            te = (x0 + (bx - 1) * res, y1 - (by + bh + 1) * res, x0 + (bx + bw + 1) * res, y1 - (by - 1) * res)
+            known, u, n = warp_block(paths, te, res, work, limits)
+            grid, paint = pattern(known, u, n, (px0 + bx - 1, py0 + by - 1), z)
+            A = u > 0
+            marked = paint | (A & UZ.neighbours(paint))
+            speck = A & ~UZ.neighbours(A)
+            I = (slice(1, 1 + bh), slice(1, 1 + bw))
+            u, n, A, paint, marked, speck, grid = u[I], n[I], A[I], paint[I], marked[I], speck[I], grid[I]
+            area = u + n
+            acc["U"] += float(u.sum()); acc["N"] += float(n.sum())
+            acc["u_unmarked"] += float(u[~marked].sum()); acc["n_paint"] += float(n[paint].sum())
+            acc["n_marked"] += float(n[marked].sum()); acc["A"] += int(A.sum()); acc["speck"] += int(speck.sum())
+            acc["paint_area"] += float(area[paint].sum())
+            for code in keys:
+                shown_area[code] += float(area[grid == code].sum())
+            t, b = cut(grid, (px0 + bx, py0 + by), z, pal, outdir)
+            tiles += t; size += b
+            k += 1
+            if progress:
+                progress.step(bw * bh, f"z{z} block {k}/{nblocks} ({block} px), {tiles} tiles")
+    m = {"unknown_not_marked": acc["u_unmarked"] / acc["U"] if acc["U"] > 0 else None,
+         "known_painted_unknown": acc["n_paint"] / acc["N"],
+         "known_inside_marked_pixels": acc["n_marked"] / acc["N"],
+         "pixels_with_unknown": int(acc["A"]),
+         "speckle_share_of_unknown_pixels": acc["speck"] / max(acc["A"], 1)}
+    return m, shown_area, acc["paint_area"], tiles, size, (W, H)
 
 
 def palette(class_set, keys):
@@ -126,6 +292,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--layers", default=",".join(LAYERS))
     ap.add_argument("--web-data", type=Path, default=ROOT / "web/data")
+    ap.add_argument("--zooms", default="", help="comma-separated zooms to rebuild (default: all)")
+    ap.add_argument("--block", type=int, default=0, help="fixed block side in px, multiple of 256 (default: adaptive)")
+    ap.add_argument("--memory-mb", type=float, default=0, help="memory budget (default: half of what is free)")
     a = ap.parse_args()
     reg = json.loads((ROOT / "web/layers.json").read_text())
     d1, d2, dx = ROOT / "data/derived/slice1", ROOT / "data/derived/slice2", ROOT / "data/derived/solid_column"
@@ -155,29 +324,52 @@ def main():
             native, keys = t_arr, SINGLE
         pal = palette(reg["classSets"][set_name], keys)
         out = a.web_data / "tiles" / lid
-        if out.exists():
+        zooms = [int(z) for z in a.zooms.split(",")] if a.zooms else list(ZOOMS)
+        meta_path = a.web_data / f"{lid}.meta.json"
+        per_zoom = {}
+        if a.zooms and meta_path.exists():          # partial rebuild: keep the other zooms' records
+            per_zoom = json.loads(meta_path.read_text())["display"]["per_zoom"]
+        for z in zooms:
+            shutil.rmtree(out / str(z), ignore_errors=True)
+        if not a.zooms and out.exists():
             shutil.rmtree(out)
-        out.mkdir(parents=True)
+        out.mkdir(parents=True, exist_ok=True)
         to_merc = pyproj.Transformer.from_crs(crs, "EPSG:3857", always_xy=True)
-        per_zoom, t0 = {}, time.perf_counter()
+        native_cells = {code: int((native == code).sum()) for code in keys}
+        t0 = time.perf_counter()
+        total_px = sum(g[3] * g[4] for g in (zoom_grid(native.shape, tr, to_merc, z) for z in zooms))
+        prog = Progress(total_px, lid)
+        plans = {}
         with tempfile.TemporaryDirectory(dir=ROOT / "data/derived") as tmp:
-            for z in ZOOMS:
-                known, u, n, origin, _ = UZ.warp_grids(native, tr, crs, z, Path(tmp), to_merc, snap=256)
-                grid, paint = pattern(known, u, n, origin, z)
-                m = UZ.metrics(u, n, u > 0, paint)
+            paths = write_sources(native, tr, crs, Path(tmp))
+            for z in zooms:
+                tz = time.perf_counter()
+                # Adaptive: block size and GDAL limits from the memory free at the start of each zoom.
+                limits = plan(memory_budget_mb(a.memory_mb))
+                if a.block:
+                    limits["block_px"] = a.block
+                plans[str(z)] = limits
+                if not prog.tty:
+                    print(f"{lid} z{z}: budget {limits['budget_mb']} MB -> block {limits['block_px']} px, "
+                          f"gdal cache/warp {limits['gdal_cache_mb']} MB", flush=True)
+                m, shown_area, paint_area, tiles, size, wh = build_zoom(
+                    paths, native.shape, tr, to_merc, z, keys, pal, out, Path(tmp),
+                    block=limits["block_px"], limits=limits, progress=prog)
                 # Class fidelity, by area: native cells under pixels shown as each class, over that
                 # class's native cells (1 = exact; >1 exaggerated; <1 lost to other classes).
-                area = u + n
-                fid = {}
-                for code, key in keys.items():
-                    nat = int((native == code).sum())
-                    if nat and key not in ("unknown", "out_of_range"):
-                        fid[key] = round(float(area[grid == code].sum()) / nat, 3)
-                fid["unknown"] = round(float(area[paint].sum()) / max(int((native == vs.UNKNOWN).sum()), 1), 2)
+                fid = {keys[c]: round(shown_area[c] / native_cells[c], 3) for c in keys
+                       if native_cells[c] and keys[c] not in ("unknown", "out_of_range")}
+                fid["unknown"] = round(paint_area / max(native_cells.get(vs.UNKNOWN, 0), 1), 2)
                 m["shown_area_over_native_area"] = fid
-                tiles, size = cut(grid, origin, z, pal, out)
-                per_zoom[str(z)] = {"treatment": "hatch" if z <= HATCH_MAX_ZOOM else "fill", **m,
-                                    "tiles": tiles, "bytes": size}
+                treat = "none" if z < HATCH_MIN_ZOOM else "hatch" if z <= HATCH_MAX_ZOOM else "fill"
+                per_zoom[str(z)] = {"treatment": treat, **m, "tiles": tiles, "bytes": size,
+                                    "pixels": list(wh), "seconds": round(time.perf_counter() - tz, 1)}
+                if not prog.tty:
+                    print(f"{lid} z{z} done: {treat}, {tiles} tiles, {per_zoom[str(z)]['seconds']} s", flush=True)
+        prog.close()
+        peak = {"self_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
+                "largest_gdalwarp_mb": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024),
+                "plans": plans}
         counts = {keys[k]: int((native == k).sum()) for k in keys}
         land_counts = {keys[k]: int(((native == k) & land).sum()) for k in keys}
         total = int(native.size)
@@ -189,14 +381,18 @@ def main():
                            "raster_sha256": sources[-1]["raster_sha256"],
                            "slice2_manifest_sha256": next((s["manifest_sha256"] for s in sources
                                                            if "slice2" in s["manifest"]), None)},
-                "display": {"tiles": f"z{min(ZOOMS)}-z{max(ZOOMS)} built per zoom from native classes",
-                            "unknown": f"dark/light stripes; over the known class to z{HATCH_MAX_ZOOM} where the "
-                                       f"pixel is mostly known, on a light ground otherwise and from z{HATCH_MAX_ZOOM + 1}",
-                            "per_zoom": per_zoom, "seconds": round(time.perf_counter() - t0, 1)},
+                "display": {"tiles": f"z{min(ZOOMS)}-z{max(ZOOMS)} built per zoom from native classes, "
+                                     "in blocks sized from free memory (see peak_memory.plans)",
+                            "unknown": f"not drawn below z{HATCH_MIN_ZOOM}; dark/light stripes over the known class "
+                                       f"to z{HATCH_MAX_ZOOM} where the pixel is mostly known, on a light ground "
+                                       f"otherwise and from z{HATCH_MAX_ZOOM + 1}; from z{HATCH_MAX_ZOOM + 1} every "
+                                       f"pixel touching an unknown cell is drawn unknown (about 2.2x its area at z18)",
+                            "per_zoom": dict(sorted(per_zoom.items(), key=lambda kv: int(kv[0]))),
+                            "seconds_this_run": round(time.perf_counter() - t0, 1), "peak_memory": peak},
                 "text_summary": summary(lid, land_counts, int(land.sum()))}
         (a.web_data / f"{lid}.meta.json").write_text(json.dumps(meta, indent=1, allow_nan=False))  # browsers reject NaN
         print(lid, {k: v for k, v in land_counts.items() if v}, f"{sum(v['bytes'] for v in per_zoom.values()) / 1e6:.1f} MB",
-              f"{meta['display']['seconds']} s", flush=True)
+              f"{meta['display']['seconds_this_run']} s", peak, flush=True)
 
 
 def summary(lid, c, land):
