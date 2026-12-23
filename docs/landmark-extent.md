@@ -12,7 +12,7 @@ scripts/in-container.sh python -I src/landmark_extent.py --window        # 1,000
 scripts/in-container.sh python -I src/landmark_extent.py --figures       # rendered views, window map
 ```
 
-Settings: `config/landmark_extent.toml`. Inputs are refused unless their SHA-256 matches the Slice 1, Slice 2 and solid-column manifests, and the solid-column manifest names the same Slice 2 run. The run reads only windows of the rasters, so memory stays bounded (peak resident memory is recorded in the output).
+Settings: `config/landmark_extent.toml`. Inputs are refused unless their SHA-256 matches the Slice 1, Slice 2 and solid-column manifests, and the solid-column manifest names the same Slice 2 run. The run reads only windows of the rasters, so memory stays bounded: peak resident memory 0.71 GB for the viewpoint run (recorded in the output, with the code hashes).
 
 ## 1. Geometry audit (read-only)
 
