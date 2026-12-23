@@ -1,9 +1,7 @@
 # Build and publish the static viewer to GitHub Pages.
 #
-# Publishes ONLY a synthetic fixture: real derived geographic data is not
-# published until its redistribution terms are confirmed
-# (docs/data-sources.md, open item 1). build_site.py refuses real data
-# without --allow-derived-data, which this workflow never passes.
+# The committed release lock defaults to null, which builds the synthetic
+# fixture. Only a default-branch run may fetch a pinned, approved release.
 #
 # The expensive GIS analysis (src/slice1.py) is NOT run here. Interface
 # changes rebuild in about a minute without downloading any source data.
@@ -44,7 +42,7 @@ jobs:
         run: /opt/venv/bin/python -I -m pytest -q -p no:cacheprovider tests
 
   build:
-    name: Build static site (synthetic fixture)
+    name: Build static site
     runs-on: ubuntu-latest
     needs: test
     container:
@@ -56,22 +54,17 @@ jobs:
           apt-get update && apt-get install -y --no-install-recommends python3-venv python3-pip
           python3 -m venv /opt/venv
           /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
-      - name: Build
-        run: /opt/venv/bin/python -I src/build_site.py --out _site --fixture
-      - name: Confirm only synthetic data is in the artifact
+      - name: Build and verify the selected site
+        env:
+          ALLOW_RELEASE: ${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: |
-          /opt/venv/bin/python -I - <<'EOF'
-          import json, pathlib
-          site = pathlib.Path("_site")
-          meta = json.loads((site / "data/terrain-only.meta.json").read_text())
-          assert meta["synthetic"] is True, "non-synthetic data in Pages build"
-          tifs = list(site.rglob("*.tif"))
-          assert not tifs, f"raster files in Pages build: {tifs}"
-          print("ok: synthetic fixture only")
-          EOF
+          set --
+          if [ "$ALLOW_RELEASE" = true ]; then set -- --real-allowed; fi
+          /opt/venv/bin/python -I src/release_bundle.py pages --repository "$GITHUB_REPOSITORY" --out _site "$@"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           path: _site
 

@@ -1,0 +1,22 @@
+Capitol Views — elevation and display data
+
+Elevation source: U.S. Geological Survey 3D Elevation Program, Dane County,
+Wisconsin, 2024 (WI_5County_B24). Produced by NV5 Geospatial under contract
+140G0221D0012, task order 140G0224F0128. Distributed via WisconsinView and
+the Wisconsin State Cartographer's Office, UW–Madison.
+
+Source records
+https://geodiscovery.uwm.edu/catalog/5ea20e81-c7c8-4b79-b1bd-e15aea692a10
+https://geodiscovery.uwm.edu/catalog/2b312441-7bf8-4ead-9494-261dfe944c9b
+https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Metadata/Metadata.zip
+
+Visibility analysis, display data and atlas by Capitol Views. The results
+represent modeled lines of sight to a working point near the statue tip.
+The surveyed-surface model treats leaf-off returns as solid columns.
+Interpretation is subject to survey age, model and display resolution,
+gap assumptions, and field validation.
+
+The map requests OpenStreetMap basemap tiles separately. Basemap data
+© OpenStreetMap contributors, https://www.openstreetmap.org/copyright.
+No OSM tiles, footprints or candidate-viewpoint records are in this data
+bundle. The project software license is separate from source data terms.
