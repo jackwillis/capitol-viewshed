@@ -246,3 +246,15 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
   - new experimental overlay `wide-dome` version `dome-1` (docs/wide-area.md), off by default.
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8028373941). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-13 lock (`3eb129a3…1aa6`).
+
+## Published: atlas-v2-landmark-15 (24 December 2026)
+
+- **Release:** `atlas-v2-landmark-15`, asset `capitol-atlas.zip`.
+  - 46,490 files; 32,276,501 bytes; SHA-256 `11e92ac5d6f1c2a12c37d9369770e2a2e0dc13466fffe8c1a1e3900bb0c449c9`.
+  - Profile `combined-exact-landmark-strip-wide-dome`.
+- **Contents:**
+  - atlas-v2, landmark snapshot-12 and the strip `strip-1` byte-identical;
+  - `wide-tip` version `wide-3`, to about 6 miles;
+  - `wide-dome` version `dome-2`, 18 windows (docs/wide-area.md).
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8033167315). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-14 lock (`2cfe6b37…993d`).
