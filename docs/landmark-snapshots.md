@@ -102,6 +102,7 @@ Raw solid angles stay in the local store.
 | snapshot-6 | + northwest_square, west_wash_north, west_wash_south | 430,074 (12.23%) | 3,085,551 | `81f07b0c…8fd3` (with strip-1) |
 | snapshot-7 | + east_wash_north, east_wash_south | 466,434 (13.27%) | 3,049,191 | `8ba6948f…fd14` (with strip-1) |
 | snapshot-8 | + east_wash_outer_west, east_wash_outer_east | 520,542 (14.81%) | 2,995,083 | `13a2b278…2d91` (with strip-1) |
+| snapshot-9 | + west_wash_far, west_wash_far_north, west_wash_far_south | 604,209 (17.19%) | 2,911,416 | `efa40cda…7a24` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -297,3 +298,23 @@ the analysis area's north edge, where the strip overlay continues.
 
 Block status in snapshot-8: measured 53,815; blocked 218,580; not in view 2,694; inside 243,928;
 unknown 1,525; water-tagged 18,094.
+
+## Snapshot-9 (published as atlas-v2-landmark-9)
+
+West Washington Avenue one window beyond the West Washington window, with both flanks, so the
+avenue is a continuous band like East Washington.
+
+| Window | Size | Evaluated | Eye inside | Wall, 4 workers | Largest process |
+|---|---|---|---|---|---|
+| west_wash_far (on the avenue, ~3,300–4,800 ft) | 1,002 × 1,002 ft | 20,051 | 7,838 | 329 s | 403 MB |
+| west_wash_far_north (west of the West Washington window) | 1,002 × 1,002 ft | 15,284 | 12,605 | 225 s | 403 MB |
+| west_wash_far_south (south of the West Washington window) | 1,002 × 1,002 ft | 14,936 | 12,953 | 228 s | 403 MB |
+
+- All three 1-in-5 samples are bit-identical to `run_windows`. No lake cells.
+- Total PSS over the parent and all workers peaked at 617 MB, and no pages were swapped out.
+- The proof is in `snapshots/incremental_proof_snapshot-9.json`: 3,966 of 4,161 tiles are
+  byte-identical, all 195 changed tiles overlap the new windows, and the water overlay is
+  identical.
+
+Block status in snapshot-9: measured 56,340; blocked 266,097; not in view 2,761; inside 277,324;
+unknown 1,687; water-tagged 18,094.

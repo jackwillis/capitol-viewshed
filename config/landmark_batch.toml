@@ -142,3 +142,21 @@ key = "east_wash_outer_east"
 name = "Southeast flank of East Washington Avenue beyond the East Washington window (1,002 x 1,002 ft)"
 bounds = [823488.0, 484056.0, 824490.0, 485058.0]   # blocks [157, 1498, 323, 1664]
 tag_water = true
+
+# Snapshot-9 windows: West Washington Avenue one window beyond the West Washington window, with
+# both flanks, so the avenue is a continuous band like East Washington, same rules.
+
+[[windows]]
+key = "west_wash_far"
+name = "West Washington Avenue beyond the West Washington window, ~3,300-4,800 ft from the dome, 1,000 ft window"
+bounds = [817854.0, 479610.0, 818856.0, 480612.0]   # blocks [898, 559, 1064, 725]
+
+[[windows]]
+key = "west_wash_far_north"
+name = "North flank of West Washington Avenue, west of the West Washington window, 1,000 ft window"
+bounds = [817854.0, 480612.0, 818856.0, 481614.0]   # blocks [731, 559, 897, 725]
+
+[[windows]]
+key = "west_wash_far_south"
+name = "South flank of West Washington Avenue, south of the West Washington window, 1,000 ft window"
+bounds = [818856.0, 479610.0, 819858.0, 480612.0]   # blocks [898, 726, 1064, 892]
