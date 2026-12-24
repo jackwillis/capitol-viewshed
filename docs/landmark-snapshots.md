@@ -97,6 +97,7 @@ Raw solid angles stay in the local store.
 | snapshot-1 | square, east_washington, west_washington, shoreline_olin | 111,556 (3.17%) | 3,404,069 | `9f259a47…3030` |
 | snapshot-2 | + state_street | 139,445 (3.97%) | 3,376,180 | `f4116446…a8c` |
 | snapshot-3 | + state_street_east, north_square, king_street | 216,432 (6.16%) | 3,299,193 | `284c4982…7eef` |
+| snapshot-4 | + east_main, south_square, east_wash_inner, mendota_shore | 322,811 (9.18%) | 3,192,814 | `cfbc94d8…b378` |
 
 Block status in snapshot-2:
 
@@ -187,4 +188,23 @@ unknown 688; water (measured) 14,306.
 `package` now also refuses a bundle when the viewer's experimental group note does not state the
 snapshot's window count and share ("eight small windows only (about 6% of the analysis area)").
 Update that note in `web/layers.json` with each new snapshot.
+
+## Snapshot-4 (published as atlas-v2-landmark-3)
+
+| Window | Evaluated | On water | Eye inside | Wall, 12 workers |
+|---|---|---|---|---|
+| east_main | 12,147 | 0 | 15,742 | 74 s |
+| south_square | 13,147 | 0 | 14,742 | 81 s |
+| east_wash_inner (816 ft wide, up to the East Washington window) | 12,788 | — | 9,924 | 81 s |
+| mendota_shore | 17,419 | 3,773 | 10,470 | 125 s |
+
+- Each window's 1-in-5 sample is bit-identical to `run_windows`, including 164 lake points.
+- The largest worker held 55 MB; swap on the host did not grow.
+- The build reused the eight earlier regions and did not import the renderer.
+- The proof is in `snapshots/incremental_proof_snapshot-4.json`: 3,906 of 4,161 tiles are
+  byte-identical and all 255 changed tiles overlap the new windows. The water overlay changes
+  because the Mendota window adds lake points.
+
+Block status in snapshot-4: measured 41,797; blocked 129,717; not in view 2,331; inside 148,067;
+unknown 899; water (measured) 18,088.
 

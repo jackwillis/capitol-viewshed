@@ -58,3 +58,28 @@ bounds = [820668.0, 483336.0, 821670.0, 484338.0]   # blocks [277, 1028, 443, 11
 key = "king_street"
 name = "Southeast of the Square, King Street and South Pinckney toward Lake Monona, 1,000 ft window"
 bounds = [821670.0, 481332.0, 822672.0, 482334.0]   # blocks [611, 1195, 777, 1361]
+
+# Snapshot-4 windows, same rules. Lake cells are tagged wherever a window may reach a shore.
+
+[[windows]]
+key = "east_main"
+name = "East of the Square, East Main and East Wilson Streets, 1,000 ft window"
+bounds = [821670.0, 482334.0, 822672.0, 483336.0]   # blocks [444, 1195, 610, 1361]
+tag_water = true
+
+[[windows]]
+key = "south_square"
+name = "South of the Square, toward Monona Terrace and the Lake Monona shore, 1,000 ft window"
+bounds = [820668.0, 481332.0, 821670.0, 482334.0]   # blocks [611, 1028, 777, 1194]
+tag_water = true
+
+[[windows]]
+key = "east_wash_inner"
+name = "East Washington Avenue, 1,000-1,700 ft from the dome: 816 ft wide, up to the East Washington window"
+bounds = [821670.0, 483336.0, 822486.0, 484338.0]   # blocks [277, 1195, 443, 1330]
+
+[[windows]]
+key = "mendota_shore"
+name = "North toward the Lake Mendota shore at James Madison Park and East Gorham Street, 1,000 ft window"
+bounds = [820668.0, 484338.0, 821670.0, 485340.0]   # blocks [110, 1028, 276, 1194]
+tag_water = true

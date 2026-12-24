@@ -41,3 +41,21 @@ regions = [
   { window = "north_square",      run = "full_shared-chords_w12_b16" },
   { window = "king_street",       run = "full_shared-chords_w12_b16" },
 ]
+
+[[snapshots]]
+id = "snapshot-4"
+previous = "snapshot-3"
+regions = [
+  { window = "square",            run = "full_shared-chords_w6_b16" },
+  { window = "east_washington",   run = "full_shared-chords_w6_b16" },
+  { window = "west_washington",   run = "full_shared-chords_w12_b16" },
+  { window = "shoreline_olin",    run = "full_shared-chords_w12_b16" },
+  { window = "state_street",      run = "full_shared-chords_w12_b16" },
+  { window = "state_street_east", run = "full_shared-chords_w12_b16" },
+  { window = "north_square",      run = "full_shared-chords_w12_b16" },
+  { window = "king_street",       run = "full_shared-chords_w12_b16" },
+  { window = "east_main",         run = "full_shared-chords_w12_b16" },
+  { window = "south_square",      run = "full_shared-chords_w12_b16" },
+  { window = "east_wash_inner",   run = "full_shared-chords_w12_b16" },
+  { window = "mendota_shore",     run = "full_shared-chords_w12_b16" },
+]
