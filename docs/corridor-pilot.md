@@ -297,3 +297,129 @@ as "not computed" and uncomputed ground beside the strip keeps the veil. Its leg
 classes under a heading, and "About this experimental layer" holds the methods, limitations and
 version. It is off by default and never changes the atlas default.
 
+
+## 1.5 ft vs vendor 3 ft on identical strip points (2026-12-23)
+
+Outside the analysis area the only surveyed surface is the vendor's 3 ft MSHR. This pilot asks
+what that surface does to the answers when everything else is held fixed. It runs the strip
+points that lie inside the analysis area, where both surfaces exist. The script is
+`src/corridor_resolution.py`; results are local, in `data/derived/corridor_resolution/`.
+
+**Observers.**
+- All 3,928 `strip-1` points inside the analysis area. They lie 4,000–4,700 ft from the dome,
+  within 100 ft of US 151; the strip leaves the area at its north edge.
+- They are the same cells as phase (0, 0) landmark observers, so both computations below use
+  identical observers.
+
+**Statue-tip line.**
+- `corridor_strip.classify`, unchanged.
+- Run on Slice 2 (`Context()`) and on the vendor raster (`Context(force_mshr=True)`; the
+  Capitol's ±120 ft stays from Slice 2 in both).
+- Both gap scenarios, "unknown" where they differ.
+- Checks: the Slice 2 answers equal the saved strip-1 answers at all 3,928 points; the terrain
+  answers are identical on both.
+
+**Dome extent.**
+- `landmark_batch` (engine shared-chords, 4 workers) on the same cells.
+- Surface outside the Capitol mask: the Slice 2 "gaps filled" surface, or the vendor "gaps
+  filled" surface (`landmark_resolution.vendor`).
+- Each run took about 190–200 CPU-seconds (0.066 s per evaluated observer on both) and under a
+  minute of wall time.
+- The two dome runs' `run.json` record commit `fba4ad1`, made before this script was committed.
+  Their run keys hash the five measurement files, which are unchanged since then.
+
+### Disagreements, both directions
+
+Statue-tip line (3,928 points):
+
+| Slice 2 → vendor | Points |
+|---|---|
+| blocked → blocked | 2,041 |
+| eye inside → eye inside | 894 |
+| visible → visible | 654 |
+| unknown → unknown | 7 |
+| **blocked → eye inside** | 200 |
+| **visible → blocked** | 96 |
+| **unknown → eye inside / blocked** | 14 / 11 |
+| **visible → eye inside** | 9 |
+| **unknown → visible** | 2 |
+
+- 91.5% agree.
+- The vendor surface hides the tip at 105 of the 761 points where Slice 2 shows it (14%).
+- The reverse, vendor visible where Slice 2 is not, happens twice, both from Slice 2 "unknown".
+- Where both block, the vendor's nearest blocker is closer to the observer: median 59 ft against
+  74 ft, nearer at 57% of points.
+
+Dome extent (2,801 points evaluated on both surfaces):
+
+| Slice 2 → vendor | Points |
+|---|---|
+| blocked → blocked | 1,914 |
+| inside → inside | 914 |
+| measured → measured | 708 |
+| **blocked → inside** | 198 |
+| **measured → blocked** | 169 |
+| **measured → inside** | 11 |
+| **unknown → blocked / measured / inside** | 6 / 4 / 1 |
+| **inside → blocked** | 3 |
+
+- No blocked point became measured.
+- 180 of 877 measured points (21%) are lost.
+- Where Slice 2 measured, the vendor share of the dome group visible is 13.6 percentage points
+  lower on average.
+- Visible solid angle, mean over matched points:
+  - dome group −21%;
+  - statue −13%;
+  - upper dome −16%;
+  - drum −26%;
+  - wings and body −40%.
+- Points with more visible on the vendor surface: 0.1–3% per part.
+
+### Missing coverage along the full sightline
+
+Checked on every statue-tip line, for each surface. For the dome extent, the lines from the
+observer to the dome axis and ±30 and 60 ft across it were checked.
+
+- **Tiles and DEM.**
+  - No line crosses a missing tile or a DEM nodata cell on either surface.
+  - Two vendor tiles in the dome runs' read window are missing (`819483`, `823481`), but no
+    observer's dome lines cross them. Their cells took the 1.5 ft surface, and the check would
+    have flagged any observer that depended on them.
+- **No-return cells.** These are cells where the survey recorded no return; the gap scenarios
+  fill them.
+  - Slice 2 has them on every line: median 26 ft of line, longest run 38 ft. 3,917 lines have
+    some within 500 ft of the observer.
+  - The vendor raster has them on 39% of lines: median 0 ft, longest run 13 ft. A 3 ft
+    maximum cell has a value if any return fell in it.
+  - So the vendor's "unknown" class (gap scenarios disagree) is rarer: 7 points against 34.
+    That is a coarser grid, not more certain data.
+- **The existing strip outside the area.** Its 192,712 points already pass this check: no line
+  was "missing obstruction data" or "no elevation data". Their lines are mixed:
+  - Within roughly the last 4,000–4,700 ft before the dome (the analysis area), they use
+    Slice 2.
+  - Nearer the observer, they use the vendor raster.
+  - Most lines are closed within 150 ft of the observer, so the vendor portion decides most
+    answers.
+
+### Decision: how to label the first out-of-area preview
+
+1. **A separate, named model.** Call it "3 ft vendor surface, outside the analysis area". Do not
+   stitch it into the 1.5 ft landmark layers as if it were the same model, and do not count it
+   in the analysis area's coverage percentage. Draw the analysis-area edge as a visible seam.
+2. **State the direction of the bias in the legend.** In the matched test, the coarser surface
+   almost never showed more of the dome than the 1.5 ft model (2 of 3,928 tip lines; no dome
+   point). It hid the dome at about one in five points the 1.5 ft model measured, and showed
+   about 14 points less of the dome where both measured. Visible points are likely to be visible
+   in the finer model too. Hidden and eye-inside points are uncertain: 20% of the vendor's
+   eye-inside tip points (223 of 1,117) and 5% of its blocked ones (107 of 2,148) were not so in Slice 2.
+3. **Say that "unknown" is under-reported** on the coarser surface.
+4. **Say that sightlines are mixed:** vendor near the observer, 1.5 ft inside the analysis area.
+5. **Flag missing data per point.** A point whose line crosses a missing tile or DEM nodata is
+   shown as unknown (missing data), never as hidden. Every new out-of-area window must have all
+   the tiles its lines cross in the fetch plan before it is run.
+
+**Limits.**
+- One segment, 4,000–4,700 ft from the dome, on a downtown arterial. Suburban and open ground
+  toward Sun Prairie may respond differently to a coarser surface.
+- The 1.5 ft model is the reference, not ground truth.
+- No fieldwork; no out-of-area run was started.

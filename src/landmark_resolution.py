@@ -53,8 +53,11 @@ def pooled(P, how):
     return np.where(P.mask, P.full, np.fmax(out, P.dem)).astype(np.float32)
 
 
-def vendor(P):
-    """The vendor 3 ft surface (strip processing), on P's 1.5 ft grid; the Capitol unchanged."""
+def vendor(P, allow_holes=False):
+    """The vendor 3 ft surface (strip processing), on P's 1.5 ft grid; the Capitol unchanged.
+
+    With allow_holes, cells in missing vendor tiles take P.full (the 1.5 ft surface) and the hole mask is
+    returned too, so callers can flag observers whose sightlines cross a hole."""
     import corridor_pilot as CP
     import corridor_run as CR
     plan = json.loads((CR.OUT / "plan.json").read_text())
@@ -74,14 +77,19 @@ def vendor(P):
             continue
         t = S.surface(n, "gaps filled")
         if t is None:
+            if allow_holes:
+                continue
             raise SystemExit(f"vendor tile {n} missing: this window cannot be compared")
         r0 = int(round((y1 - (ty + CP.TILE)) / 1.5)); c0 = int(round((tx - x0) / 1.5))
         rs, cs = max(0, r0), max(0, c0)
         re, ce = min(H, r0 + t.shape[0]), min(W, c0 + t.shape[1])
         out[rs:re, cs:ce] = t[rs - r0:re - r0, cs - c0:ce - c0]
-    if np.isnan(out[~P.mask]).any():
+    holes = np.isnan(out) & ~P.mask
+    if holes.any() and not allow_holes:
         raise SystemExit("vendor surface has holes in this window")
-    return np.where(P.mask, P.full, np.fmax(out, P.dem)).astype(np.float32)
+    out = np.where(holes, P.full, out)
+    surf = np.where(P.mask, P.full, np.fmax(out, P.dem)).astype(np.float32)
+    return (surf, holes) if allow_holes else surf
 
 
 def classes(d):
