@@ -162,3 +162,13 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8018733053). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-5 lock (`f426c0b1…c580`).
 
+## Published: atlas-v2-landmark-7 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-7`, asset `capitol-atlas.zip`.
+  - 6,992 files; 13,985,984 bytes; SHA-256 `8ba6948f796479f72ec953b8301449918d39e770651b4b9f56c564f6f7c0fd14`.
+  - Profile `combined-exact-landmark-strip`.
+- **Contents:** atlas-v2 and the strip overlay `strip-1` byte-identical; landmark snapshot-7,
+  nineteen windows, 466,434 points (13.3%), with both inner flanks of East Washington Avenue.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8018949381). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-6 lock (`81f07b0c…8fd3`).
+

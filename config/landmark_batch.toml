@@ -113,3 +113,17 @@ bounds = [818856.0, 481614.0, 819858.0, 482370.0]   # blocks [605, 726, 730, 892
 key = "west_wash_south"
 name = "South flank of West Washington Avenue, between the West Washington window and South Square (810 x 1,002 ft)"
 bounds = [819858.0, 480612.0, 820668.0, 481614.0]   # blocks [731, 893, 897, 1027]
+
+# Snapshot-7 windows: the two inner flanks of East Washington Avenue, where east_wash_inner and the
+# East Washington window met only at a corner, same rules.
+
+[[windows]]
+key = "east_wash_north"
+name = "North flank of East Washington Avenue, between the Mendota shore window and the East Washington window (816 x 720 ft)"
+bounds = [821670.0, 484338.0, 822486.0, 485058.0]   # blocks [157, 1195, 276, 1330]
+tag_water = true
+
+[[windows]]
+key = "east_wash_south"
+name = "South flank of East Washington Avenue, between East Main and the East Washington window (1,002 x 720 ft)"
+bounds = [822486.0, 483336.0, 823488.0, 484056.0]   # blocks [324, 1331, 443, 1497]

@@ -100,6 +100,7 @@ Raw solid angles stay in the local store.
 | snapshot-4 | + east_main, south_square, east_wash_inner, mendota_shore | 322,811 (9.18%) | 3,192,814 | `cfbc94d8…b378` |
 | snapshot-5 | + west_wash_connector, east_wash_outer | 366,040 (10.41%) | 3,149,585 | `f426c0b1…c580` (with strip-1) |
 | snapshot-6 | + northwest_square, west_wash_north, west_wash_south | 430,074 (12.23%) | 3,085,551 | `81f07b0c…8fd3` (with strip-1) |
+| snapshot-7 | + east_wash_north, east_wash_south | 466,434 (13.27%) | 3,049,191 | `8ba6948f…fd14` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -253,3 +254,24 @@ ring around the Square, and both flanks of West Washington Avenue.
 
 Block status in snapshot-6: measured 49,068; blocked 173,913; not in view 2,595; inside 203,252;
 unknown 1,246; water (measured) 18,088.
+
+## Snapshot-7 (published as atlas-v2-landmark-7)
+
+The two inner flanks of East Washington Avenue, where `east_wash_inner` and the East Washington
+window met only at a corner. The avenue is now covered continuously from the Square to the East
+Washington window.
+
+| Window | Size | Evaluated | Eye inside | Wall, 6 workers | Largest process |
+|---|---|---|---|---|---|
+| east_wash_north (Mendota shore window to the East Washington window) | 816 × 720 ft | 7,763 | 8,557 | 66 s | 204 MB |
+| east_wash_south (East Main to the East Washington window) | 1,002 × 720 ft | 10,569 | 9,471 | 89 s | 204 MB |
+
+- Both 1-in-5 samples are bit-identical to `run_windows`.
+- Total PSS over the parent and all workers peaked at 500 MB. Swap on the host did not grow.
+- The proof is in `snapshots/incremental_proof_snapshot-7.json`: 4,050 of 4,161 tiles are
+  byte-identical, and all 111 changed tiles overlap the new windows.
+- The water overlay gains one block. It is an eye-inside observer on a lake-mask cell in
+  `east_wash_north`; the overlay outlines every covered lake-mask block, evaluated or not.
+
+Block status in snapshot-7: measured 49,652; blocked 191,560; not in view 2,679; inside 221,280;
+unknown 1,263; water-tagged 18,089.

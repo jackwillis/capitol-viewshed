@@ -1,8 +1,8 @@
 {
   "release": {
-    "tag": "atlas-v2-landmark-6",
-    "sha256": "81f07b0cad85b3e827a58d78cceed824b745d8781694c59fe23c5e42a7c58fd3",
+    "tag": "atlas-v2-landmark-7",
+    "sha256": "8ba6948f796479f72ec953b8301449918d39e770651b4b9f56c564f6f7c0fd14",
     "rights": "https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Metadata/Metadata.zip",
-    "approval": "https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8018733053"
+    "approval": "https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8018949381"
   }
 }
