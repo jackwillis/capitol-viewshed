@@ -258,3 +258,15 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
   - `wide-dome` version `dome-2`, 18 windows (docs/wide-area.md).
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8033167315). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-14 lock (`2cfe6b37…993d`).
+
+## Published: atlas-v2-landmark-16 (24 December 2026)
+
+- **Release:** `atlas-v2-landmark-16`, asset `capitol-atlas.zip`.
+  - 46,490 files; 32,518,125 bytes; SHA-256 `96306fb0f92d7983a1f7fecbcce7cae04b7847ee4595919fc76109626282ce67`.
+  - Profile `combined-exact-landmark-strip-wide-dome`.
+- **Contents:**
+  - atlas-v2, the strip `strip-1`, `wide-tip` version `wide-3` and `wide-dome` version `dome-2` byte-identical;
+  - landmark snapshot-13, thirty-eight windows, 1,003,297 points (28.5%), adding six windows along
+    the south and west shores of Monona Bay, computed with the `compiled-scan` engine.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8044435614). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-15 lock (`11e92ac5…49c9`).

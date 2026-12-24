@@ -290,3 +290,48 @@ regions = [
   { window = "bay_ne_corner",        run = "full_shared-chords_w4_b16" },
   { window = "bay_north_shore",      run = "full_shared-chords_w4_b16" },
 ]
+
+# The first snapshot with regions from the compiled-scan engine (docs/landmark-scan.md); the earlier 32 are reused.
+[[snapshots]]
+id = "snapshot-13"
+previous = "snapshot-12"
+regions = [
+  { window = "square",            run = "full_shared-chords_w6_b16" },
+  { window = "east_washington",   run = "full_shared-chords_w6_b16" },
+  { window = "west_washington",   run = "full_shared-chords_w12_b16" },
+  { window = "shoreline_olin",    run = "full_shared-chords_w12_b16" },
+  { window = "state_street",      run = "full_shared-chords_w12_b16" },
+  { window = "state_street_east", run = "full_shared-chords_w12_b16" },
+  { window = "north_square",      run = "full_shared-chords_w12_b16" },
+  { window = "king_street",       run = "full_shared-chords_w12_b16" },
+  { window = "east_main",         run = "full_shared-chords_w12_b16" },
+  { window = "south_square",      run = "full_shared-chords_w12_b16" },
+  { window = "east_wash_inner",   run = "full_shared-chords_w12_b16" },
+  { window = "mendota_shore",     run = "full_shared-chords_w12_b16" },
+  { window = "west_wash_connector", run = "full_shared-chords_w12_b16" },
+  { window = "east_wash_outer",   run = "full_shared-chords_w12_b16" },
+  { window = "northwest_square",  run = "full_shared-chords_w6_b16" },
+  { window = "west_wash_north",   run = "full_shared-chords_w6_b16" },
+  { window = "west_wash_south",   run = "full_shared-chords_w6_b16" },
+  { window = "east_wash_north",   run = "full_shared-chords_w6_b16" },
+  { window = "east_wash_south",   run = "full_shared-chords_w6_b16" },
+  { window = "east_wash_outer_west", run = "full_shared-chords_w4_b16" },
+  { window = "east_wash_outer_east", run = "full_shared-chords_w4_b16" },
+  { window = "west_wash_far",        run = "full_shared-chords_w4_b16" },
+  { window = "west_wash_far_north",  run = "full_shared-chords_w4_b16" },
+  { window = "west_wash_far_south",  run = "full_shared-chords_w4_b16" },
+  { window = "west_reach_1",         run = "full_shared-chords_w4_b16" },
+  { window = "west_reach_2",         run = "full_shared-chords_w4_b16" },
+  { window = "west_reach_3",         run = "full_shared-chords_w4_b16" },
+  { window = "west_notch",           run = "full_shared-chords_w4_b16" },
+  { window = "south_lakefront",      run = "full_shared-chords_w6_b16" },
+  { window = "bay_northeast",        run = "full_shared-chords_w4_b16" },
+  { window = "bay_ne_corner",        run = "full_shared-chords_w4_b16" },
+  { window = "bay_north_shore",      run = "full_shared-chords_w4_b16" },
+  { window = "bay_east_link",         run = "full_compiled-scan_w4_b16" },
+  { window = "bay_southeast",         run = "full_compiled-scan_w4_b16" },
+  { window = "bay_south_shore",       run = "full_compiled-scan_w4_b16" },
+  { window = "bay_south_shore_west",  run = "full_compiled-scan_w4_b16" },
+  { window = "bay_southwest",         run = "full_compiled-scan_w4_b16" },
+  { window = "bay_west_shore",        run = "full_compiled-scan_w4_b16" },
+]

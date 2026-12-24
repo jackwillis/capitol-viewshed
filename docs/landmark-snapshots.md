@@ -106,6 +106,7 @@ Raw solid angles stay in the local store.
 | snapshot-10 | + west_reach_1, west_reach_2, west_reach_3 | 687,876 (19.57%) | 2,827,749 | `cbe7bf21…8d06` (with strip-1) |
 | snapshot-11 | + west_notch, south_lakefront | 736,807 (20.96%) | 2,778,818 | `7bc58d3a…a754` (with strip-1) |
 | snapshot-12 | + bay_northeast, bay_ne_corner, bay_north_shore | 815,130 (23.19%) | 2,700,495 | `774a50f2…57ce` (with strip-1) |
+| snapshot-13 | + bay_east_link, bay_southeast, bay_south_shore, bay_south_shore_west, bay_southwest, bay_west_shore | 1,003,297 (28.54%) | 2,512,328 | `96306fb0…ce67` (with strip-1, wide-3, dome-2) |
 
 Block status in snapshot-2:
 
@@ -423,3 +424,52 @@ lower parts of the dome are visible from them.
 
 Block status in snapshot-12: measured 83,553; blocked 374,643; not in view 5,131; inside 349,865;
 unknown 1,938; water-tagged 52,516.
+
+## Snapshot-13 (published as atlas-v2-landmark-16)
+
+Six connected windows along the south and west shores of Monona Bay, lake cells rendered and
+tagged. They are the first regions computed with the `compiled-scan` engine
+(`docs/landmark-scan.md`); the 32 earlier regions are reused unchanged.
+
+**Selection.** An unpublished 18 ft probe of the land south of the existing coverage measured 542 of
+1,263 evaluated land points (43%) along this shore, with a median of 71% of the dome's outline
+visible. Olin Park had 298 of 3,349 (9%), South Park Street 30 of 2,094 (1.4%). `bay_east_link` is
+on the bay's *east* shore: it joins `bay_ne_corner` to the south shore over land and shore rather
+than through an open-water window.
+
+| Window | Bounds (x, y) | Evaluated (on water) | Eye inside | Measured | Render, 4 workers |
+|---|---|---|---|---|---|
+| bay_east_link | 819858–820362, 477606–478608 | 13,981 (11,327) | 47 | 13,681 | 16 s |
+| bay_southeast | 819858–820362, 476106–477606 | 15,987 (10,675) | 5,013 | 11,113 | 17 s |
+| bay_south_shore | 818856–819858, 476106–477606 | 38,019 (33,568) | 3,731 | 35,068 | 42 s |
+| bay_south_shore_west | 817854–818856, 476106–477606 | 37,241 (32,534) | 4,509 | 33,520 | 37 s |
+| bay_southwest | 816852–817854, 476106–477606 | 33,479 (18,981) | 8,271 | 20,946 | 30 s |
+| bay_west_shore | 816852–817854, 477606–478608 | 24,713 (20,999) | 3,176 | 17,458 | 21 s |
+
+**What it adds.** 131,786 measured points, most of them lake:
+- 123,500 on the water (median share 0.60). The lake outline marks them; they are not places to stand.
+- 734 on land within 60 ft of John Nolen Drive. These are not places to stop.
+- 7,552 on other land: median share 0.71, about 0.66 deg² of dome, 84% at 50% or more, none at 90%.
+  - Within 40 ft of South Shore Drive: 2,058 points, median 0.63. West Shore Drive: 1,235, median 0.71.
+  - In OpenStreetMap's South & West Shore Park outline: 2,421, median 0.70. Bernie's Beach Park: 398, median 0.74.
+  - These groups overlap. Names only locate the points.
+
+A measured point is a model result for a 5.25 ft eye over the April 2024 leaf-off survey. It does
+not establish public access, safety or an actual visible view. Nothing has been visited.
+
+**Checks.**
+- All six 1-in-5 samples are bit-identical to `run_windows`.
+- The whole of `bay_east_link` (14,028 points) was also run with the reference engine: every stored
+  field is identical (348 s against 16 s, both at 4 workers). The other five windows were checked by
+  sample, not in full.
+- The batch, with samples, serial references and comparisons, took 16 min 21 s. The six full renders
+  took 162 s of it.
+- Total PSS over the parent and all workers peaked at 890 MB. No pages were swapped out.
+- The proof is in `snapshots/incremental_proof_snapshot-13.json`: 3,810 of 4,161 tiles are
+  byte-identical; every changed pixel in the other 351 is in a new block; all earlier blocks have
+  the same values; the water overlay gains 128,837 blocks, all in the new windows.
+- GitHub's CI has no C compiler, so it skips the compiled engine's tests. They were run locally in
+  the image built from `Containerfile.scan`.
+
+Block status in snapshot-13: measured 215,339; blocked 406,093; not in view 5,131; inside 374,612;
+unknown 2,122; water-tagged 181,142.
