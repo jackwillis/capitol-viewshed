@@ -305,6 +305,8 @@ def main():
     ap.add_argument("--spacing-blocks", type=int, default=10)
     ap.add_argument("--inner-radius-ft", type=float, default=0.0, help="skip points within this square (already screened)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--max-tiles", type=int, default=24,
+                    help="tiles loaded per bearing sector (memory; the answers do not depend on it)")
     ap.add_argument("--name")
     ap.add_argument("--bounds", type=float, nargs=4)
     a = ap.parse_args()
@@ -328,8 +330,8 @@ def main():
             R, C, x, y = lattice_points(None, 1, ax, bounds=a.bounds)
             name = f"patch_{a.name}"
             extra = {"bounds": a.bounds, "spacing_ft": 6}
-        out = run_points(x, y, a.workers)
-        extra.update(seconds_total=time.perf_counter() - t0, workers=a.workers)
+        out = run_points(x, y, a.workers, max_tiles=a.max_tiles)
+        extra.update(seconds_total=time.perf_counter() - t0, workers=a.workers, max_tiles=a.max_tiles)
         save(name, R, C, x, y, out, extra)
 
 

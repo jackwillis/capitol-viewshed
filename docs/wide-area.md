@@ -172,3 +172,74 @@ both). Every window's sample was identical to the reference engine on all six co
   rectangle of 100 million cells). Peak total PSS 4.6 GB (lake_farm); host swap grew by 13 MB (2,792 to 2,805 MB).
 - **Commit not recorded.** The layer's metadata records the SHA-256 of every code file and input
   but `run.commit` is null: the code was uncommitted when the layer was built.
+
+### wide-3 (published in atlas-v2-landmark-15, 24 December 2026)
+
+wide-2 plus a ring from 4 to 6 miles, and 6 ft patches around that ring's largest clusters.
+
+- **Tiles.** 870 tiles (870 DEM, 870 MSHR) within 31,680 ft of the dome axis, none missing. The
+  plan and fetch records for wide-2 and dome-1 are kept as `plan_r21120.json` and
+  `fetch_r21120.json`.
+- **Ring screen.** Between the 21,120 ft and 31,680 ft squares, one point every 60 ft: 619,520
+  points, 3,528 s at 4 workers.
+
+  | Class | Points |
+  |---|---|
+  | clear | 22,717 (11,158 on lake water) |
+  | surface blocks | 184,926 |
+  | terrain blocks | 232,076 |
+  | eye inside | 179,302 |
+  | unknown | 499 |
+
+  Most of this ring is hidden by terrain: 3.7% of points are clear, against 18.7% in the 2 to 4
+  mile ring.
+- **Clusters.** 582 groups of clear land points. Names come from a larger OpenStreetMap extract
+  (Overpass base 2026-12-24T11:08Z; the earlier extract is kept as `wide_names_r21120.json`).
+  The twelve largest got 6 ft patches, 727,900 points in all (28–283 s each, with
+  `--max-tiles 48`):
+
+  | Group (screen cells) | Distance | Place (OSM, nearest named feature) |
+  |---|---|---|
+  | 5,690 | 29,900 ft north-east | farmland near Messerschmidt Road (patch 97% clear) |
+  | 580, 404, 198 | 40,400–41,100 ft north-west | the hills along Fisher Road, Pheasant Branch Road and County Highway K |
+  | 411, 280, 119 | 37,900–38,800 ft north-west | the same hills, unnamed |
+  | 204, 121 | 34,800–36,800 ft west-north-west | Middleton Ridge Park and Frederick's Hill |
+  | 158, 128 | 22,600–23,100 ft south | Lacy Road, near Syene Road Park and Clayton Park |
+  | 132 | 23,500 ft south | Nevin Springs Fishery and Wildlife Area |
+
+  The patches had no points without elevation data.
+- **`--max-tiles`.** Far lines cross many tiles. With 24 tiles per sector, a 41,000 ft patch
+  reloaded tiles for every few hundred points. The sector size changes only memory and time: a
+  2,500-point test patch run with 48 tiles per sector gave the same five answer fields at every
+  point as the run with 24.
+- **Curvature and refraction.** The same as the atlas (coefficient 0.857, refraction k = 1/7).
+  At 30,000–41,000 ft they drop the target by about 18–35 ft relative to the eye.
+  - A refraction coefficient between 0.10 and 0.20 instead of 1/7 moves that by at most about
+    2 ft.
+  - Stronger refraction, as over cold lakes, moves it more.
+  - Answers within a few feet of clearing are uncertain this far out.
+- **Layer.** All three screens and all 34 patches: 2,464,288 points, 39,301 tiles at z12–18.
+
+### dome-2 (published in atlas-v2-landmark-15, 24 December 2026)
+
+dome-1 plus six windows: the neighbours of the best dome-1 windows, and the strongest 2 to 4 mile
+cluster to the south. 18 windows, 148,380 points (the 1,120 points shared by quann_east and
+quann_north identical). Every sample was identical to the reference engine.
+
+| Window | Distance | Points | Measured | Of which ≥ 50% | Median share (measured) | Blocked | Eye inside |
+|---|---|---|---|---|---|---|---|
+| lakeshore_south (University Bay marsh, south of lakeshore_preserve) | 11,900 ft | 8,200 | 2,769 | 2,706 | 0.94 | 4,268 | 1,160 |
+| clayton (County Road MM, near Clayton Park) | 20,700 ft | 10,000 | 5,917 | 4,880 | 0.67 | 3,621 | 459 |
+| mcpike_east | 6,300 ft | 6,000 | 170 | 85 | 0.49 | 2,281 | 3,549 |
+| clayton_north | 20,100 ft | 7,600 | 1,990 | 304 | 0.42 | 4,151 | 1,440 |
+| mcpike_north | 6,200 ft | 6,400 | 182 | 51 | 0.32 | 1,593 | 4,625 |
+| university_bay_east | 13,500 ft | 10,000 | 2,668 | 493 | 0.20 | 7,110 | 222 |
+
+- **A window that was stopped.** yahara_trail (24,700 ft south-east, on the Lower Yahara
+  River Trail) was stopped during its full run. Its workers held about 6 GB and host swap grew
+  by about 740 MB while it ran beside the ring screen. Its partial output was deleted and it is
+  not in the layer.
+- **Memory.** A window's read rectangle runs from the window to the Capitol, so memory grows
+  with distance: 20 million cells at 20,000 ft due south, 100 million at lake_farm. Windows
+  beyond about 20,000 ft should run alone, with fewer workers.
+- **Commit not recorded.** As for dome-1, `run.commit` is null.
