@@ -207,3 +207,5 @@ Overlap is the Jaccard index of the top sets, ties included. Spearman uses avera
 
 Follow-ups: the windows are packaged as incremental experimental snapshots in
 `docs/landmark-snapshots.md`, and the US 151 corridor pilot is in `docs/corridor-pilot.md`.
+Checks before leaving the analysis area (the western band, 1.5 ft vs 3 ft surfaces, run keys) are in
+`docs/landmark-resolution.md`.
