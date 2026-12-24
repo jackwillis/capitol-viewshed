@@ -40,3 +40,21 @@ tag_water = true          # lake cells are rendered and tagged (Slice 1 hydro-fl
 key = "state_street"
 name = "State Street 1,000 ft window, ~1,300-2,300 ft west of the dome, on the fixed observer lattice"
 bounds = [818904.0, 482372.0, 819904.0, 483372.0]   # first observer at a lattice block corner (phase 0, 0)
+
+# Snapshot-3 windows: on the fixed lattice (phase 0, 0), adjacent to and not overlapping the
+# existing regions in blocks (6 ft). Block bounds [row0, col0, row1, col1] in the comments.
+
+[[windows]]
+key = "state_street_east"
+name = "State Street, east end: the 762 ft gap between the State Street and Square windows"
+bounds = [819906.0, 482370.0, 820668.0, 483372.0]   # blocks [438, 901, 604, 1027]
+
+[[windows]]
+key = "north_square"
+name = "North of the Square, toward Wisconsin Avenue and North Pinckney Street, 1,000 ft window"
+bounds = [820668.0, 483336.0, 821670.0, 484338.0]   # blocks [277, 1028, 443, 1194]
+
+[[windows]]
+key = "king_street"
+name = "Southeast of the Square, King Street and South Pinckney toward Lake Monona, 1,000 ft window"
+bounds = [821670.0, 481332.0, 822672.0, 482334.0]   # blocks [611, 1195, 777, 1361]

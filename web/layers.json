@@ -886,7 +886,7 @@
   "groups": {
     "landmark-preview": {
       "title": "Experimental preview: how much of the dome is in view",
-      "note": "Calculated in five small windows only (about 4% of the analysis area); the rest is marked pending. A model of the April 2024 leaf-off survey, not a field observation, and not a rating of the view."
+      "note": "Calculated in eight small windows only (about 6% of the analysis area); the rest is marked pending. A model of the April 2024 leaf-off survey, not a field observation, and not a rating of the view."
     }
   }
 }

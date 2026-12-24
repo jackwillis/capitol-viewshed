@@ -109,3 +109,14 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
   See [landmark-snapshots.md](landmark-snapshots.md).
 - **Records:** standing authorization for incremental experimental previews and this inventory are on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8014333820). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2 lock (`ba8f75ac…`).
+
+## Published: atlas-v2-landmark-2 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-2`, asset `capitol-atlas.zip`.
+  - 6,718 files; 13,149,446 bytes; SHA-256 `284c49826872239385cef2c07abd2e2006f0bc436ab07cae7478da0b57227eef`.
+  - Profile `combined-exact-landmark`.
+- **Contents:** atlas-v2, byte-identical and still the default view, plus landmark snapshot-3:
+  eight windows, 216,432 points (6.2%). See [landmark-snapshots.md](landmark-snapshots.md).
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8014911580), under the standing authorization for incremental previews. The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-1 lock (`92b025c2…e871`).
+

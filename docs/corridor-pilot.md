@@ -194,4 +194,42 @@ local objects. A full strip would map these fragments rather than find long open
 
 Nothing goes into a snapshot until it has been decided what the strip adds.
 
+## Full strip run (2026-12-23)
+
+The full 4,000–31,000 ft strip was run once at 12 workers. Results are local:
+`data/derived/corridor_strip/segment_4000_31000.npz`, with `benchmark.json`.
+
+- 196,640 points; 23 tiles, with two tile names absent from the MSHR index (no tile there).
+- **Wall time:** 229 s for the lines, plus 14 s for tile loading; 338 s in total, including the
+  serial sample. This is close to the estimate.
+- **Memory:** 3.0 GiB total peak proportional set size (13 processes), and a 3.2 GiB cgroup
+  peak. That is **twice the 1.5 GiB estimate**. The host already had 5.4 GB in swap from other
+  programs; swap rose by about 0.3 GB during the run, and available memory stayed above 2.4 GB.
+  Future strips should use fewer workers or shorter segments.
+- **Checks:** all 135 pilot points in the strip give the pilot's answers; a 300-point serial
+  sample equals the parallel result. Agreement with the solid-column layer was not checked
+  separately, because only the first ~600 ft of the strip is inside the study area.
+
+| Statue tip, surveyed surface | Points |
+|---|---|
+| Visible | 14,590 (7.4%) |
+| Blocked | 139,118 |
+| Unknown (gap scenarios disagree) | 291 |
+| Eye inside the surveyed surface | 42,641 |
+
+In terrain alone, 193,502 points (98.4%) see the tip.
+
+Visible points by 1,000 ft of distance: about 750–1,400 per 1,000 ft from 4,000 to 13,000 ft;
+almost none from 14,000 to 16,000 ft and from 20,000 to 27,000 ft; 880–1,600 again from 28,000
+to 31,000 ft. The longest open run along the strip is 102 ft, and most are under 60 ft.
+
+Eye-inside points (22%) are points whose own surface cell is more than 5.25 ft above the
+ground: canopy, bridges, structures or vehicles in the 2024 survey. Their cause was not
+classified. Under the solid-column assumption such a point has no view at all, which need not
+be true of a driver under bare branches.
+
+Open runs are short, scattered and model-dependent. They are not places to stop and are not
+recommended viewpoints. The strip stays local; showing it on the map would need the viewer to
+draw layers outside the analysis area.
+
 The 4–7 hour full downtown run has not been started.

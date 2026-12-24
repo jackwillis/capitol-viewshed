@@ -90,12 +90,13 @@ The coverage manifest (`data/landmark-coverage.json`, public in a release) recor
 
 Raw solid angles stay in the local store.
 
-## Snapshots built (2026-12-23, local only)
+## Snapshots built (2026-12-23)
 
 | Snapshot | Regions | Blocks covered | Pending | Archive SHA-256 |
 |---|---|---|---|---|
 | snapshot-1 | square, east_washington, west_washington, shoreline_olin | 111,556 (3.17%) | 3,404,069 | `9f259a47…3030` |
 | snapshot-2 | + state_street | 139,445 (3.97%) | 3,376,180 | `f4116446…a8c` |
+| snapshot-3 | + state_street_east, north_square, king_street | 216,432 (6.16%) | 3,299,193 | `284c4982…7eef` |
 
 Block status in snapshot-2:
 
@@ -161,3 +162,29 @@ The current candidate is snapshot-2 repackaged with the revised wording,
 `release_candidates/snapshot-2-r2/` (SHA-256 `08f07797…e58f`). Its measurements and tiles are
 byte-identical to the first snapshot-2 package; only the viewer code and legend wording differ.
 A package now also checks that every colour drawn in a layer's tiles is one of its legend's colours.
+
+## Snapshot-3 (published as atlas-v2-landmark-2)
+
+Three windows on the lattice at phase (0, 0), placed so that their blocks touch but do not
+overlap the earlier regions (block bounds in `config/landmark_batch.toml`):
+
+| Window | Evaluated | Eye inside | Wall, 12 workers |
+|---|---|---|---|
+| state_street_east (762 ft wide, closing the gap to the Square) | 7,652 | 13,557 | 46 s |
+| north_square | 12,954 | 14,935 | 79 s |
+| king_street | 14,726 | 13,163 | 100 s |
+
+- Each window's 1-in-5 sample is bit-identical to `run_windows`.
+- The largest worker held 54 MB; swap on the host did not grow.
+- The build reused the five earlier regions, did not import the renderer and took 18 s.
+- The proof is in `snapshots/incremental_proof_snapshot-3.json`: 3,942 of 4,161 tiles are
+  byte-identical, all 219 changed tiles overlap the new windows, and the water overlay is
+  identical.
+
+Block status in snapshot-3: measured 34,402; blocked 82,541; not in view 1,612; inside 97,189;
+unknown 688; water (measured) 14,306.
+
+`package` now also refuses a bundle when the viewer's experimental group note does not state the
+snapshot's window count and share ("eight small windows only (about 6% of the analysis area)").
+Update that note in `web/layers.json` with each new snapshot.
+

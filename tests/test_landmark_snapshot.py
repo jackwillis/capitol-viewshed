@@ -130,3 +130,16 @@ def test_pending_differs_from_modelled_classes():
         assert set(ci) | {"out_of_range"} == set(classes)
         assert len({(classes[k]["fill"], classes[k]["opacity"]) for k in classes}) == len(classes)
         assert all(classes[k]["pattern"] != "stripes" for k in classes)
+
+
+def test_coverage_note_must_match_the_snapshot():
+    def require(ok, msg):
+        if not ok:
+            raise SystemExit(msg)
+    cov = {"regions": [{}] * 8, "totals": {"blocks_covered": 216432, "blocks_pending": 3299193}}
+    assert LS.coverage_phrase(cov) == "eight small windows only (about 6% of the analysis area)"
+    reg = {"groups": {"landmark-preview": {"note": "Calculated in eight small windows only (about 6% of the analysis area); the rest is pending."}}}
+    LS.check_coverage_note(reg, cov, require)
+    reg["groups"]["landmark-preview"]["note"] = "Calculated in five small windows only (about 4% of the analysis area)."
+    with pytest.raises(SystemExit, match="must say"):
+        LS.check_coverage_note(reg, cov, require)

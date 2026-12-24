@@ -484,6 +484,25 @@ def build(snapshot: str, *, specs=None, store=STORE, snaps=SNAPS, registry_path=
 
 # --- package ------------------------------------------------------------------------------------
 
+NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
+                9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
+
+
+def coverage_phrase(cov) -> str:
+    """The wording the viewer's experimental group note must carry for this snapshot."""
+    t = cov["totals"]
+    n = len(cov["regions"])
+    pct = round(100 * t["blocks_covered"] / (t["blocks_covered"] + t["blocks_pending"]))
+    return f"{NUMBER_WORDS.get(n, str(n))} small windows only (about {pct}% of the analysis area)"
+
+
+def check_coverage_note(registry, cov, require):
+    """Refuse a bundle whose group note states another snapshot's coverage."""
+    want = coverage_phrase(cov)
+    note = registry["groups"]["landmark-preview"]["note"]
+    require(want in note, f"web/layers.json landmark-preview note must say: {want}")
+
+
 def check_tile_colours(sd, registry, require):
     """Every colour drawn in a layer's tiles is one of its legend's colours (decoded RGBA, each distinct
     tile once), so a legend can never describe tiles drawn with another palette."""
@@ -525,6 +544,8 @@ def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, s
     cov = json.loads((sd / "landmark-coverage.json").read_text())
     registry = json.loads((web / "layers.json").read_text())
     check_tile_colours(sd, registry, release.require)
+    if not cov["synthetic"]:
+        check_coverage_note(registry, cov, release.require)
     release.require(cov["synthetic"] == base_man["synthetic"], "Snapshot and base atlas differ in synthetic flag")
     for p in sorted(sd.rglob("*")):
         if p.is_file():
