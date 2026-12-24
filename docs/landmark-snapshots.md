@@ -98,6 +98,7 @@ Raw solid angles stay in the local store.
 | snapshot-2 | + state_street | 139,445 (3.97%) | 3,376,180 | `f4116446…a8c` |
 | snapshot-3 | + state_street_east, north_square, king_street | 216,432 (6.16%) | 3,299,193 | `284c4982…7eef` |
 | snapshot-4 | + east_main, south_square, east_wash_inner, mendota_shore | 322,811 (9.18%) | 3,192,814 | `cfbc94d8…b378` |
+| snapshot-5 | + west_wash_connector, east_wash_outer | 366,040 (10.41%) | 3,149,585 | `f426c0b1…c580` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -210,4 +211,23 @@ Update that note in `web/layers.json` with each new snapshot.
 
 Block status in snapshot-4: measured 41,797; blocked 129,717; not in view 2,331; inside 148,067;
 unknown 899; water (measured) 18,088.
+
+## Snapshot-5 (published as atlas-v2-landmark-5)
+
+Two connectors, chosen to join the Washington Avenue windows rather than to fill area:
+
+| Window | Size | Evaluated | Eye inside | Wall, 12 workers | Largest worker |
+|---|---|---|---|---|---|
+| west_wash_connector (Square to the West Washington window) | 810 × 756 ft | 7,415 | 9,595 | 46 s | 123 MB |
+| east_wash_outer (East Washington window to the north edge) | 1,000 × 942 ft | 14,522 | 11,697 | 155 s | 350 MB |
+
+- Both 1-in-5 samples are bit-identical to `run_windows`. Swap on the host did not grow.
+- A window far from the dome reads a longer raster span (the window joined with the Capitol), so
+  its workers hold more memory: run such windows with fewer workers.
+- The proof is in `snapshots/incremental_proof_snapshot-5.json`: 4,002 of 4,161 tiles are
+  byte-identical, all 159 changed tiles overlap the new windows, and the water overlay is
+  identical.
+
+Block status in snapshot-5: measured 46,800; blocked 146,184; not in view 2,569; inside 169,359;
+unknown 1,128; water (measured) 18,088.
 

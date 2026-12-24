@@ -83,3 +83,15 @@ key = "mendota_shore"
 name = "North toward the Lake Mendota shore at James Madison Park and East Gorham Street, 1,000 ft window"
 bounds = [820668.0, 484338.0, 821670.0, 485340.0]   # blocks [110, 1028, 276, 1194]
 tag_water = true
+
+# Snapshot-5 windows: connectors along East and West Washington Avenue, same rules.
+
+[[windows]]
+key = "west_wash_connector"
+name = "West Washington Avenue between the Square and the West Washington window (810 x 756 ft)"
+bounds = [819858.0, 481614.0, 820668.0, 482370.0]   # blocks [605, 893, 730, 1027]
+
+[[windows]]
+key = "east_wash_outer"
+name = "East Washington Avenue from the East Washington window to the analysis area's north edge, 1,000 x 942 ft"
+bounds = [823488.0, 485058.0, 824490.0, 486000.0]   # blocks [0, 1498, 156, 1664]

@@ -141,3 +141,13 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8016194264). The rights basis is unchanged; the strip is derived from OSM centre lines (ODbL), attributed in the viewer.
 - **Rollback:** restore the atlas-v2-landmark-3 lock (`cfbc94d8…b378`).
 
+## Published: atlas-v2-landmark-5 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-5`, asset `capitol-atlas.zip`.
+  - 6,992 files; 13,784,099 bytes; SHA-256 `f426c0b110db5ba2912482842bd3ba116b99735dd6eb5901a0e527ecd403c580`.
+  - Profile `combined-exact-landmark-strip`.
+- **Contents:** atlas-v2 and the strip overlay `strip-1` byte-identical; landmark snapshot-5,
+  fourteen windows, 366,040 points (10.4%), with the East and West Washington connectors.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8016593561). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-4 lock (`1382d245…da7f`).
+
