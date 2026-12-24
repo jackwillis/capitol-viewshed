@@ -1,0 +1,9 @@
+# The analysis image plus a C compiler, for the compiled landmark engine (src/landmark_scan.py, #13).
+# Everything else is the base image unchanged, so numpy, libm and GDAL are the same files.
+#   podman build -t capitol-atlas:scan -f Containerfile.scan .
+#   CAPITOL_IMAGE=capitol-atlas:scan scripts/in-container.sh python -I src/landmark_scan.py ...
+ARG BASE=localhost/capitol-atlas:dev
+FROM ${BASE}
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
