@@ -104,6 +104,7 @@ Raw solid angles stay in the local store.
 | snapshot-8 | + east_wash_outer_west, east_wash_outer_east | 520,542 (14.81%) | 2,995,083 | `13a2b278…2d91` (with strip-1) |
 | snapshot-9 | + west_wash_far, west_wash_far_north, west_wash_far_south | 604,209 (17.19%) | 2,911,416 | `efa40cda…7a24` (with strip-1) |
 | snapshot-10 | + west_reach_1, west_reach_2, west_reach_3 | 687,876 (19.57%) | 2,827,749 | `cbe7bf21…8d06` (with strip-1) |
+| snapshot-11 | + west_notch, south_lakefront | 736,807 (20.96%) | 2,778,818 | `7bc58d3a…a754` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -342,3 +343,32 @@ west edge, ending 348 ft from it.
 
 Block status in snapshot-10: measured 57,288; blocked 311,208; not in view 4,418; inside 313,194;
 unknown 1,768; water-tagged 18,095.
+
+## Snapshot-11 (published as atlas-v2-landmark-11)
+
+The notch between the west band and `west_wash_north`, and the first window south of the
+Square, on the Lake Monona shore.
+
+| Window | Bounds (x, y) | Evaluated | Eye inside | Wall | Workers |
+|---|---|---|---|---|---|
+| west_notch | 817854–818856, 481614–482370 | 10,698 | 10,344 | 147 s | 4 |
+| south_lakefront (lake tagged) | 820668–821670, 480330–481332 | 19,805 (6,221 on water) | 8,084 | 160 s | 6 |
+
+- Both 1-in-5 samples are bit-identical to `run_windows`.
+- `west_notch`: measured 7, blocked 10,659, not in view 27.
+- `south_lakefront`: measured 2,491, blocked 16,827, not in view 444, unknown 43.
+- Why `south_lakefront`: it is the lakefront directly below the Square (Law Park, John Nolen
+  Drive and the shore), it touches `south_square`, and both the Monona Bay shore route and the
+  route toward Olin start there. On the published atlas tip line it had the most clear land and
+  water of the windows that connect to existing coverage. The clearest land on the bay
+  (the causeway, the south-west and east shores) does not connect yet.
+- Total PSS over the parent and all workers peaked at 487 MB, and no pages were swapped out.
+- The proof is in `snapshots/incremental_proof_snapshot-11.json`: 3,984 of 4,161 tiles are
+  byte-identical, and all 177 changed tiles overlap the new windows. The water overlay gains
+  6,321 blocks.
+- The lake outline's legend and note were reworded: an outline marks a lake point and nothing
+  more. Of the 24,416 outlined points, 15,590 are measured, 8,341 blocked, 50 not in view,
+  401 eye inside (not computed) and 34 unknown.
+
+Block status in snapshot-11: measured 59,786; blocked 338,694; not in view 4,889; inside 331,622;
+unknown 1,816; water-tagged 24,416.

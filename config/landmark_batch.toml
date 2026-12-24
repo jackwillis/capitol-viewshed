@@ -180,3 +180,17 @@ tag_water = true
 key = "west_reach_3"
 name = "West band, third 1,000 ft window, ending 348 ft from the analysis area's west edge (~6,300-7,500 ft)"
 bounds = [814848.0, 480612.0, 815850.0, 481614.0]   # blocks [731, 58, 897, 224]
+
+# Snapshot-11 windows. A notch north of west_wash_far_north, between the west band and
+# west_wash_north, same rules.
+
+[[windows]]
+key = "west_notch"
+name = "Notch north of west_wash_far_north, west of west_wash_north (1,002 x 756 ft)"
+bounds = [817854.0, 481614.0, 818856.0, 482370.0]   # blocks [605, 559, 730, 725]
+
+[[windows]]
+key = "south_lakefront"
+name = "South of the South Square window: John Nolen Drive, Law Park and the Lake Monona shore, 1,000 ft window"
+bounds = [820668.0, 480330.0, 821670.0, 481332.0]   # blocks [778, 1028, 944, 1194]
+tag_water = true

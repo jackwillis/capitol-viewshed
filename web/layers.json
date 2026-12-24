@@ -389,8 +389,8 @@
         "dashArray": "3 3",
         "fill": false
       },
-      "legend": "Calculated at the lake's water level, like any other point (outline only)",
-      "note": "Places where the eye is at the lake's surface level. They are computed and drawn like land: buildings on the shore shadow parts of the lake."
+      "legend": "Outline only: points on the lake surface. The colour inside is the point's own class; an outline does not mean computed, visible or reachable",
+      "note": "Points that fall on a lake in the survey (hydro-flattened water). Where the eye clears the surveyed surface they are computed like land, with the eye 5.25 ft above the water, and buildings on the shore shadow parts of the lake; some outlined points are eye-inside and not computed. Open water or ice: not a claim that a place is reachable, accessible or safe."
     },
     {
       "id": "strip-us151",
@@ -950,7 +950,7 @@
   "groups": {
     "landmark-preview": {
       "title": "Experimental preview: how much of the dome is in view",
-      "note": "Calculated in twenty-seven small windows only (about 20% of the analysis area); the rest is marked pending. A model of the April 2024 leaf-off survey, not a field observation, and not a rating of the view."
+      "note": "Calculated in twenty-nine small windows only (about 21% of the analysis area); the rest is marked pending. A model of the April 2024 leaf-off survey, not a field observation, and not a rating of the view."
     }
   }
 }

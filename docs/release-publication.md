@@ -202,3 +202,14 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8020406731). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-9 lock (`efa40cda…7a24`).
 
+## Published: atlas-v2-landmark-11 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-11`, asset `capitol-atlas.zip`.
+  - 6,992 files; 14,471,715 bytes; SHA-256 `7bc58d3a10891bef563601d0ef113f15dab9eb29a91a24bfc071a878c568a754`.
+  - Profile `combined-exact-landmark-strip`.
+- **Contents:** atlas-v2 and the strip overlay `strip-1` byte-identical; landmark snapshot-11,
+  twenty-nine windows, 736,807 points (21.0%), adding the West Washington notch and the Lake
+  Monona shore south of the Square; reworded lake-outline legend.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8021583707). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-10 lock (`cbe7bf21…8d06`).
+
