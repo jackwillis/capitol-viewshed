@@ -528,11 +528,13 @@ def check_tile_colours(sd, registry, require):
 
 
 def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, snaps=SNAPS,
-            web=ROOT / "web", base_tag=None, allow_synthetic=False, strip=None):
+            web=ROOT / "web", base_tag=None, allow_synthetic=False, strip=None, wide=None):
     """A release candidate: the digest-pinned base atlas, unchanged (its data notice included), plus
     this snapshot's files, in the deterministic zip layout of src/prepare_release.py."""
     import release_bundle as release
-    profile = "combined-exact-landmark-strip" if strip else "combined-exact-landmark"
+    release_require_wide = wide is None or strip is not None
+    profile = ("combined-exact-landmark-strip-wide" if wide else
+               "combined-exact-landmark-strip" if strip else "combined-exact-landmark")
     release.require(release.sha256(base_archive) == base_sha256, "Base atlas archive does not match its pinned digest")
     payload = {}
     with ZipFile(base_archive) as zf:
@@ -568,6 +570,17 @@ def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, s
                 name = f"data/{p.relative_to(Path(strip) / 'data').as_posix()}"
                 release.require(name not in payload, f"Strip file would replace another file: {name}")
                 payload[name] = p.read_bytes()
+    wide_meta = None
+    if wide:
+        # The experimental wide-area statue-tip search beyond the analysis area (src/wide_layer.py).
+        import wide_layer
+        release.require(release_require_wide, "The wide-area layer is packaged with the strip layer")
+        wide_meta = wide_layer.check(Path(wide), registry, release.require, synthetic=bool(base_man["synthetic"]))
+        for p in sorted((Path(wide) / "data").rglob("*")):
+            if p.is_file():
+                name = f"data/{p.relative_to(Path(wide) / 'data').as_posix()}"
+                release.require(name not in payload, f"Wide-area file would replace another file: {name}")
+                payload[name] = p.read_bytes()
     for lid in LAYERS:
         meta = json.loads(payload[f"data/{lid}.meta.json"])
         n = {z: 0 for z in meta["display"]["per_zoom"]}
@@ -591,6 +604,10 @@ def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, s
         prov["strip_layer"] = {"layer": strip_meta["layer"], "version": strip_meta["version"],
                                "meta_sha256": sha256_bytes(payload[f"data/{strip_meta['layer']}.meta.json"]),
                                "inputs": strip_meta["inputs"], "run": {k: strip_meta["run"][k] for k in ("generated_utc", "commit", "code_sha256")}}
+    if wide_meta:
+        prov["wide_layer"] = {"layer": wide_meta["layer"], "version": wide_meta["version"],
+                              "meta_sha256": sha256_bytes(payload[f"data/{wide_meta['layer']}.meta.json"]),
+                              "inputs": wide_meta["inputs"], "run": wide_meta["run"]}
     man = {"schema": 1, "synthetic": bool(base_man["synthetic"]), "profile": profile, "provenance": prov,
            "legends": legends,
            "files": {p: {"bytes": len(b), "sha256": sha256_bytes(b)} for p, b in sorted(payload.items())}}
@@ -624,11 +641,12 @@ def main():
     p.add_argument("--base-tag", default=None)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--strip", type=Path, default=None, help="a built strip layer version (src/strip_layer.py)")
+    p.add_argument("--wide", type=Path, default=None, help="a built wide-area layer version (src/wide_layer.py)")
     a = ap.parse_args()
     if a.cmd == "build":
         build(a.snapshot)
     else:
-        package(a.snapshot, a.base_archive, a.base_sha256, a.out, base_tag=a.base_tag, strip=a.strip)
+        package(a.snapshot, a.base_archive, a.base_sha256, a.out, base_tag=a.base_tag, strip=a.strip, wide=a.wide)
 
 
 if __name__ == "__main__":

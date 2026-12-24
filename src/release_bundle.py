@@ -48,16 +48,26 @@ PROFILES = {
     # ... plus the experimental US 151 strip outside the analysis area (src/strip_layer.py, #13).
     "combined-exact-landmark-strip": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
                                       "landmark-dome-fraction", "landmark-apparent-size", "landmark-score"),
+    # ... plus the experimental wide-area statue-tip search beyond the analysis area (src/wide_layer.py, #13).
+    "combined-exact-landmark-strip-wide": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
+                                           "landmark-dome-fraction", "landmark-apparent-size", "landmark-score"),
 }
 _LANDMARK_FILES = ("data/landmark-coverage.json", "data/landmark-water.geojson")
 EXTRA_FILES = {"combined-exact-landmark": _LANDMARK_FILES,
                "combined-exact-landmark-strip": _LANDMARK_FILES + ("data/strip-us151.meta.json",
-                                                                   "data/strip-us151-coverage.geojson")}
+                                                                   "data/strip-us151-coverage.geojson"),
+               "combined-exact-landmark-strip-wide": _LANDMARK_FILES + ("data/strip-us151.meta.json",
+                                                                        "data/strip-us151-coverage.geojson",
+                                                                        "data/wide-tip.meta.json",
+                                                                        "data/wide-tip-coverage.geojson")}
 EXTRA_OVERLAYS = {"combined-exact-landmark": ("landmark-water",),
-                  "combined-exact-landmark-strip": ("landmark-water", "strip-us151")}
+                  "combined-exact-landmark-strip": ("landmark-water", "strip-us151"),
+                  "combined-exact-landmark-strip-wide": ("landmark-water", "strip-us151", "wide-tip")}
 # Overlays drawn from tiles: the same complete-zoom check as model layers, and a packaged legend.
-EXTRA_TILES = {"combined-exact-landmark-strip": ("strip-us151",)}
-ATLAS_PROFILES = ("combined-exact", "combined-exact-landmark", "combined-exact-landmark-strip")
+EXTRA_TILES = {"combined-exact-landmark-strip": ("strip-us151",),
+               "combined-exact-landmark-strip-wide": ("strip-us151", "wide-tip")}
+ATLAS_PROFILES = ("combined-exact", "combined-exact-landmark", "combined-exact-landmark-strip",
+                  "combined-exact-landmark-strip-wide")
 ZOOMS = set(range(12, 19))
 MAX_BYTES = 1_000_000_000
 HEX = re.compile(r"[a-f0-9]{64}")

@@ -425,6 +425,39 @@
       ]
     },
     {
+      "id": "wide-tip",
+      "title": "Wide-area search beyond the analysis area: line to the statue tip",
+      "status": "available",
+      "experimental": true,
+      "default": false,
+      "kind": "strip-tiles",
+      "classes": "strip_tip",
+      "tiles": "data/tiles/wide-tip/{z}/{x}/{y}.png",
+      "data": "data/wide-tip-coverage.geojson",
+      "meta": "data/wide-tip.meta.json",
+      "minZoomHint": 12,
+      "note": "A different, coarser model from the atlas: outside the analysis area it uses the survey vendor's 3 ft surface, which hides more than the atlas's 1.5 ft surface. Broad squares are one sampled point drawn over its cell; fine areas are every 6 ft. Most clear squares are open lake water (the eye 5.25 ft above the water); on land, clear squares are leads to check in the model, not views or places to stop.",
+      "legend": "Edge of the computed search (one sampled point per square in the broad screen; every 6 ft in the fine patches)",
+      "about": "The same straight line as the atlas, from eye height (5.25 ft) to the statue tip, tested from points miles beyond the analysis area. Every surveyed return in the April 2024 leaf-off LiDAR is treated as a solid column from the ground up. Outside the analysis area the surface is the survey vendor's 3 ft maximum-surface-height raster; each line switches to the atlas's 1.5 ft surface where it enters the analysis area. In a matched test on 3,928 US 151 points the 3 ft surface hid the tip at 14% of the points where the 1.5 ft surface showed it, and showed it where the 1.5 ft surface did not at 2 points. So clear answers here are likely to hold in the finer model; blocked and eye-inside answers are less certain. A model of one dated survey, not an observation; no point has been visited, and no road, water, private or other point is a recommended, accessible or safe place to stand.",
+      "methods": [
+        "Search on several scales: a broad screen samples one point of the fixed 6 ft lattice every few hundred feet or less and draws it over its own square; where the screen finds clear lines, fine patches compute every 6 ft lattice point.",
+        "Target: the statue tip, 1208.46 ft NAVD88, as in the atlas; curvature and refraction 0.857.",
+        "Terrain: the delivery's 1.5 ft bare-earth DEM tiles.",
+        "Surveyed surface: outside the analysis area the vendor's 3 ft maximum-surface-height raster, each cell read as four 1.5 ft cells; inside it, the atlas's 1.5 ft Slice 2 surface.",
+        "Gaps in the survey: filled (highest return within 60 ft) and empty (bare ground); an answer that differs is unknown. The 3 ft surface has fewer gaps, so unknown is under-reported.",
+        "A line that crosses a missing survey tile or missing ground data is left out (not computed), never shown as blocked.",
+        "Eye inside: the observer's own surface cell is more than the eye height above the ground; no line is computed there."
+      ],
+      "limitations": [
+        "A sample: a broad square shows one computed point, not the whole square.",
+        "The 3 ft vendor surface is coarser than the atlas and tends to hide the tip where the atlas would show it.",
+        "Leaf-off solid columns: bare branches block like walls.",
+        "One target point: the dome below the statue is not modelled here.",
+        "Vehicles, signs and trees at the survey moment (15-16 April 2024), not now.",
+        "No point has been visited or checked."
+      ]
+    },
+    {
       "id": "analysis-area",
       "title": "Analysis area and target",
       "status": "available",

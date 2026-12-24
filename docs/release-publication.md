@@ -224,3 +224,13 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8022559949). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-11 lock (`7bc58d3a…a754`).
 
+## Published: atlas-v2-landmark-13 (24 December 2026)
+
+- **Release:** `atlas-v2-landmark-13`, asset `capitol-atlas.zip`.
+  - 10,570 files; 16,093,773 bytes; SHA-256 `3eb129a3e043f0e0ea36db34fcb558028f6b846c220596507afc9d82d6a61aa6`.
+  - Profile `combined-exact-landmark-strip-wide`.
+- **Contents:** atlas-v2, landmark snapshot-12 and the strip `strip-1` byte-identical; new
+  experimental overlay `wide-tip` version `wide-1` (docs/wide-area.md), off by default.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8025119820). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-12 lock (`774a50f2…57ce`).
+
