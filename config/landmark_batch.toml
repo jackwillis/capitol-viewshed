@@ -127,3 +127,18 @@ tag_water = true
 key = "east_wash_south"
 name = "South flank of East Washington Avenue, between East Main and the East Washington window (1,002 x 720 ft)"
 bounds = [822486.0, 483336.0, 823488.0, 484056.0]   # blocks [324, 1331, 443, 1497]
+
+# Snapshot-8 windows: the two outer flanks of East Washington Avenue, where the East Washington
+# window and east_wash_outer met only at a corner, same rules. Lake cells near Tenney Park.
+
+[[windows]]
+key = "east_wash_outer_west"
+name = "Northwest flank of East Washington Avenue beyond the East Washington window, toward Tenney Park, to the north edge (1,002 x 942 ft)"
+bounds = [822486.0, 485058.0, 823488.0, 486000.0]   # blocks [0, 1331, 156, 1497]
+tag_water = true
+
+[[windows]]
+key = "east_wash_outer_east"
+name = "Southeast flank of East Washington Avenue beyond the East Washington window (1,002 x 1,002 ft)"
+bounds = [823488.0, 484056.0, 824490.0, 485058.0]   # blocks [157, 1498, 323, 1664]
+tag_water = true

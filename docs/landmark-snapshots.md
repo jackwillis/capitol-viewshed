@@ -101,6 +101,7 @@ Raw solid angles stay in the local store.
 | snapshot-5 | + west_wash_connector, east_wash_outer | 366,040 (10.41%) | 3,149,585 | `f426c0b1…c580` (with strip-1) |
 | snapshot-6 | + northwest_square, west_wash_north, west_wash_south | 430,074 (12.23%) | 3,085,551 | `81f07b0c…8fd3` (with strip-1) |
 | snapshot-7 | + east_wash_north, east_wash_south | 466,434 (13.27%) | 3,049,191 | `8ba6948f…fd14` (with strip-1) |
+| snapshot-8 | + east_wash_outer_west, east_wash_outer_east | 520,542 (14.81%) | 2,995,083 | `13a2b278…2d91` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -275,3 +276,24 @@ Washington window.
 
 Block status in snapshot-7: measured 49,652; blocked 191,560; not in view 2,679; inside 221,280;
 unknown 1,263; water-tagged 18,089.
+
+## Snapshot-8 (published as atlas-v2-landmark-8)
+
+The two outer flanks of East Washington Avenue, where the East Washington window and
+`east_wash_outer` met only at a corner. The avenue is now covered continuously from the Square to
+the analysis area's north edge, where the strip overlay continues.
+
+| Window | Size | Evaluated | Eye inside | Wall, 4 workers | Largest process |
+|---|---|---|---|---|---|
+| east_wash_outer_west (toward Tenney Park, to the north edge) | 1,002 × 942 ft | 12,639 (1 on water) | 13,580 | 193 s | 320 MB |
+| east_wash_outer_east | 1,002 × 1,002 ft | 18,821 | 9,068 | 281 s | 320 MB |
+
+- Both 1-in-5 samples are bit-identical to `run_windows`.
+- These windows are 3,000–4,500 ft from the dome, so they ran at 4 workers. Total PSS over the parent
+  and all workers peaked at 557 MB, and no pages were swapped out.
+- The proof is in `snapshots/incremental_proof_snapshot-8.json`: 4,041 of 4,161 tiles are
+  byte-identical, and all 120 changed tiles overlap the new windows. The water overlay gains five
+  lake-mask blocks in `east_wash_outer_west`.
+
+Block status in snapshot-8: measured 53,815; blocked 218,580; not in view 2,694; inside 243,928;
+unknown 1,525; water-tagged 18,094.
