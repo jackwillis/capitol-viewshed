@@ -194,3 +194,25 @@ key = "south_lakefront"
 name = "South of the South Square window: John Nolen Drive, Law Park and the Lake Monona shore, 1,000 ft window"
 bounds = [820668.0, 480330.0, 821670.0, 481332.0]   # blocks [778, 1028, 944, 1194]
 tag_water = true
+
+# Snapshot-12 windows: the north-east and north shores of Monona Bay, chosen by screening
+# candidate windows for shore land with a clear statue-tip line (docs/landmark-snapshots.md).
+# bay_northeast links south_lakefront to bay_ne_corner; bay_north_shore also touches
+# west_wash_far_south. Lake cells are rendered and tagged in all three.
+[[windows]]
+key = "bay_northeast"
+name = "Between West Washington and the lakefront: West Wilson Street and the north-east tip of Monona Bay (810 x 1,002 ft)"
+bounds = [819858.0, 479610.0, 820668.0, 480612.0]   # blocks [898, 893, 1064, 1027]
+tag_water = true
+
+[[windows]]
+key = "bay_ne_corner"
+name = "North-east corner of Monona Bay: North Shore Drive, the John Nolen Drive approach and open bay water, 1,000 ft window"
+bounds = [819858.0, 478608.0, 820860.0, 479610.0]   # blocks [1065, 893, 1231, 1059]
+tag_water = true
+
+[[windows]]
+key = "bay_north_shore"
+name = "North shore of Monona Bay: Proudfit Street to the east end of Brittingham Park, 1,000 ft window"
+bounds = [818856.0, 478608.0, 819858.0, 479610.0]   # blocks [1065, 726, 1231, 892]
+tag_water = true

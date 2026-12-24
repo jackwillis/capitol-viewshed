@@ -488,7 +488,9 @@ NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 
                 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen",
                 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
                 **{20 + i: "twenty-" + w for i, w in enumerate(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine"), 1)},
-                30: "thirty"}
+                30: "thirty",
+                **{30 + i: "thirty-" + w for i, w in enumerate(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine"), 1)},
+                40: "forty"}
 
 
 def coverage_phrase(cov) -> str:

@@ -105,6 +105,7 @@ Raw solid angles stay in the local store.
 | snapshot-9 | + west_wash_far, west_wash_far_north, west_wash_far_south | 604,209 (17.19%) | 2,911,416 | `efa40cda…7a24` (with strip-1) |
 | snapshot-10 | + west_reach_1, west_reach_2, west_reach_3 | 687,876 (19.57%) | 2,827,749 | `cbe7bf21…8d06` (with strip-1) |
 | snapshot-11 | + west_notch, south_lakefront | 736,807 (20.96%) | 2,778,818 | `7bc58d3a…a754` (with strip-1) |
+| snapshot-12 | + bay_northeast, bay_ne_corner, bay_north_shore | 815,130 (23.19%) | 2,700,495 | `774a50f2…57ce` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -372,3 +373,53 @@ Square, on the Lake Monona shore.
 
 Block status in snapshot-11: measured 59,786; blocked 338,694; not in view 4,889; inside 331,622;
 unknown 1,816; water-tagged 24,416.
+
+## Snapshot-12 (published as atlas-v2-landmark-12)
+
+Three connected windows on the north-east and north shores of Monona Bay, lake cells rendered
+and tagged. `bay_northeast` links `south_lakefront` to `bay_ne_corner`; `bay_north_shore` also
+touches `west_wash_far_south`.
+
+**Selection.** Five candidate windows next to existing coverage were screened on the published
+statue-tip atlas. The atlas was a screening signal only. The test was clear-tip shore land
+(within 150 ft of the bay) more than 60 ft from John Nolen Drive:
+
+| Candidate | Clear shore land | Decision |
+|---|---|---|
+| bay_ne_corner | 843 | selected |
+| bay_north_shore | 386 (plus 21 in Brittingham Park) | selected |
+| bay_northeast | 44 | selected as the only valid link from south_lakefront |
+| south of south_lakefront | 157 | not selected: mostly lake and the causeway, and it overlaps bay_ne_corner |
+| west Brittingham | 0 | not selected |
+
+| Window | Bounds (x, y) | Evaluated (on water) | Eye inside | Measured | Wall, 4 workers |
+|---|---|---|---|---|---|
+| bay_northeast | 819858–820668, 479610–480612 | 14,433 (2,615) | 8,112 | 263 | 204 s |
+| bay_ne_corner | 819858–820860, 478608–479610 | 26,908 (20,505) | 981 | 21,847 | 415 s |
+| bay_north_shore | 818856–819858, 478608–479610 | 18,739 (3,902) | 9,150 | 1,657 | 332 s |
+
+**What it adds.** 23,767 measured points:
+- 19,409 on the water and 2,647 within 60 ft of John Nolen Drive. These are not places to stop.
+- 1,711 on other land:
+  - `bay_ne_corner`, 1,009 points, 744 of them the shore strip 60–150 ft from the drive. These
+    shore points have a median of 59% of the dome's outline visible (none at 90% or more) and
+    about 1.9 deg².
+  - `bay_north_shore`, 672 points, 203 of them beside North Shore Drive and 23 in Brittingham
+    Park. Median share 11–16%, about 0.3–0.5 deg².
+  - `bay_northeast`, 30 points.
+
+**Screening against the result.** Of the clear-tip land the atlas showed away from the highway,
+891 of 990 points (bay_ne_corner) and 438 of 685 (bay_north_shore) are measured. The atlas
+under-counts, too: 90 and 206 measured land points had a blocked tip line there, because only
+lower parts of the dome are visible from them.
+
+**Checks.**
+- All three 1-in-5 samples are bit-identical to `run_windows`.
+- Total PSS over the parent and all workers peaked at 622 MB, and no pages were swapped out.
+- The proof is in `snapshots/incremental_proof_snapshot-12.json`: 4,023 of 4,161 tiles are
+  byte-identical, all 138 changed tiles overlap the new windows, and the water overlay gains
+  28,100 blocks.
+- `NUMBER_WORDS` now runs to forty, for the coverage note.
+
+Block status in snapshot-12: measured 83,553; blocked 374,643; not in view 5,131; inside 349,865;
+unknown 1,938; water-tagged 52,516.

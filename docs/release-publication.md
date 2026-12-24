@@ -213,3 +213,14 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8021583707). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-10 lock (`cbe7bf21…8d06`).
 
+## Published: atlas-v2-landmark-12 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-12`, asset `capitol-atlas.zip`.
+  - 6,992 files; 14,608,446 bytes; SHA-256 `774a50f296180afcebdf3319f1ceb2c7baeb7cb4c0520892054e794078f757ce`.
+  - Profile `combined-exact-landmark-strip`.
+- **Contents:** atlas-v2 and the strip overlay `strip-1` byte-identical; landmark snapshot-12,
+  thirty-two windows, 815,130 points (23.2%), adding three windows on the north-east and north
+  shores of Monona Bay.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8022559949). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-11 lock (`7bc58d3a…a754`).
+
