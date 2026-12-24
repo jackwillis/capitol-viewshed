@@ -160,3 +160,23 @@ bounds = [817854.0, 480612.0, 818856.0, 481614.0]   # blocks [731, 559, 897, 725
 key = "west_wash_far_south"
 name = "South flank of West Washington Avenue, south of the West Washington window, 1,000 ft window"
 bounds = [818856.0, 479610.0, 819858.0, 480612.0]   # blocks [898, 726, 1064, 892]
+
+# Snapshot-10 windows: a band west of the West Washington windows, on the same rows, toward the
+# analysis area's west edge, same rules.
+
+[[windows]]
+key = "west_reach_1"
+name = "West band, first 1,000 ft window west of the West Washington windows (~4,300-5,500 ft from the dome)"
+bounds = [816852.0, 480612.0, 817854.0, 481614.0]   # blocks [731, 392, 897, 558]
+tag_water = true
+
+[[windows]]
+key = "west_reach_2"
+name = "West band, second 1,000 ft window toward the analysis area's west edge (~5,300-6,500 ft)"
+bounds = [815850.0, 480612.0, 816852.0, 481614.0]   # blocks [731, 225, 897, 391]
+tag_water = true
+
+[[windows]]
+key = "west_reach_3"
+name = "West band, third 1,000 ft window, ending 348 ft from the analysis area's west edge (~6,300-7,500 ft)"
+bounds = [814848.0, 480612.0, 815850.0, 481614.0]   # blocks [731, 58, 897, 224]

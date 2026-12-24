@@ -192,3 +192,13 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8019925242). The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-8 lock (`13a2b278…2d91`).
 
+## Published: atlas-v2-landmark-10 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-10`, asset `capitol-atlas.zip`.
+  - 6,992 files; 14,388,019 bytes; SHA-256 `cbe7bf21788ac62358a777cd474bb7f46efb04b10b43e344e2b084e4dcb58d06`.
+  - Profile `combined-exact-landmark-strip`.
+- **Contents:** atlas-v2 and the strip overlay `strip-1` byte-identical; landmark snapshot-10,
+  twenty-seven windows, 687,876 points (19.6%), with a band west to the analysis area's west edge.
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8020406731). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2-landmark-9 lock (`efa40cda…7a24`).
+

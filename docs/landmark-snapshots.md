@@ -103,6 +103,7 @@ Raw solid angles stay in the local store.
 | snapshot-7 | + east_wash_north, east_wash_south | 466,434 (13.27%) | 3,049,191 | `8ba6948f…fd14` (with strip-1) |
 | snapshot-8 | + east_wash_outer_west, east_wash_outer_east | 520,542 (14.81%) | 2,995,083 | `13a2b278…2d91` (with strip-1) |
 | snapshot-9 | + west_wash_far, west_wash_far_north, west_wash_far_south | 604,209 (17.19%) | 2,911,416 | `efa40cda…7a24` (with strip-1) |
+| snapshot-10 | + west_reach_1, west_reach_2, west_reach_3 | 687,876 (19.57%) | 2,827,749 | `cbe7bf21…8d06` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -318,3 +319,26 @@ avenue is a continuous band like East Washington.
 
 Block status in snapshot-9: measured 56,340; blocked 266,097; not in view 2,761; inside 277,324;
 unknown 1,687; water-tagged 18,094.
+
+## Snapshot-10 (published as atlas-v2-landmark-10)
+
+A band on the West Washington windows' rows (y 480612–481614), west toward the analysis area's
+west edge, ending 348 ft from it.
+
+| Window | x | Evaluated | Eye inside | Wall, 4 workers | Largest process |
+|---|---|---|---|---|---|
+| west_reach_1 (~4,300–5,500 ft) | 816852–817854 | 13,957 (1 on water) | 13,932 | 249 s | 464 MB |
+| west_reach_2 (~5,300–6,500 ft) | 815850–816852 | 17,522 | 10,367 | 343 s | 464 MB |
+| west_reach_3 (~6,300–7,500 ft) | 814848–815850 | 16,318 | 11,571 | 348 s | 464 MB |
+
+- All three 1-in-5 samples are bit-identical to `run_windows`.
+- `west_reach_2` has no measured point: every evaluated observer is blocked (16,275) or has the
+  whole dome group hidden by the ground (1,246). `west_reach_3` has 541 measured points again.
+- Total PSS over the parent and all workers peaked at 757 MB, and no pages were swapped out.
+  Throughput falls with distance: 57, 52 and 47 observers/s.
+- The proof is in `snapshots/incremental_proof_snapshot-10.json`: 3,954 of 4,161 tiles are
+  byte-identical, and all 207 changed tiles overlap the new windows. The water overlay gains one
+  block.
+
+Block status in snapshot-10: measured 57,288; blocked 311,208; not in view 4,418; inside 313,194;
+unknown 1,768; water-tagged 18,095.
