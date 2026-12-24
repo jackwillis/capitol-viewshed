@@ -303,6 +303,7 @@ def main():
     ap.add_argument("stage", choices=["plan", "fetch", "screen", "patch", "find"])
     ap.add_argument("--radius-ft", type=float, default=10560.0)
     ap.add_argument("--spacing-blocks", type=int, default=10)
+    ap.add_argument("--inner-radius-ft", type=float, default=0.0, help="skip points within this square (already screened)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--name")
     ap.add_argument("--bounds", type=float, nargs=4)
@@ -318,8 +319,11 @@ def main():
         t0 = time.perf_counter()
         if a.stage == "screen":
             R, C, x, y = lattice_points(a.radius_ft, a.spacing_blocks, ax)
-            name = a.name or f"screen_r{int(a.radius_ft)}_k{a.spacing_blocks}"
-            extra = {"radius_ft": a.radius_ft, "spacing_ft": 6 * a.spacing_blocks}
+            if a.inner_radius_ft:
+                keep = (np.abs(x - ax[0]) > a.inner_radius_ft) | (np.abs(y - ax[1]) > a.inner_radius_ft)
+                R, C, x, y = R[keep], C[keep], x[keep], y[keep]
+            name = a.name or f"screen_r{int(a.radius_ft)}_k{a.spacing_blocks}" + (f"_ring{int(a.inner_radius_ft)}" if a.inner_radius_ft else "")
+            extra = {"radius_ft": a.radius_ft, "inner_radius_ft": a.inner_radius_ft, "spacing_ft": 6 * a.spacing_blocks}
         else:
             R, C, x, y = lattice_points(None, 1, ax, bounds=a.bounds)
             name = f"patch_{a.name}"

@@ -458,6 +458,36 @@
       ]
     },
     {
+      "id": "wide-dome",
+      "title": "Dome extent beyond the analysis area: share of the dome visible",
+      "status": "available",
+      "experimental": true,
+      "default": false,
+      "kind": "strip-tiles",
+      "classes": "landmark_fraction",
+      "tiles": "data/tiles/wide-dome/{z}/{x}/{y}.png",
+      "data": "data/wide-dome-coverage.geojson",
+      "meta": "data/wide-dome.meta.json",
+      "minZoomHint": 15,
+      "note": "Small windows miles out, chosen where the wide-area search found clear lines to the statue tip on land. A different, coarser model from the landmark layers: outside the analysis area it uses the survey vendor's 3 ft surface, which hides more of the dome. Far away the dome is small, so a high share can be a tiny object. A model, not a view or a place to stand.",
+      "legend": "Edge of a computed window (every 6 ft lattice point)",
+      "about": "The landmark layers' measurement, how much of the dome group's outline (statue to drum) is not hidden from a 5.25 ft eye, computed with the same engine at chosen windows beyond the analysis area. Outside the analysis area the surface is the survey vendor's 3 ft maximum-surface-height raster; each line switches to the atlas's 1.5 ft surface where it enters the analysis area. In a matched test on US 151 the 3 ft surface lost 21% of the points the 1.5 ft surface measured, showed about 14 points less of the dome where both measured, and never showed the dome where the 1.5 ft surface hid it. A model of the April 2024 leaf-off survey, not an observation; nothing has been visited.",
+      "methods": [
+        "Windows: 6 ft lattice squares of up to 600 ft, each placed where a 6 ft patch of the wide-area statue-tip search has the most clear points on land.",
+        "Engine and model: the landmark layers' batch engine (shared chords), part bands, eye height and curvature, unchanged.",
+        "Surface: the delivery's 1.5 ft DEM; outside the analysis area the vendor's 3 ft surface with gaps filled; the Capitol and its statue from the atlas's 1.5 ft surface. Inside the analysis area these inputs reproduce the landmark layers' arrays exactly.",
+        "Checks: each window's 1-in-5 sample is identical to the serial reference engine.",
+        "Classes and colours as the landmark share-visible layer; unknown where the statue-tip line is unknown on the 3 ft surface."
+      ],
+      "limitations": [
+        "The 3 ft vendor surface hides more than the 1.5 ft one: hidden points are uncertain, visible ones more likely to hold.",
+        "Leaf-off solid columns: bare branches block like walls.",
+        "Far from the Capitol the dome is a small object even when much of it is unhidden.",
+        "Vehicles, signs and trees at the survey moment (15-16 April 2024), not now.",
+        "No point has been visited or checked."
+      ]
+    },
+    {
       "id": "analysis-area",
       "title": "Analysis area and target",
       "status": "available",
