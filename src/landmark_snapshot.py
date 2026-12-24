@@ -456,7 +456,7 @@ def build(snapshot: str, *, specs=None, store=STORE, snaps=SNAPS, registry_path=
                 "bins": list(bins), "value": key, "scoring": coverage["scoring"],
                 "text_summary": (f"Experimental snapshot {snapshot}: {coverage['totals']['blocks_covered']:,} of "
                                  f"{n_area:,} 6 ft blocks of the analysis area computed in {len(regions)} windows; "
-                                 "the rest is pending. Score weight "
+                                 "the rest is pending. Geometric index weight (uncalibrated) "
                                  f"{sc['display_weight']:.2f}. Research only, not a field result."),
                 "source": {"rasters": [{"raster": f"{r['window']['key']} observers ({r['id']})",
                                         "raster_sha256": r["source"]["observers_sha256"],

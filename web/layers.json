@@ -261,14 +261,14 @@
     },
     {
       "id": "landmark-score",
-      "title": "Combined score (experimental, 0-100)",
+      "title": "Combined geometric index (uncalibrated, 0-100)",
       "status": "available",
       "experimental": true,
       "classes": "landmark_score",
       "tiles": "data/tiles/landmark-score/{z}/{x}/{y}.png",
       "meta": "data/landmark-score.meta.json",
-      "note": "Not a measurement: one working way of combining the share and the size.",
-      "about": "Score = 100 x (0.60 x share visible + 0.40 x (1 - e^(-size / 5 square degrees))). The share counts for 0.60 and the size term for 0.40; the size term reaches 63% at 5 square degrees and 98% at 20, so near the Capitol it is almost always full. The 0.60 weight is a working choice, not calibrated against any observation or preference. The dome means the dome group: statue, lantern, dome and drum. The wings and body are reported separately, not drawn.",
+      "note": "Not a measurement, a probability of recognition or a rating of the view: one uncalibrated way of combining the share and the size.",
+      "about": "Index = 100 x (0.60 x share visible + 0.40 x (1 - e^(-size / 5 square degrees))). The share counts for 0.60 and the size term for 0.40; the size term reaches 63% at 5 square degrees and 98% at 20, so near the Capitol it is almost always full. The 0.60 weight and the 5 square degree scale are working choices, not calibrated against any observation or preference. It describes visible geometry only. The dome means the dome group: statue, lantern, dome and drum. The wings and body are reported separately, not drawn.",
       "includes": [
         "Visible solid angle of each part of the Capitol from a 5.25 ft eye, every 6 ft, in the calculated windows only",
         "2024 surveyed surface (USGS 3DEP Dane County, flown 15-16 April 2024, leaf-off), read as solid columns; cells without a return filled from their neighbours",
@@ -285,9 +285,9 @@
         "Calculated in five 1,000 ft windows only; everything else is pending, not blocked.",
         "At zooms 12-15 each pixel shows one 6 ft point under its centre: a sample, not an average.",
         "Columns cannot have holes: a bridge, canopy or tree crown blocks everything beneath it.",
-        "The weight (0.60) and size scale (5 square degrees) are working choices; ranks within a window barely change between weights 0.25 and 0.85, but absolute scores and colours do."
+        "The weight (0.60) and size scale (5 square degrees) are uncalibrated working choices; ranks within a window barely change between weights 0.25 and 0.85, but absolute values and colours do."
       ],
-      "legendNote": "Experimental: colours shift with the weight (bins change for many places between 0.25 and 0.85). Read it beside the share and the size.",
+      "legendNote": "Uncalibrated: colours shift with the weight (bands change for many places between 0.25 and 0.85). Read it beside the share and the size.",
       "group": "landmark-preview"
     },
     {
@@ -677,25 +677,25 @@
     },
     "landmark_score": {
       "bin1": {
-        "label": "Score under 25 (at least 1% visible)",
+        "label": "Index under 25 (at least 1% visible)",
         "fill": "#fed98e",
         "opacity": 0.8,
         "pattern": "solid"
       },
       "bin2": {
-        "label": "Score 25 to 50",
+        "label": "Index 25 to 50",
         "fill": "#fe9929",
         "opacity": 0.8,
         "pattern": "solid"
       },
       "bin3": {
-        "label": "Score 50 to 75",
+        "label": "Index 50 to 75",
         "fill": "#d95f0e",
         "opacity": 0.8,
         "pattern": "solid"
       },
       "bin4": {
-        "label": "Score 75 to 100",
+        "label": "Index 75 to 100",
         "fill": "#993404",
         "opacity": 0.8,
         "pattern": "solid"

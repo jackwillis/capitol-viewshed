@@ -94,3 +94,18 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
   - The viewer is current main, with the #1 mobile fixes. See [palette-review.md](palette-review.md).
 - **Records:** the approval and inventory are on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8004929353). The rights basis is unchanged (the delivery metadata). The bundle contains no new data sources.
 - **Rollback:** restore the atlas-v1 lock (`d3f0a8f8…`). Its asset is still in place.
+
+## Published: atlas-v2-landmark-1 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-1`, asset `capitol-atlas.zip`.
+  - 6,718 files; 13,006,695 bytes; SHA-256 `92b025c274ba3a2cfe73ad73bce1f1d704324f561711b34199cb75f4f586e871`.
+  - Profile `combined-exact-landmark`.
+- **Contents:** atlas-v2, byte-identical and still the default view, plus the experimental landmark snapshot-2:
+  - share visible;
+  - apparent size;
+  - the uncalibrated geometric index;
+  - the coverage manifest and the water tag.
+
+  See [landmark-snapshots.md](landmark-snapshots.md).
+- **Records:** standing authorization for incremental experimental previews and this inventory are on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8014333820). The rights basis is unchanged.
+- **Rollback:** restore the atlas-v2 lock (`ba8f75ac…`).
