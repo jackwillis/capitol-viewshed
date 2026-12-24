@@ -45,10 +45,19 @@ PROFILES = {
     # The approved atlas plus an experimental landmark-extent snapshot (src/landmark_snapshot.py, #13).
     "combined-exact-landmark": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
                                 "landmark-dome-fraction", "landmark-apparent-size", "landmark-score"),
+    # ... plus the experimental US 151 strip outside the analysis area (src/strip_layer.py, #13).
+    "combined-exact-landmark-strip": ("atlas-terrain", "atlas-surface-exact", "atlas-joint-exact",
+                                      "landmark-dome-fraction", "landmark-apparent-size", "landmark-score"),
 }
-EXTRA_FILES = {"combined-exact-landmark": ("data/landmark-coverage.json", "data/landmark-water.geojson")}
-EXTRA_OVERLAYS = {"combined-exact-landmark": ("landmark-water",)}
-ATLAS_PROFILES = ("combined-exact", "combined-exact-landmark")
+_LANDMARK_FILES = ("data/landmark-coverage.json", "data/landmark-water.geojson")
+EXTRA_FILES = {"combined-exact-landmark": _LANDMARK_FILES,
+               "combined-exact-landmark-strip": _LANDMARK_FILES + ("data/strip-us151.meta.json",
+                                                                   "data/strip-us151-coverage.geojson")}
+EXTRA_OVERLAYS = {"combined-exact-landmark": ("landmark-water",),
+                  "combined-exact-landmark-strip": ("landmark-water", "strip-us151")}
+# Overlays drawn from tiles: the same complete-zoom check as model layers, and a packaged legend.
+EXTRA_TILES = {"combined-exact-landmark-strip": ("strip-us151",)}
+ATLAS_PROFILES = ("combined-exact", "combined-exact-landmark", "combined-exact-landmark-strip")
 ZOOMS = set(range(12, 19))
 MAX_BYTES = 1_000_000_000
 HEX = re.compile(r"[a-f0-9]{64}")
@@ -72,8 +81,9 @@ def files_for(profile, paths):
     require(profile in PROFILES, "Unknown atlas release profile")
     names = set(paths)
     expected = {"DATA-NOTICE.txt", "data/analysis-area.geojson", *EXTRA_FILES.get(profile, ())}
-    for lid in PROFILES[profile]:
-        expected.add(f"data/{lid}.meta.json")
+    for lid in PROFILES[profile] + EXTRA_TILES.get(profile, ()):
+        if lid not in EXTRA_TILES.get(profile, ()):
+            expected.add(f"data/{lid}.meta.json")
         if lid == "terrain-only":
             expected.add("data/terrain-only.geojson")
             continue
@@ -138,6 +148,14 @@ def release_registry(web, man):
         extra = [o for o in reg["overlays"] if o["id"] == oid and o["status"] == "available"]
         require(len(extra) == 1 and extra[0]["data"] in EXTRA_FILES[man["profile"]],
                 f"Viewer registry does not support the released overlay: {oid}")
+        o = extra[0]
+        if oid in EXTRA_TILES.get(man["profile"], ()):
+            require(o.get("tiles") == f"data/tiles/{oid}/{{z}}/{{x}}/{{y}}.png"
+                    and o.get("meta") in EXTRA_FILES[man["profile"]], f"Incompatible overlay files: {oid}")
+            require(reg["classSets"][o["classes"]] == man["legends"][oid],
+                    f"Viewer legend differs from the packaged display: {oid}")
+        else:
+            require("tiles" not in o, f"Overlay tiles are not in the release: {oid}")
         bound += extra
     for layer in models:
         lid = layer["id"]
@@ -176,6 +194,11 @@ def build(archive, digest, out, web=ROOT / "web", allow_synthetic=False):
             meta = json.loads((staged / layer["meta"]).read_text())
             require(meta.get("synthetic") is man["synthetic"],
                     f"Expected {'synthetic' if man['synthetic'] else 'real'} layer: {layer['id']}")
+        for o in reg["overlays"]:
+            if o.get("meta"):
+                meta = json.loads((staged / o["meta"]).read_text())
+                require(meta.get("synthetic") is man["synthetic"] and meta.get("research_only") is True,
+                        f"Overlay metadata does not match the release: {o['id']}")
         if "data/landmark-coverage.json" in man["files"]:
             cov = json.loads((staged / "data/landmark-coverage.json").read_text())
             require(cov.get("synthetic") is man["synthetic"] and cov.get("research_only") is True,

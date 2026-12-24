@@ -35,7 +35,11 @@ def viewer(tmp_path, profile):
             layer["tiles"] = "data/tiles/" + lid + "/{z}/{x}/{y}.png"
         reg["models"].append(layer)
     for oid in release.EXTRA_OVERLAYS.get(profile, ()):
-        reg["overlays"].append({"id": oid, "status": "available", "data": release.EXTRA_FILES[profile][1]})
+        o = {"id": oid, "status": "available", "data": release.EXTRA_FILES[profile][1]}
+        if oid in release.EXTRA_TILES.get(profile, ()):
+            o.update(data=f"data/{oid}-coverage.geojson", meta=f"data/{oid}.meta.json", classes="model",
+                     tiles="data/tiles/" + oid + "/{z}/{x}/{y}.png")
+        reg["overlays"].append(o)
     if profile in release.ATLAS_PROFILES:
         terrain, surface, joint = release.PROFILES[profile][:3]
         reg["selection"] = {"terrain": terrain, "surface": {"exact": surface, "gdal": "other"},
@@ -49,6 +53,9 @@ def payload(profile):
     assets = {"DATA-NOTICE.txt": b"test notice", "data/analysis-area.geojson": b"{}"}
     for name in release.EXTRA_FILES.get(profile, ()):
         assets[name] = encode({"synthetic": False, "research_only": True})
+    for oid in release.EXTRA_TILES.get(profile, ()):
+        for z in release.ZOOMS:
+            assets[f"data/tiles/{oid}/{z}/1/1.png"] = b"test tile"
     for lid in release.PROFILES[profile]:
         assets[f"data/{lid}.meta.json"] = encode({"synthetic": False})
         if lid == "terrain-only":
@@ -61,7 +68,8 @@ def payload(profile):
 
 def archive(tmp_path, profile, assets, registry, extra=(), mutate=None):
     man = {"schema": 1, "synthetic": False, "profile": profile,
-           "legends": {m["id"]: registry["classSets"][m["classes"]] for m in registry["models"]},
+           "legends": {m["id"]: registry["classSets"][m["classes"]]
+                       for m in registry["models"] + registry["overlays"] if m.get("classes")},
            "files": {p: {"bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()} for p, b in assets.items()}}
     zipped = tmp_path / release.ASSET
     actual = dict(assets)

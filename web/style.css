@@ -116,3 +116,10 @@ button { font: inherit; font-size: .8rem; border: 1px solid #c4c8d2; background:
 #models .group { margin-top: 10px; padding: 6px 8px; border: 1px dashed #c9a96a; border-radius: 6px; background: #fffaf0; }
 #models .group h3 { margin-top: 2px; color: #6a4500; }
 #models .group-note { display: block; font-size: .75rem; color: var(--muted); margin: 0 0 4px; }
+/* "About" for an experimental overlay (#13). */
+.overlay-about { margin: 2px 0 8px 26px; font-size: .85rem; }
+.overlay-about summary { cursor: pointer; color: #5a3d00; }
+.overlay-about h4 { margin: 6px 0 2px; font-size: .85rem; }
+.overlay-about ul { margin: 0; padding-left: 18px; }
+.overlay-about li { margin: 2px 0; }
+.legend-heading { font-weight: 600; margin-top: 8px; display: block; }

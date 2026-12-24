@@ -393,6 +393,38 @@
       "note": "Places where the eye is at the lake's surface level. They are computed and drawn like land: buildings on the shore shadow parts of the lake."
     },
     {
+      "id": "strip-us151",
+      "title": "US 151 / East Washington strip: line to the statue tip",
+      "status": "available",
+      "experimental": true,
+      "default": false,
+      "kind": "strip-tiles",
+      "classes": "strip_tip",
+      "tiles": "data/tiles/strip-us151/{z}/{x}/{y}.png",
+      "data": "data/strip-us151-coverage.geojson",
+      "meta": "data/strip-us151.meta.json",
+      "minZoomHint": 14,
+      "note": "Every 6 ft within 100 ft of the US 151 centre lines, 4,000 to 31,000 ft from the dome, mostly outside the analysis area. Coloured only where computed; the grey shading stays everywhere else. A model of the statue tip, not a view or a place to stop.",
+      "legend": "Edge of the computed strip (solid: 3 ft vendor surface under the observer; dashed: 1.5 ft surface inside the analysis area)",
+      "about": "The same straight line as the atlas, from eye height (5.25 ft) to the statue tip, tested from every point of a fixed 6 ft lattice along and beside US 151 (East Washington Avenue) north-east of the Capitol. Every surveyed return in the April 2024 leaf-off LiDAR is treated as a solid column from the ground up. A model of one dated survey, not an observation; no point has been visited, and no road, shoulder or bridge point is a safe or recommended place to stop.",
+      "methods": [
+        "Observers: every lattice point (block corners, 6 ft apart) within 100 ft of a US 151 centre line (© OpenStreetMap contributors, ODbL; Overpass base 2026-12-23T21:54Z), link roads excluded, whose nearest centre-line point is 4,000 to 31,000 ft from the dome axis: 196,640 points, both carriageways.",
+        "Target: the statue tip, 1208.46 ft NAVD88, as in the atlas; curvature and refraction 0.857.",
+        "Terrain: the delivery's 1.5 ft bare-earth DEM tiles (bit-identical to the atlas DEM inside the analysis area).",
+        "Surveyed surface: outside the original analysis area, the vendor's 3 ft maximum-surface-height raster (MSHR), each cell read as four 1.5 ft cells; inside it, the atlas's 1.5 ft Slice 2 surface. A line uses the 3 ft raster from the observer to the analysis-area boundary and the 1.5 ft surface from there to the Capitol.",
+        "Gaps in the survey: filled (highest return within 60 ft) and empty (bare ground); an answer that differs is unknown.",
+        "Eye inside: the observer's own surface cell is more than the eye height above the ground; no line is computed there.",
+        "Checks: all 135 corridor-pilot points in the strip give the pilot's answers; a 300-point serial sample equals the parallel run; all 3,928 strip points inside the analysis area have the published surveyed-surface layer's class at their cell."
+      ],
+      "limitations": [
+        "Leaf-off solid columns: bare branches block like walls, so tree-lined stretches are likely shown more blocked than they are.",
+        "One target point: the dome below the statue is not modelled here (see the experimental landmark layers inside the analysis area).",
+        "Vehicles, signs and trees at the survey moment (15-16 April 2024), not now.",
+        "The 3 ft vendor surface under most observers is coarser than the 1.5 ft surface of the atlas.",
+        "Clear points form narrow bands along the sight line; one lane can differ from the next."
+      ]
+    },
+    {
       "id": "analysis-area",
       "title": "Analysis area and target",
       "status": "available",
@@ -859,6 +891,38 @@
         "fill": "#7d838c",
         "opacity": 0.45,
         "pattern": "grey veil"
+      }
+    },
+    "strip_tip": {
+      "visible": {
+        "fill": "#ffcc00",
+        "opacity": 0.95,
+        "pattern": "solid",
+        "label": "Line to the statue tip clear in this model (not a checked view)"
+      },
+      "surface_blocks": {
+        "fill": "#542788",
+        "opacity": 0.85,
+        "pattern": "solid",
+        "label": "Surveyed surface blocks the line (buildings, trees, other objects)"
+      },
+      "terrain_blocks": {
+        "fill": "#3b1c2e",
+        "opacity": 0.9,
+        "pattern": "solid",
+        "label": "Terrain blocks the line (the surface model blocks it too)"
+      },
+      "inside": {
+        "fill": "#01665e",
+        "opacity": 0.85,
+        "pattern": "solid",
+        "label": "Eye level inside the surveyed surface (canopy, bridge, structure or vehicle): no line computed"
+      },
+      "unknown": {
+        "fill": "#b8a88a",
+        "opacity": 0.95,
+        "pattern": "solid",
+        "label": "Unknown: the two ways of filling survey gaps disagree"
       }
     }
   },

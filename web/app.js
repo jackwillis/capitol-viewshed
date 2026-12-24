@@ -35,6 +35,9 @@ map.attributionControl.getContainer().addEventListener("click", (e) => {
 // Model fills sit below labels-free OSM raster; keep them in their own pane for ordering.
 map.createPane("models").style.zIndex = 410;
 map.createPane("overlays").style.zIndex = 420;
+// Experimental layers computed outside the analysis area (#13) sit above its veil, so computed
+// points are never shaded as "not computed"; where they draw nothing (transparent), the veil stays.
+map.createPane("beyond").style.zIndex = 425;
 
 const status = (msg) => { document.getElementById("status").textContent = msg; };
 const el = (tag, attrs = {}, text) => {
@@ -246,9 +249,19 @@ function fitToArea(bounds) {
 const overlayLegend = new Map();
 function renderOverlayLegend() {
   const ul = document.getElementById("legend-overlays");
-  ul.replaceChildren(...[...overlayLegend.values()].map(([text, cls]) => {
-    const li = el("li"); li.append(el("span", { class: `swatch ${cls}`, "aria-hidden": "true" }), el("span", {}, text)); return li;
+  ul.replaceChildren(...[...overlayLegend.values()].flat().map(([text, cls, fill, opacity]) => {
+    if (cls === "heading") return el("li", { class: "legend-heading" }, text);
+    const sw = el("span", { class: `swatch ${cls}`, "aria-hidden": "true" });
+    if (fill) { sw.style.background = fill; sw.style.opacity = Math.min(1, opacity + 0.05); }
+    const li = el("li"); li.append(sw, el("span", {}, text)); return li;
   }));
+}
+// Legend lines of an overlay: its own classes (if it draws tiles), then its outline entry.
+function overlayLegendItems(def) {
+  const items = def.classes ? [[`${def.title} (experimental overlay):`, "heading"],
+    ...Object.values(registry.classSets[def.classes]).map((c) => [c.label, "", c.fill, c.opacity])] : [];
+  if (def.legend) items.push([def.legend, def.swatch || "outline"]);
+  return items;
 }
 
 const overlayBuilders = {
@@ -285,6 +298,18 @@ const overlayBuilders = {
     }
     return g;
   },
+  // An experimental layer outside the analysis area (#13): class tiles and the boundary of what was
+  // computed, both in the pane above the veil. Solid edge: 3 ft vendor surface under the observer;
+  // dashed: the 1.5 ft surface inside the analysis area.
+  "strip-tiles": (gj, def) => {
+    const g = L.layerGroup();
+    L.tileLayer(def.tiles, { pane: "beyond", minNativeZoom: 12, maxNativeZoom: 18, maxZoom: 19,
+                             className: "class-tiles" }).addTo(g);
+    L.geoJSON(gj, { pane: "beyond", style: (f) => ({ color: "#1a1a1a", weight: 1.2, fill: false,
+                                                      dashArray: f.properties.surface === "slice2-1.5ft" ? "5 4" : null }),
+                    onEachFeature: (f, l) => l.bindTooltip(`${def.title}: computed points. ${f.properties.label}. A model, not a view or a place to stop.`, { sticky: true }) }).addTo(g);
+    return g;
+  },
   // Experimental tags (#13): outlines only, so the model classes underneath stay readable.
   "tag-outline": (gj, def) => L.geoJSON(gj, { pane: "overlays", interactive: false, style: () => ({ ...def.style }) }),
   "desk-candidates": (gj) => L.geoJSON(gj, {
@@ -292,6 +317,29 @@ const overlayBuilders = {
     onEachFeature: (f, l) => l.bindTooltip(`${f.properties.label}<br>${f.properties.status}<br>Terrain-only model: ${f.properties.terrain_only_result}`),
   }),
 };
+
+// "About" for an experimental overlay: what it models, its methods and limitations, and its
+// version (read from its metadata when it is switched on).
+function overlayAbout(def) {
+  const d = el("details", { class: "overlay-about", id: `about-${def.id}` });
+  d.append(el("summary", {}, "About this experimental layer"), el("p", {}, def.about));
+  for (const [title, list] of [["Methods", def.methods], ["Limitations", def.limitations]]) {
+    if (!list) continue;
+    const ul = el("ul");
+    for (const t of list) ul.append(el("li", {}, t));
+    d.append(el("h4", {}, title), ul);
+  }
+  d.append(el("p", { class: "small version" }, ""));
+  return d;
+}
+async function fillOverlayVersion(def, about) {
+  const m = await getJSON(def.meta).catch(() => null);
+  const p = about.querySelector(".version");
+  if (!m) { p.textContent = "Version information did not load."; return; }
+  const c = m.classes && m.classes.counts ? m.classes.counts : {};
+  p.textContent = `Version ${m.version}, built ${m.generated_utc.slice(0, 10)} (UTC) from the strip run of ${m.run.generated_utc.slice(0, 10)} (UTC): ` +
+    `${m.observers.count.toLocaleString()} points (clear ${(c.visible || 0).toLocaleString()}, eye inside ${(c.inside || 0).toLocaleString()}, unknown ${(c.unknown || 0).toLocaleString()}).`;
+}
 
 function addControl(container, def, type, name) {
   const row = el("div", { class: `layer ${def.status}` });
@@ -613,12 +661,16 @@ async function init() {
   for (const def of registry.overlays) {
     const input = addControl(def.status === "available" ? overlays : plannedOverlays, def, "checkbox");
     if (def.status !== "available") continue;
+    const about = def.about ? overlayAbout(def) : null;
+    if (about) overlays.append(about);
     let layer = null;
     const set = async (on) => {
       try {
         if (on && !layer) layer = overlayBuilders[def.kind || def.id](await getJSON(def.data), def);
         if (layer) (on ? layer.addTo(map) : map.removeLayer(layer));
-        if (def.legend) { on ? overlayLegend.set(def.id, [def.legend, def.swatch || "outline"]) : overlayLegend.delete(def.id); renderOverlayLegend(); }
+        const items = overlayLegendItems(def);
+        if (items.length) { on ? overlayLegend.set(def.id, items) : overlayLegend.delete(def.id); renderOverlayLegend(); }
+        if (on && about && def.meta) fillOverlayVersion(def, about);
       } catch (e) { status(`Could not load ${def.title}: ${e.message}`); input.checked = false; }
     };
     input.addEventListener("change", () => set(input.checked));

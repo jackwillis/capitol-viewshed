@@ -130,3 +130,14 @@ A missing asset, bad digest, incomplete inventory or mismatched viewer fails the
 - **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8015381633), under the standing authorization for incremental previews. The rights basis is unchanged.
 - **Rollback:** restore the atlas-v2-landmark-2 lock (`284c4982…7eef`).
 
+## Published: atlas-v2-landmark-4 (23 December 2026)
+
+- **Release:** `atlas-v2-landmark-4`, asset `capitol-atlas.zip`.
+  - 6,992 files; 13,684,232 bytes; SHA-256 `1382d24585a95c4500ee1fd2c5541f3d1cea70851a39abd27988d9f9e260da7f`.
+  - Profile `combined-exact-landmark-strip`: the landmark profile plus one tile overlay, checked like a
+    model layer (complete zooms, packaged legend equal to the viewer's, research-only metadata).
+- **Contents:** preview 3 byte-identical, plus the experimental US 151 strip overlay `strip-1`
+  ([corridor-pilot.md](corridor-pilot.md#strip-layer-on-the-map-experimental)).
+- **Records:** [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-8016194264). The rights basis is unchanged; the strip is derived from OSM centre lines (ODbL), attributed in the viewer.
+- **Rollback:** restore the atlas-v2-landmark-3 lock (`cfbc94d8…b378`).
+

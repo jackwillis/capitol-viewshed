@@ -209,19 +209,63 @@ def preload(ctx, names):
     return {"tiles": len(names), "missing": [n for n in names if ctx.src.dem(n) is None]}
 
 
-def runs(along, ok, gap_ft=12.0):
-    """Lengths (ft along the corridor) of runs of open observers, joining positions within gap_ft."""
-    a = np.sort(np.unique(np.round(along[ok] / 6.0) * 6.0))
-    if a.size == 0:
+def open_components(BR, BC, x, y, ok, connectivity=4):
+    """Connected groups of open observers on the 6 ft lattice (block row BR, column BC).
+
+    Two observers are joined when their blocks share an edge (connectivity 4) or also a corner
+    (8). Each group's length and width are its extent along and across its own principal axis,
+    plus one cell; its bearing is that axis's direction (degrees clockwise from grid north, 0-180).
+    """
+    import shapely
+    vi = np.flatnonzero(ok)
+    if vi.size == 0:
         return []
-    out, s, p = [], a[0], a[0]
-    for v in a[1:]:
-        if v - p > gap_ft:
-            out.append(float(p - s + 6.0))
-            s = v
-        p = v
-    out.append(float(p - s + 6.0))
+    idx = {(int(r), int(c)): k for k, (r, c) in enumerate(zip(BR[vi], BC[vi]))}
+    parent = np.arange(vi.size)
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    steps = ((0, 1), (1, 0)) if connectivity == 4 else ((0, 1), (1, 0), (1, 1), (1, -1))
+    for (r, c), k in idx.items():
+        for dr, dc in steps:
+            j = idx.get((r + dr, c + dc))
+            if j is not None:
+                a, b = find(k), find(j)
+                if a != b:
+                    parent[a] = b
+    lab = np.array([find(k) for k in range(vi.size)])
+    out = []
+    for l in np.unique(lab):
+        m = vi[lab == l]
+        X, Y = x[m], y[m]
+        if m.size > 2:
+            w, v = np.linalg.eigh(np.cov(np.vstack([X, Y])))
+            ax = v[:, 1]
+        else:
+            ax = np.array([X[-1] - X[0], Y[-1] - Y[0]]) if m.size == 2 else np.array([0.0, 1.0])
+            ax = ax / (np.hypot(*ax) or 1.0)
+        u = (X - X.mean()) * ax[0] + (Y - Y.mean()) * ax[1]
+        n = -(X - X.mean()) * ax[1] + (Y - Y.mean()) * ax[0]
+        out.append({"cells": int(m.size), "length_ft": float(np.ptp(u) + 6.0), "width_ft": float(np.ptp(n) + 6.0),
+                    "bearing_deg": float((np.degrees(np.arctan2(ax[0], ax[1])) + 360) % 180),
+                    "centre_xy": [float(X.mean()), float(Y.mean())], "members": m})
+    out.sort(key=lambda g: (-g["length_ft"], -g["cells"]))
     return out
+
+
+def component_summary(groups, top=10):
+    sizes = [g["cells"] for g in groups]
+    lengths = [g["length_ft"] for g in groups]
+    bins = {"single cell": 0, "2-4 cells": 0, "5-19 cells": 0, "20-99 cells": 0, "100+ cells": 0}
+    for n in sizes:
+        bins["single cell" if n == 1 else "2-4 cells" if n <= 4 else "5-19 cells" if n <= 19
+             else "20-99 cells" if n <= 99 else "100+ cells"] += 1
+    return {"groups": len(groups), "by_size": bins,
+            "length_ft_over_100": int(sum(v > 100 for v in lengths)),
+            "longest": [{k: v for k, v in g.items() if k != "members"} for g in groups[:top]]}
 
 
 def main():
@@ -229,7 +273,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--segment", action="append", required=True, help="D0:D1 ft from the dome axis")
     ap.add_argument("--half-width", type=float, default=100.0)
-    ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--workers", type=int, default=6)   # the full strip at 12 peaked at 3.0 GiB
     ap.add_argument("--serial-sample", type=int, default=150)
     ap.add_argument("--full", default="4000:31000", help="the full strip, for the cell count and estimate")
     a = ap.parse_args()
@@ -288,7 +332,9 @@ def main():
                    "parallel_equals_serial_sample": bool(same),
                    "pilot_observers_in_segment": n_p, "pilot_agree": int(sum(agree)),
                    "surface": cnt, "terrain": tcnt,
-                   "surface_open_runs_ft": sorted(runs(along, surf == 1), reverse=True)[:20],
+                   "surface_open_groups": {
+                       f"{k}-connected": component_summary(open_components(R // BLOCK, C // BLOCK, xs, ys, surf == 1, k))
+                       for k in (4, 8)},
                    "surface_blocked_first_blocker_ft": {
                        "under 50": int((fb < 50).sum()), "50-150": int(((fb >= 50) & (fb < 150)).sum()),
                        "150-500": int(((fb >= 150) & (fb < 500)).sum()), "500+": int((fb >= 500).sum())}}

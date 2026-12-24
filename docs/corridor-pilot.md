@@ -156,10 +156,10 @@ Gaps empty is run only where gaps filled is blocked or eye-inside; the shortcut 
 empty never exceeding gaps filled, which is checked tile by tile. Local only:
 `data/derived/corridor_strip/`.
 
-| Segment (ft from the dome) | Points | Tiles | ms per point, 1 process | Wall, 12 workers | Open / blocked / eye inside | Longest open run |
+| Segment (ft from the dome) | Points | Tiles | ms per point, 1 process | Wall, 12 workers | Open / blocked / eye inside | Longest open group (8-connected) |
 |---|---|---|---|---|---|---|
-| 12,700–13,300 | 4,435 | 10 | 3.0 | 3.2 s | 386 / 2,824 / 1,225 | 30 ft |
-| 26,700–27,300 | 4,611 | 19 | 8.0 | 10.3 s | 88 / 4,150 / 373 | 6 ft |
+| 12,700–13,300 | 4,435 | 10 | 3.0 | 3.2 s | 386 / 2,824 / 1,225 | 587 ft (172 points) |
+| 26,700–27,300 | 4,611 | 19 | 8.0 | 10.3 s | 88 / 4,150 / 373 | 498 ft (88 points) |
 
 The run checks itself:
 
@@ -181,8 +181,9 @@ is 1.0 GiB.
 
 Adding the upper-dome target roughly doubles the line time.
 
-**What the segments show.** Open points are scattered single cells and runs of 6–30 ft between
-local objects. A full strip would map these fragments rather than find long open stretches.
+**What the segments show.** Open points form narrow bands along the line toward the dome
+(see "Open groups" below for how they are measured). This replaces an earlier reading of
+"scattered cells and runs of 6–30 ft", which came from the flawed run statistic described there.
 
 **Review of a full run.**
 
@@ -199,16 +200,31 @@ Nothing goes into a snapshot until it has been decided what the strip adds.
 The full 4,000–31,000 ft strip was run once at 12 workers. Results are local:
 `data/derived/corridor_strip/segment_4000_31000.npz`, with `benchmark.json`.
 
-- 196,640 points; 23 tiles, with two tile names absent from the MSHR index (no tile there).
-- **Wall time:** 229 s for the lines, plus 14 s for tile loading; 338 s in total, including the
-  serial sample. This is close to the estimate.
+- 196,640 points, 6 ft apart on the fixed lattice, within 100 ft of either carriageway's centre
+  line; 23 line tiles (two planned tile names near the strip's corners have no delivery tile and
+  no line needed them).
+- **Time.** The process ran for 338 s (`seconds_total`), started at 18:21:34 local time; the
+  container's own start adds a few seconds. Of the 338 s:
+
+  | Step | Seconds |
+  |---|---|
+  | Lines, 12 workers (the "230 s" in the progress log) | 229 |
+  | Choosing the strip's lattice points, done twice: for the run and again for the full-strip estimate | about 76 (38 each, re-measured) |
+  | Listing the tiles the lines cross, also twice | about 22 (11 each, re-measured) |
+  | Loading and checking the 23 tiles | 14 |
+  | Serial sample (300 points), pilot points (135), counts and saving | a few |
+
+  So 229 s is the computation and 338 s is end to end. About 49 s of the 338 repeat work for
+  the estimate and would not recur in a run without it.
 - **Memory:** 3.0 GiB total peak proportional set size (13 processes), and a 3.2 GiB cgroup
   peak. That is **twice the 1.5 GiB estimate**. The host already had 5.4 GB in swap from other
   programs; swap rose by about 0.3 GB during the run, and available memory stayed above 2.4 GB.
-  Future strips should use fewer workers or shorter segments.
+  Subsequent strips use fewer workers (the default is now 6) or shorter segments.
 - **Checks:** all 135 pilot points in the strip give the pilot's answers; a 300-point serial
-  sample equals the parallel result. Agreement with the solid-column layer was not checked
-  separately, because only the first ~600 ft of the strip is inside the study area.
+  sample equals the parallel result. Checked afterwards, from the saved output: all 3,928 strip
+  points inside the analysis area have the published solid-column layer's class at their cell
+  (2,241 blocked, 894 eye inside, 759 visible, 34 unknown;
+  `data/derived/corridor_strip/agreement_inside.json`).
 
 | Statue tip, surveyed surface | Points |
 |---|---|
@@ -219,17 +235,65 @@ The full 4,000–31,000 ft strip was run once at 12 workers. Results are local:
 
 In terrain alone, 193,502 points (98.4%) see the tip.
 
-Visible points by 1,000 ft of distance: about 750–1,400 per 1,000 ft from 4,000 to 13,000 ft;
-almost none from 14,000 to 16,000 ft and from 20,000 to 27,000 ft; 880–1,600 again from 28,000
-to 31,000 ft. The longest open run along the strip is 102 ft, and most are under 60 ft.
+"Distance" below is the straight-line distance from the dome axis to the observer's nearest
+centre-line point, not distance driven. Visible points by 1,000 ft of that distance: about
+750–1,400 per 1,000 ft from 4,000 to 13,000 ft; almost none from 14,000 to 16,000 ft and from
+20,000 to 27,000 ft; 880–1,600 again from 28,000 to 31,000 ft.
+
+### Open groups (corrected)
+
+The first summary said "the longest open run is 102 ft, most under 60 ft". That figure is
+wrong as a description of the map and is withdrawn. The run statistic took every open point's
+distance (above), rounded it to 6 ft, and joined values less than 12 ft apart, across the whole
+200 ft-wide band and both carriageways. Those distances come from centre-line points 25 ft
+apart, so neighbouring open points usually differed by more than 12 ft and the "runs" broke
+up. The 102 ft one (9,186–9,282 ft) was a place where several centre-line points gave closely
+spaced values. It said nothing about connectivity.
+
+Groups are now measured on the lattice itself (`corridor_strip.open_components`): open points
+whose 6 ft cells share an edge (4-connected) or also a corner (8-connected). Length and width are
+the group's extent along and across its own long axis.
+
+| | 4-connected | 8-connected |
+|---|---|---|
+| Groups | 1,457 (1,364 single points) | 84 (8 single points) |
+| Groups longer than 100 ft | 36 | 35 |
+| Longest | 1,785 ft × 95 ft, 2,461 points, 4,100–5,880 ft from the dome | 4,936 ft × 106 ft, 2,983 points, 8,240–13,170 ft |
+
+Each of the twelve longest groups (4- and 8-connected) runs at a bearing of 44–47°, along the road and the line to the dome. The
+difference between the two columns is the shape: much of the open area is a band one lattice
+cell wide on the diagonal (points 8.5 ft apart corner to corner), which 4-connectivity breaks
+into single points. A group is a stretch where neighbouring lattice points all have a clear
+modelled line; it is not a lane, a path or a place to stop, and the band can be narrower than a
+traffic lane. Details: `data/derived/corridor_strip/review.json`.
 
 Eye-inside points (22%) are points whose own surface cell is more than 5.25 ft above the
 ground: canopy, bridges, structures or vehicles in the 2024 survey. Their cause was not
 classified. Under the solid-column assumption such a point has no view at all, which need not
 be true of a driver under bare branches.
 
-Open runs are short, scattered and model-dependent. They are not places to stop and are not
-recommended viewpoints. The strip stays local; showing it on the map would need the viewer to
-draw layers outside the analysis area.
+Open groups are model results for one survey moment. They are not places to stop and are not
+recommended viewpoints. The strip is drawn on the map as an experimental overlay (below).
 
 The 4–7 hour full downtown run has not been started.
+
+## Strip layer on the map (experimental)
+
+`src/strip_layer.py` draws the saved strip, computing no lines. Version `strip-1`:
+
+- Tiles at z12–18, `data/tiles/strip-us151/`: one colour per computed lattice point (clear;
+  surveyed surface blocks; terrain blocks; eye inside; unknown), transparent elsewhere. 272 tiles,
+  about 0.5 MB.
+- `data/strip-us151-coverage.geojson`: the edge of the computed points, simplified by 3 ft, one
+  feature per surface under the observer: 3,928 points on the 1.5 ft Slice 2 surface inside the
+  analysis area, 192,712 on the 3 ft vendor MSHR outside it.
+- `data/strip-us151.meta.json`: target, eye height, lattice, selection rule, both surfaces and
+  the line rule, the hashes of the saved output, plan and fetch records and every line tile,
+  the run's commit and code hashes, the checks, the run's time and memory, the open groups, the
+  limitations and the version.
+
+The viewer draws it in a pane above the analysis-area veil, so computed points are never shaded
+as "not computed" and uncomputed ground beside the strip keeps the veil. Its legend lists its own
+classes under a heading, and "About this experimental layer" holds the methods, limitations and
+version. It is off by default and never changes the atlas default.
+
