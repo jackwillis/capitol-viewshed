@@ -216,3 +216,43 @@ key = "bay_north_shore"
 name = "North shore of Monona Bay: Proudfit Street to the east end of Brittingham Park, 1,000 ft window"
 bounds = [818856.0, 478608.0, 819858.0, 479610.0]   # blocks [1065, 726, 1231, 892]
 tag_water = true
+
+# Snapshot-13 windows: the south and west shores of Monona Bay (docs/landmark-snapshots.md), chosen
+# from an 18 ft probe of the dome extent: the largest uncovered stretch of shore land with a measured
+# view. bay_east_link connects bay_ne_corner to them along the bay's east shore; its right edge and
+# bay_southeast's meet shoreline_olin's first block column without sharing a block. Lake cells are tagged.
+[[windows]]
+key = "bay_east_link"
+name = "East shore of Monona Bay beside John Nolen Drive, linking the north-east corner to the south shore (504 x 1,002 ft)"
+bounds = [819858.0, 477606.0, 820362.0, 478608.0]   # blocks [1232, 893, 1398, 976]
+tag_water = true
+
+[[windows]]
+key = "bay_southeast"
+name = "South-east corner of Monona Bay: Bernie's Beach Park and the east end of South Shore Drive (504 x 1,500 ft)"
+bounds = [819858.0, 476106.0, 820362.0, 477606.0]   # blocks [1399, 893, 1648, 976]
+tag_water = true
+
+[[windows]]
+key = "bay_south_shore"
+name = "South shore of Monona Bay: South Shore Drive, east half (1,002 x 1,500 ft)"
+bounds = [818856.0, 476106.0, 819858.0, 477606.0]   # blocks [1399, 726, 1648, 892]
+tag_water = true
+
+[[windows]]
+key = "bay_south_shore_west"
+name = "South shore of Monona Bay: South Shore Drive, west half (1,002 x 1,500 ft)"
+bounds = [817854.0, 476106.0, 818856.0, 477606.0]   # blocks [1399, 559, 1648, 725]
+tag_water = true
+
+[[windows]]
+key = "bay_southwest"
+name = "South-west corner of Monona Bay: West Shore Drive at South Shore Drive (1,002 x 1,500 ft)"
+bounds = [816852.0, 476106.0, 817854.0, 477606.0]   # blocks [1399, 392, 1648, 558]
+tag_water = true
+
+[[windows]]
+key = "bay_west_shore"
+name = "West shore of Monona Bay: West Shore Drive toward Brittingham Park, 1,000 ft window"
+bounds = [816852.0, 477606.0, 817854.0, 478608.0]   # blocks [1232, 392, 1398, 558]
+tag_water = true
