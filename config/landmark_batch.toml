@@ -95,3 +95,21 @@ bounds = [819858.0, 481614.0, 820668.0, 482370.0]   # blocks [605, 893, 730, 102
 key = "east_wash_outer"
 name = "East Washington Avenue from the East Washington window to the analysis area's north edge, 1,000 x 942 ft"
 bounds = [823488.0, 485058.0, 824490.0, 486000.0]   # blocks [0, 1498, 156, 1664]
+
+# Snapshot-6 windows: the Square ring's last corner and the two flanks of West Washington Avenue
+# where its windows met only at a corner, same rules.
+
+[[windows]]
+key = "northwest_square"
+name = "Northwest of the Square, Wisconsin Avenue and North Carroll Street (762 x 966 ft)"
+bounds = [819906.0, 483372.0, 820668.0, 484338.0]   # blocks [277, 901, 437, 1027]
+
+[[windows]]
+key = "west_wash_north"
+name = "North flank of West Washington Avenue, between State Street and the West Washington window (1,002 x 756 ft)"
+bounds = [818856.0, 481614.0, 819858.0, 482370.0]   # blocks [605, 726, 730, 892]
+
+[[windows]]
+key = "west_wash_south"
+name = "South flank of West Washington Avenue, between the West Washington window and South Square (810 x 1,002 ft)"
+bounds = [819858.0, 480612.0, 820668.0, 481614.0]   # blocks [731, 893, 897, 1027]

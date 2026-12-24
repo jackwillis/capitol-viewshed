@@ -99,6 +99,7 @@ Raw solid angles stay in the local store.
 | snapshot-3 | + state_street_east, north_square, king_street | 216,432 (6.16%) | 3,299,193 | `284c4982…7eef` |
 | snapshot-4 | + east_main, south_square, east_wash_inner, mendota_shore | 322,811 (9.18%) | 3,192,814 | `cfbc94d8…b378` |
 | snapshot-5 | + west_wash_connector, east_wash_outer | 366,040 (10.41%) | 3,149,585 | `f426c0b1…c580` (with strip-1) |
+| snapshot-6 | + northwest_square, west_wash_north, west_wash_south | 430,074 (12.23%) | 3,085,551 | `81f07b0c…8fd3` (with strip-1) |
 
 Block status in snapshot-2:
 
@@ -231,3 +232,24 @@ Two connectors, chosen to join the Washington Avenue windows rather than to fill
 Block status in snapshot-5: measured 46,800; blocked 146,184; not in view 2,569; inside 169,359;
 unknown 1,128; water (measured) 18,088.
 
+## Snapshot-6 (published as atlas-v2-landmark-6)
+
+Three windows chosen so that existing windows no longer meet only at a corner: the last corner of the
+ring around the Square, and both flanks of West Washington Avenue.
+
+| Window | Size | Evaluated | Eye inside | Wall, 6 workers | Largest process |
+|---|---|---|---|---|---|
+| northwest_square (Wisconsin Avenue, North Carroll Street) | 762 × 966 ft | 11,086 | 9,361 | 80 s | 186 MB |
+| west_wash_north (State Street to the West Washington window) | 1,002 × 756 ft | 9,781 | 11,261 | 81 s | 208 MB |
+| west_wash_south (West Washington window to South Square) | 810 × 1,002 ft | 9,274 | 13,271 | 78 s | 208 MB |
+
+- All three 1-in-5 samples are bit-identical to `run_windows`. None of the windows contains lake cells.
+- Total PSS over the parent and all workers peaked at 503 MB. Swap on the host did not grow.
+- The proof is in `snapshots/incremental_proof_snapshot-6.json`: 3,969 of 4,161 tiles are
+  byte-identical, all 192 changed tiles overlap the new windows, and the water overlay is
+  identical.
+- The three runs' `run.json` record no Git commit: the container wrapper did not pass
+  `GIT_COMMIT`. Their run keys carry the code hashes, which identify the code exactly.
+
+Block status in snapshot-6: measured 49,068; blocked 173,913; not in view 2,595; inside 203,252;
+unknown 1,246; water (measured) 18,088.
