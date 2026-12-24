@@ -176,7 +176,9 @@ overlap the earlier regions (block bounds in `config/landmark_batch.toml`):
 | king_street | 14,726 | 13,163 | 100 s |
 
 - Each window's 1-in-5 sample is bit-identical to `run_windows`.
-- The largest worker held 54 MB; swap on the host did not grow.
+- Peak resident memory: largest worker 107–140 MB, parent 148–185 MB per window, so at most
+  about 1.9 GB for 12 workers (an upper bound: RSS counts shared pages in every process). Swap
+  on the host did not grow.
 - The build reused the five earlier regions, did not import the renderer and took 18 s.
 - The proof is in `snapshots/incremental_proof_snapshot-3.json`: 3,942 of 4,161 tiles are
   byte-identical, all 219 changed tiles overlap the new windows, and the water overlay is
@@ -199,7 +201,8 @@ Update that note in `web/layers.json` with each new snapshot.
 | mendota_shore | 17,419 | 3,773 | 10,470 | 125 s |
 
 - Each window's 1-in-5 sample is bit-identical to `run_windows`, including 164 lake points.
-- The largest worker held 55 MB; swap on the host did not grow.
+- Peak resident memory: largest worker 117–144 MB, parent 159–185 MB per window (at most about
+  1.9 GB for 12 workers). Swap on the host did not grow.
 - The build reused the eight earlier regions and did not import the renderer.
 - The proof is in `snapshots/incremental_proof_snapshot-4.json`: 3,906 of 4,161 tiles are
   byte-identical and all 255 changed tiles overlap the new windows. The water overlay changes
