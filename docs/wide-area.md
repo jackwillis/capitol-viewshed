@@ -169,6 +169,6 @@ both). Every window's sample was identical to the reference engine on all six co
 - A clear tip line does not mean much of the dome is visible: at Quann Park the tip is clear at
   most points, but the median share is under 0.2.
 - **Run.** 4 workers; 130–1,043 s per window, the far lake_farm window slowest (a read
-  rectangle of 100 million cells). Peak total PSS 4.6 GB (lake_farm); host swap grew by 13 MB.
+  rectangle of 100 million cells). Peak total PSS 4.6 GB (lake_farm); host swap grew by 13 MB (2,792 to 2,805 MB).
 - **Commit not recorded.** The layer's metadata records the SHA-256 of every code file and input
   but `run.commit` is null: the code was uncommitted when the layer was built.
