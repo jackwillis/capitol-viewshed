@@ -90,3 +90,14 @@ These run on the host on purpose:
 
 In a worktree whose `data/` links to another checkout, `in-container.sh` now mounts the link targets too, read-only. A
 run there can read the shared rasters but cannot overwrite them.
+
+## Packaging time
+
+Packaging preview 16 (46,490 files, 35,106 distinct tiles) took 45 minutes, 98% of it sorting pixels to list each
+tile's colours. `src/tile_colours.py` packs each pixel into one integer first: **37 to 40 seconds**, the same archive byte
+for byte. Every tile is still read, hashed and decoded once per run; no result is kept between runs, so an altered
+tile cannot pass on an earlier check. One run of the old code and three of the new, on 24 December 2026; the old run
+shared the computer with other work.
+
+What remains, none of it urgent: drawing a snapshot's 4,161 tiles (35 s); verifying and
+staging a release (about 7 s); and one test that draws every tile several times, about 50 of the suite's 65 seconds.
