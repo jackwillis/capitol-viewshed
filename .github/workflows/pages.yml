@@ -33,9 +33,9 @@ jobs:
       image: ghcr.io/osgeo/gdal@sha256:885caba325a405ab08793feba1510170ef19d9758c41849f8554ac97e7221dd3  # ubuntu-small-3.12.2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Install Python packages
+      - name: Install Python packages, and git and zstd for the recovery-bundle tests
         run: |
-          apt-get update && apt-get install -y --no-install-recommends python3-venv python3-pip
+          apt-get update && apt-get install -y --no-install-recommends python3-venv python3-pip git zstd
           python3 -m venv /opt/venv
           /opt/venv/bin/pip install --no-cache-dir -r requirements.txt -c constraints.txt
       - name: Synthetic viewshed and site tests

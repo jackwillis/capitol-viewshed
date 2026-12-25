@@ -6,6 +6,8 @@ The bundle is one folder of a few large files, meant to be copied by hand to a s
   working.tar.zst     results and rasters that could be recomputed, at some cost
   project.git.bundle  every branch, including commits that are on no server
   *.files.sha256      a checksum for each file inside each archive
+  raw-downloads.files.sha256  checksums of the raw survey files, which are not inside: they show whether a
+                      later download is the same data
   SHA256SUMS          checksums of the files above
   bundle.json         what is in each part, and every group left out with its reason
 
@@ -36,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN, BATCH = "capitol-viewshed", "capitol-viewshed-batch"
 AGENTS = f"{MAIN}/.claude/worktrees/"
 PARTS = ("essential", "working")
+RAW = "raw "                                            # groups left out, but with their checksums kept
 LM = "data/derived/landmark_extent/"
 # First match wins: (part or None, group, pattern on the path below a checkout). None: left out, with the reason.
 RULES = [
@@ -49,8 +52,8 @@ RULES = [
     (None, "earlier recovery archives and inventories", LM + r"inventory/.*"),
     (None, "compiled engine (rebuilt from source)", LM + r"engine/.*"),
     ("essential", "dated downloads: OSM, street trees, reference", r"data/(raw/(osm|trees|reference)|raw_corridor/osm)/.*"),
-    (None, "raw survey files (public download; LAZ hashes are in the slice 2 manifest)", r"data/raw/(laz|dem|mshr|delivery|catalog|listing)/.*"),
-    (None, "raw corridor elevation (public download; hashes are in the fetch records)", r"data/raw_corridor/.*"),
+    (None, "raw survey files (public download; checksums kept)", r"data/raw/(laz|dem|mshr|delivery|catalog|listing)/.*"),
+    (None, "raw corridor elevation (public download; checksums kept)", r"data/raw_corridor/.*"),
     ("working", "slice 1, slice 2 and solid-column rasters", r"data/derived/(slice1|slice2|solid_column)/.*"),
     ("working", "wide-area and corridor results", r"data/derived/(wide_area|corridor_[^/]*)/.*"),
     ("working", "score-map review page and re-scoring", LM + r"score_review/.*"),
@@ -118,7 +121,7 @@ def make(code: Path, out: Path):
     if out.exists():
         raise SystemExit(f"{out} exists: choose a new folder")
     newest = newest_snapshot(code)
-    groups, parts = {}, {p: [] for p in PARTS}
+    groups, parts, raw = {}, {p: [] for p in PARTS}, []
     for rel in local_files(code):
         part, group = classify(rel, newest)
         size = (code / rel).stat().st_size
@@ -127,6 +130,8 @@ def make(code: Path, out: Path):
         g["bytes"] += size
         if part:
             parts[part].append(rel)
+        elif group.startswith(RAW):
+            raw.append(rel)
     need = sum(g["bytes"] for g in groups.values() if g["part"])
     free = shutil.disk_usage(out.parent).free
     if free < need + 2_000_000_000:
@@ -140,6 +145,7 @@ def make(code: Path, out: Path):
                         "-I", "zstd -T4", "-cf", str(out / f"{part}.tar.zst")], input=names.encode(), check=True)
         if hashes([code / r for r in rels]) != before:
             raise SystemExit(f"files changed while {part} was packed: run again when nothing is writing")
+    (out / "raw-downloads.files.sha256").write_text("".join(f"{h}  {r}\n" for h, r in zip(hashes([code / r for r in raw]), raw)))
     state = git_state(code)
     sh("git", "-C", code / MAIN, "bundle", "create", out.resolve() / "project.git.bundle", "--all")
     doc = {"schema": 1, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "newest_snapshot": newest,
