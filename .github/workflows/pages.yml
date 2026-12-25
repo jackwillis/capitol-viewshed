@@ -64,7 +64,8 @@ jobs:
   build:
     name: Build static site
     runs-on: ubuntu-latest
-    needs: test
+    # Both test jobs: if either fails, this is skipped, and so is deploy.
+    needs: [test, test-compiled]
     container:
       image: ghcr.io/osgeo/gdal@sha256:885caba325a405ab08793feba1510170ef19d9758c41849f8554ac97e7221dd3
     steps:

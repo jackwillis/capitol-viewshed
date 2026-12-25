@@ -108,18 +108,103 @@ def test_damaged_missing_and_extra_files_are_refused(code, tmp_path):
     assert not (tmp_path / "y/repo/data").exists()
 
 
-def test_a_small_copy_restores_the_essential_part(code, tmp_path):
+OPTIONAL = ("working.tar.zst", "working.files.sha256", "raw-downloads.files.sha256")
+ESSENTIAL = ("README.txt", "SHA256SUMS", "bundle.json", "essential.files.sha256", "essential.tar.zst",
+             "project.git.bundle", "recovery_bundle.py")
+
+
+def refused(*args, match):
+    with pytest.raises(SystemExit, match=match):
+        V.check(*args)
+
+
+def test_a_small_copy_is_checked_and_restored(code, tmp_path, capsys):
     b = tmp_path / "bundle"
     V.make(code, b)
-    for n in ("working.tar.zst", "working.files.sha256", "raw-downloads.files.sha256"):
+    assert {p.name for p in b.iterdir()} == {*OPTIONAL, *ESSENTIAL}
+    V.check(b, ("essential",))                                        # a full copy passes the smaller check too
+    for n in OPTIONAL:
         (b / n).unlink()
+    refused(b, match="missing")                                       # and a small one never passes the full check
     with pytest.raises(SystemExit, match="missing"):
         V.restore(b, tmp_path / "x")
+    capsys.readouterr()
+    V.check(b, ("essential",))
+    assert capsys.readouterr().out.startswith("OK")
     V.restore(b, tmp_path / "y", ("essential",))
     assert (tmp_path / "y/repo" / V.LM / "store/cells/a/r0c0.npz").exists() and not (tmp_path / "y/repo/data/derived/slice1").exists()
-    (b / "project.git.bundle").unlink()
+
+
+@pytest.mark.parametrize("name", ESSENTIAL)
+def test_each_essential_file_is_required(code, tmp_path, name):
+    b = tmp_path / "bundle"
+    V.make(code, b)
+    for n in OPTIONAL:
+        (b / n).unlink()
+    good = (b / name).read_bytes()
+    (b / name).unlink()
+    refused(b, ("essential",), match=f"missing.*{name}")
+    refused(b, match="missing")
     with pytest.raises(SystemExit, match="missing"):
-        V.restore(b, tmp_path / "z", ("essential",))
+        V.restore(b, tmp_path / "x", ("essential",))
+    assert not (tmp_path / "x").exists()
+    (b / name).write_bytes(good[:-5])                                 # back, but cut short
+    with pytest.raises(SystemExit):
+        V.check(b, ("essential",))
+    if name != "SHA256SUMS":                                          # removed together with its line
+        (b / name).write_bytes(good)
+        sums = (b / "SHA256SUMS").read_text().splitlines(keepends=True)
+        (b / "SHA256SUMS").write_text("".join(x for x in sums if not x.endswith(f"  {name}\n")))
+        refused(b, ("essential",), match=f"does not list.*{name}")
+
+
+@pytest.mark.parametrize("name", OPTIONAL)
+def test_the_full_check_requires_every_file(code, tmp_path, name):
+    b = tmp_path / "bundle"
+    V.make(code, b)
+    good = (b / name).read_bytes()
+    (b / name).unlink()
+    refused(b, match=f"missing.*{name}")
+    (b / name).write_bytes(good + b"x")
+    refused(b, match="damaged")
+    refused(b, ("essential",), match="damaged")                       # optional, but if present it must match
+
+
+def test_the_command_fails_for_scripts_too(code, tmp_path):
+    import sys
+    b = tmp_path / "bundle"
+    V.make(code, b)
+    run = lambda *a: subprocess.run([sys.executable, "-I", b / "recovery_bundle.py", "check", "--bundle", b, *a],      # noqa: E731
+                                    capture_output=True, text=True)
+    assert run().returncode == 0 and run("--part", "essential").returncode == 0
+    (b / "essential.tar.zst").unlink()
+    assert run().returncode != 0 and run("--part", "essential").returncode != 0
+
+
+def test_what_the_bundle_does_not_keep_is_named(code, tmp_path, capsys):
+    g = lambda w, *a: subprocess.run(["git", "-C", code / w, *a], check=True, capture_output=True, text=True).stdout.strip()   # noqa: E731
+    put(code / V.MAIN / ".gitignore", "data/\n.claude/\nweb/data/\n")
+    put(code / V.MAIN / "web/app.js", "x")
+    g(V.MAIN, "add", ".")
+    g(V.MAIN, "commit", "-qm", "ignore")
+    put(code / V.MAIN / "web/data/x.json", "x")
+    g(V.MAIN, "checkout", "-q", "--detach")                           # one commit held only by a detached checkout
+    g(V.MAIN, "commit", "-q", "--allow-empty", "-m", "detached")
+    detached = g(V.MAIN, "rev-parse", "HEAD")
+    g(V.BATCH, "commit", "-q", "--allow-empty", "-m", "dropped")      # and one that its branch has left behind
+    dropped = g(V.BATCH, "rev-parse", "HEAD")
+    g(V.BATCH, "reset", "-q", "--hard", "HEAD~1")
+    put(code / V.BATCH / V.LM / "release_candidates/draft/capitol-atlas.zip", "zip")
+    b = tmp_path / "b"
+    V.make(code, b)
+    text, doc = capsys.readouterr().out, json.loads((b / "bundle.json").read_text())
+    assert {x.split()[0] for x in doc["git"]["commits_on_no_ref_not_in_bundle"]} == {dropped}
+    assert "1 commit(s) on no branch" in text and "web/data/" in text and "1 release archives" in text
+    assert list(doc["release_archives_left_out"].values()) == [V.sha(code / V.BATCH / V.LM / "release_candidates/draft/capitol-atlas.zip")]
+    V.restore(b, tmp_path / "back")
+    back = lambda *a: subprocess.run(["git", "-C", tmp_path / "back/repo", *a], capture_output=True, text=True)      # noqa: E731
+    assert back("cat-file", "-e", dropped).returncode != 0            # the warning is true: a restore lacks it
+    assert "refs/recovered/checkouts/HEAD" in back("for-each-ref", "--contains", detached).stdout     # kept, by name
 
 
 def test_uncommitted_work_is_reported(code, tmp_path, capsys):

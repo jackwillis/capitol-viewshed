@@ -4,7 +4,7 @@ The bundle is one folder of a few large files, meant to be copied by hand to a s
 
   essential.tar.zst   what cannot be fetched again or takes longest to redo
   working.tar.zst     results and rasters that could be recomputed, at some cost
-  project.git.bundle  every branch, including commits that are on no server
+  project.git.bundle  every branch and tag, including those on no server; not dropped commits
   *.files.sha256      a checksum for each file inside each archive
   raw-downloads.files.sha256  checksums of the raw survey files, which are not inside: they show whether a
                       later download is the same data
@@ -17,7 +17,7 @@ the disk that holds the originals is not a backup.
 
 Plain Python 3.11+, git, tar and zstd; no container:
   python3 -I src/recovery_bundle.py make --code <folder holding the checkouts> --out <new folder>
-  python3 -I src/recovery_bundle.py check --bundle <folder>
+  python3 -I src/recovery_bundle.py check --bundle <folder> [--part essential]
   python3 -I src/recovery_bundle.py restore --bundle <folder> --out <new folder> [--part essential]
 """
 
@@ -48,7 +48,7 @@ RULES = [
     (None, "landmark store: display cache (redrawn from the store)", LM + r"store/.*"),
     ("essential", "newest snapshot", LM + r"snapshots/{newest}/.*"),
     ("working", "older snapshots", LM + r"snapshots/.*"),
-    (None, "release candidates and staged sites (published archives are GitHub release assets)", LM + r"release_candidates/.*"),
+    (None, "release candidates and staged sites (only published archives are on GitHub; see release_archives_left_out)", LM + r"release_candidates/.*"),
     (None, "earlier recovery archives and inventories", LM + r"inventory/.*"),
     (None, "compiled engine (rebuilt from source)", LM + r"engine/.*"),
     ("essential", "dated downloads: OSM, street trees, reference", r"data/(raw/(osm|trees|reference)|raw_corridor/osm)/.*"),
@@ -106,15 +106,24 @@ def local_files(code: Path):
 
 
 def git_state(code: Path) -> dict:
-    """What git holds, what no server has, and what is not committed anywhere."""
+    """What git holds, what no server has, and what the bundle does NOT keep: uncommitted files, ignored
+    folders other than data/, commits on no ref, and stashes below the newest."""
     repo, trees = code / MAIN, {}
     for line in sh("git", "-C", repo, "worktree", "list", "--porcelain").splitlines():
         if line.startswith("worktree "):
             w = line[9:]
-            dirty = [x[3:] for x in sh("git", "-C", w, "status", "--porcelain").splitlines() if x[3:] != ".claude/"]
-            trees[w] = {"head": sh("git", "-C", w, "rev-parse", "HEAD").strip(), "uncommitted": dirty}
+            st = [(x[:2], x[3:]) for x in sh("git", "-C", w, "status", "--porcelain", "--ignored").splitlines()]
+            trees[w] = {"head": sh("git", "-C", w, "rev-parse", "HEAD").strip(),
+                        "uncommitted": [n for k, n in st if k != "!!" and n != ".claude/"],
+                        "ignored_outside_data": [n for k, n in st if k == "!!" and n not in ("data/", ".claude/")
+                                                 and not n.endswith(("__pycache__/", ".pytest_cache/"))]}
     local = sh("git", "-C", repo, "log", "--branches", "--not", "--remotes", "--format=%H %s").splitlines()
-    return {"checkouts": trees, "commits_on_no_remote": local, "stashes": sh("git", "-C", repo, "stash", "list").splitlines()}
+    # On no ref and in no checkout: only git's object store still has them, until it prunes them. A detached
+    # checkout's commits are not among them: `git bundle --all` takes every checkout's HEAD.
+    lost = {x.split()[2] for x in sh("git", "-C", repo, "fsck", "--unreachable", "--no-reflogs").splitlines()
+             if x.startswith("unreachable commit ")}
+    return {"checkouts": trees, "commits_on_no_remote": local, "stashes": sh("git", "-C", repo, "stash", "list").splitlines(),
+            "commits_on_no_ref_not_in_bundle": [sh("git", "-C", repo, "log", "-1", "--format=%H %s", c).strip() for c in sorted(lost)]}
 
 
 def make(code: Path, out: Path):
@@ -147,10 +156,12 @@ def make(code: Path, out: Path):
             raise SystemExit(f"files changed while {part} was packed: run again when nothing is writing")
     (out / "raw-downloads.files.sha256").write_text("".join(f"{h}  {r}\n" for h, r in zip(hashes([code / r for r in raw]), raw)))
     state = git_state(code)
+    drafts = [r for r in local_files(code) if "/release_candidates/" in r and r.endswith("/capitol-atlas.zip")]
     sh("git", "-C", code / MAIN, "bundle", "create", out.resolve() / "project.git.bundle", "--all")
     doc = {"schema": 1, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "newest_snapshot": newest,
            "restore_commit": sh("git", "-C", ROOT, "rev-parse", "HEAD").strip(),
-           "groups": groups, "git": state, "private": "contains sealed field-pilot predictions and source data"}
+           "groups": groups, "git": state,
+           "release_archives_left_out": dict(zip(drafts, hashes([code / r for r in drafts]))), "private": "contains sealed field-pilot predictions and source data"}
     (out / "bundle.json").write_text(json.dumps(doc, indent=1) + "\n")
     shutil.copy2(Path(__file__), out / "recovery_bundle.py")
     (out / "README.txt").write_text(README)
@@ -161,25 +172,44 @@ def make(code: Path, out: Path):
     for w, t in state["checkouts"].items():
         if t["uncommitted"]:
             print(f"WARNING: uncommitted and not in the bundle, {w}: {t['uncommitted'][:5]}")
+        if t["ignored_outside_data"]:
+            print(f"NOT IN THE BUNDLE: ignored files outside data/, {w}: {t['ignored_outside_data']}")
+    if state["commits_on_no_ref_not_in_bundle"]:
+        print(f"WARNING: {len(state['commits_on_no_ref_not_in_bundle'])} commit(s) on no branch, tag or checkout are not in the bundle (bundle.json lists them)")
+    if len(state["stashes"]) > 1:
+        print(f"WARNING: only the newest of {len(state['stashes'])} stashes is in the bundle")
+    if drafts:
+        print(f"NOT IN THE BUNDLE: {len(drafts)} release archives; compare their SHA-256 in bundle.json with the GitHub releases")
     print(f"Made {out} ({sum(p.stat().st_size for p in out.iterdir()) / 1e6:.0f} MB). It protects nothing until it is on another device.")
 
 
+def required(parts=PARTS) -> set:
+    """The files a copy must hold: all of them, or a smaller set for the essential part alone."""
+    names = {"README.txt", "bundle.json", "project.git.bundle", "recovery_bundle.py",
+             *(f"{p}{e}" for p in parts for e in (".tar.zst", ".files.sha256"))}
+    return names | ({"raw-downloads.files.sha256"} if set(parts) == set(PARTS) else set())
+
+
 def check(bundle: Path, parts=PARTS):
-    """Every file of the bundle folder is present and unchanged. With fewer parts, a smaller copy will do."""
-    want = dict(reversed(x.split("  ", 1)) for x in (bundle / "SHA256SUMS").read_text().splitlines())
-    if set(parts) != set(PARTS):
-        needed = {"project.git.bundle", "bundle.json", *(f"{p}{e}" for p in parts for e in (".tar.zst", ".files.sha256"))}
-        absent = needed - {p.name for p in bundle.iterdir()}
-        if absent:
-            raise SystemExit(f"missing: {sorted(absent)}")
-        want = {n: h for n, h in want.items() if n in needed or (bundle / n).exists()}
-    have = {p.name for p in bundle.iterdir()} - {"SHA256SUMS"}
-    if have != set(want):
-        raise SystemExit(f"missing: {sorted(set(want) - have)}; unexpected: {sorted(have - set(want))}")
-    wrong = [n for n in sorted(want) if sha(bundle / n) != want[n]]
+    """Every required file is there, listed and unchanged, and nothing unlisted is. A smaller copy may lack
+    the other parts' files; any that are there must match too."""
+    sums = bundle / "SHA256SUMS"
+    if not sums.is_file():
+        raise SystemExit("missing: ['SHA256SUMS']")
+    want = dict(reversed(x.split("  ", 1)) for x in sums.read_text().splitlines())
+    need, have = required(parts), {p.name for p in bundle.iterdir()} - {"SHA256SUMS"}
+    if need - have:
+        raise SystemExit(f"missing: {sorted(need - have)}")
+    if set(want) - required():
+        raise SystemExit(f"SHA256SUMS is damaged: it lists {sorted(set(want) - required())}")
+    if need - set(want):
+        raise SystemExit(f"SHA256SUMS does not list: {sorted(need - set(want))}")
+    if have - set(want):
+        raise SystemExit(f"unexpected: {sorted(have - set(want))}")
+    wrong = [n for n in sorted(have) if sha(bundle / n) != want[n]]
     if wrong:
         raise SystemExit(f"damaged or changed: {wrong}")
-    print(f"{len(want)} files match SHA256SUMS.")
+    print(f"OK: {' and '.join(parts)}: all {len(need)} required files are present, and all {len(have)} files match SHA256SUMS.")
 
 
 def place(rel: str) -> str:
@@ -198,6 +228,9 @@ def restore(bundle: Path, out: Path, parts=PARTS, ref=None):
     sh("git", "init", "-q", repo)
     # Every saved ref, under its own name, so nothing depends on which branch was checked out.
     sh("git", "-C", repo, "fetch", "-q", git, "+refs/*:refs/recovered/*")
+    # A detached checkout's commits have no ref: name each saved HEAD, or git would prune them later.
+    heads = [x.split(" ", 1)[1] for x in sh("git", "bundle", "list-heads", git).splitlines()]
+    sh("git", "-C", repo, "fetch", "-q", git, *(f"+{h}:refs/recovered/checkouts/{h}" for h in heads if not h.startswith("refs/")))
     commit = ref or json.loads((bundle / "bundle.json").read_text())["restore_commit"]
     sh("git", "-C", repo, "checkout", "-q", "-b", "recovered", commit)
     for part in parts:
@@ -230,19 +263,27 @@ README = """Capitol Views: private recovery bundle
 PRIVATE. It holds sealed field-pilot predictions (do not open predictions_heldout.json before every
 held-out observation is entered) and source data. Do not publish it or put it in the public repository.
 
-Check a copy, in this folder (Linux; on a Mac use "shasum -a 256 -c SHA256SUMS"):
+Check a full copy, in this folder (needs Python 3.11+):
 
-    sha256sum -c SHA256SUMS
+    python3 -I recovery_bundle.py check --bundle .
 
-Every line must say OK. Check the copy after unplugging and reconnecting the drive, so that the files
-are read from it and not from memory.
+A smaller copy may leave out working.tar.zst, working.files.sha256 and raw-downloads.files.sha256:
 
-Restore into a new folder (needs Python 3.11+, git, tar and zstd):
+    python3 -I recovery_bundle.py check --bundle . --part essential
+
+The line must start with OK. Anything else means that the copy is not good. Do not use "sha256sum
+--ignore-missing": it can succeed when a needed file is absent. Check the copy after unplugging and
+reconnecting the drive, so that the files are read from it and not from memory.
+
+Restore into a new folder (also needs git, tar and zstd; add --part essential for a smaller copy):
 
     python3 -I recovery_bundle.py restore --bundle . --out ~/capitol-restored
 
-That checks everything again, recreates the git repository with every branch, and puts the data back.
-Then follow docs/recovery.md in ~/capitol-restored/repo.
+That checks everything again, recreates the git repository with every saved branch, and puts the data
+back. Then follow docs/recovery.md in ~/capitol-restored/repo.
+
+NOT inside: uncommitted files, commits that no branch, tag or checkout reached, ignored folders outside data/, and
+release candidates that were never published. bundle.json names the ones that existed.
 
 bundle.json lists what is inside, and what was left out and why.
 """
@@ -256,6 +297,7 @@ def main():
     m.add_argument("--out", type=Path, required=True)
     c = sub.add_parser("check")
     c.add_argument("--bundle", type=Path, required=True)
+    c.add_argument("--part", choices=PARTS, action="append", help="a smaller copy with only this part (default: the full bundle)")
     r = sub.add_parser("restore")
     r.add_argument("--bundle", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
@@ -266,7 +308,7 @@ def main():
         if a.cmd == "make":
             make(a.code.resolve(), a.out)
         elif a.cmd == "check":
-            check(a.bundle)
+            check(a.bundle, tuple(a.part or PARTS))
         else:
             restore(a.bundle, a.out, tuple(a.part or PARTS), a.ref)
     except subprocess.CalledProcessError as e:

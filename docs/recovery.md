@@ -5,18 +5,22 @@ originals, so nothing is backed up yet.** That needs one manual copy, below.
 
 ## Copy it to a second place
 
-The bundle is `~/capitol-recovery/capitol-recovery-2026-12-24` (1.1 GB, 10 files). It is **private**: it holds the
+The bundle is `~/capitol-recovery/capitol-recovery-2026-12-24-r2` (1.1 GB, 10 files). It is **private**: it holds the
 sealed field predictions and source data. Use a drive you keep, or a private folder in a cloud account you choose.
 Never this repository or a release: both are public.
 
 1. Copy the whole folder. Encrypt the drive if it leaves the house.
 2. Eject the drive, unplug it, plug it in again. For a cloud copy, download it to a different folder.
-3. In the copied folder run `sha256sum -c SHA256SUMS`. Every line must say `OK`.
+3. In the copied folder run `python3 -I recovery_bundle.py check --bundle .` (Python 3.11+). It must print a line that
+   starts with `OK`: every required file is present, listed and unchanged, and nothing else is there.
 4. Write down where it is and the date, on #4 (say "external drive", not the account or path).
 
-**Smaller copy, 210 MB:** leave out the two `working.*` files and `raw-downloads.files.sha256`. Check it with
-`sha256sum -c --ignore-missing SHA256SUMS` and restore it with `--part essential`. It holds everything that cannot be
-replaced, and the measurements behind the maps.
+**Smaller copy, 210 MB:** leave out `working.tar.zst`, `working.files.sha256` and `raw-downloads.files.sha256`, nothing
+else. Check it with `python3 -I recovery_bundle.py check --bundle . --part essential` and restore it with `--part
+essential`. It holds everything known to be irreplaceable, and the measurements behind the maps. Without the option, a
+smaller copy fails the check.
+
+Do not use `sha256sum --ignore-missing` instead: it can succeed when a needed file is absent.
 
 ## Restore
 
@@ -29,7 +33,8 @@ scripts/in-container.sh python -I src/reproduce.py example --out data/check-exam
 ```
 
 The restored `repo` holds both checkouts' data in one place. Every saved branch is under `refs/recovered/`, for example
-`git checkout -b score-map-review refs/recovered/heads/score-map-review`. Agent worktree data is in `agent-worktrees/`.
+`git checkout -b score-map-review refs/recovered/heads/score-map-review`. The commit each checkout stood on, detached or
+not, is under `refs/recovered/checkouts/`. Agent worktree data is in `agent-worktrees/`.
 
 **Tested** from the bundle alone, in a new folder, in containers with no network:
 
@@ -50,22 +55,33 @@ The restored `repo` holds both checkouts' data in one place. Every saved branch 
 | Landmark runs, merged | 491 | 116 MB | essential | recompute sightlines |
 | Landmark store; newest snapshot | 4,684 | 60 MB | essential | rebuild from the runs |
 | First extent experiment, hard-obstacle pilot | 23 | 64 MB | essential | recompute |
-| Git: every branch | – | 1 MB | git bundle | GitHub has all but one commit, `bd88151` (`score-map-review`) |
+| Git: every branch and tag | – | 1 MB | git bundle | GitHub has all but one of these commits, `bd88151` (`score-map-review`) |
 | Slice 1, slice 2, solid-column rasters | 65 | 491 MB | working | about 6 min from raw files, plus 38 min for solid columns |
 | Wide-area and corridor results | 71,333 | 277 MB | working | recompute after a 12.8 GB download |
 | Other research, older snapshots, review pages | 65,883 | 531 MB | working | recompute |
 
-**Left out, and why it is safe to:**
+**Left out:**
 
-| Data | Size | Reason checked |
+| Data | Size | What was checked |
 |---|---:|---|
 | Batch files of the landmark runs | 799 MB | all 123 merged files hold exactly the same values |
-| Release candidates and staged sites | 1,057 MB | all 18 published archives are on GitHub with matching SHA-256; five local ones are unpublished drafts |
+| Published release archives and staged sites | 1,057 MB with the drafts | all 18 published archives are on GitHub with matching SHA-256 |
 | Raw county elevation and LiDAR | 14.2 GB | public downloads. `raw-downloads.files.sha256` keeps the checksum of all 2,155 files, so a later download can be checked. **If the county withdraws them, this is a loss**; they fit on any external drive |
 | Container images | 1.2 GB | rebuilt from the base digest and `constraints.txt`; a fresh build passed |
 | Older archive in `inventory/` | 251 MB | its 5,271 files are the essential part, checksum for checksum |
 
-Not covered at all: Claude session history and notes in `~/.claude`, and anything outside the project folders.
+### Not preserved: losing this disk loses these
+
+`make` looks for each of these, warns, and names what it found in `bundle.json`. State on 24 December 2026:
+
+| Not in the bundle | Found |
+|---|---|
+| **Uncommitted work** in any checkout | none when the bundle was made. Later edits are not in it |
+| **Commits that no branch, tag or checkout reaches** | **14 commits**, left behind when branches were rewritten. 13 have the same title as a saved commit and one is a merge; whether the saved ones hold everything was **not checked**. No saved run record cites one, but [release-publication.md](release-publication.md) cites `a1c3f81`. Git will prune them in time. To keep one, give it a branch **before** making a bundle |
+| **Release candidates never published** | **5:** `snapshot-1`, `snapshot-2`, `snapshot-2-r2`, `snapshot-4-strip-1-r1`, `test-wide-pkg`. Their SHA-256 are kept, not their bytes. The snapshots they drew on are in the working part, but rebuilding these archives was **not tested** |
+| **Ignored folders outside `data/`** | `web/data` (110 MB), `_preview` (79 MB) and `_site` in the main checkout: built files. Rebuilding exactly these copies was **not tested** |
+| Stashes below the newest | none |
+| Claude session history and notes in `~/.claude`, and anything outside the project folders | not looked at |
 
 ## Terms
 
@@ -84,7 +100,7 @@ After new runs or before removing any worktree, with nothing else writing:
 python3 -I src/recovery_bundle.py make --code ~/code --out ~/capitol-recovery/capitol-recovery-<date>
 ```
 
-It lists every group with its size, what was left out, and any uncommitted work. **Do not remove the agent worktrees in
+It lists every group with its size, and warns about everything under "Not preserved". **Do not remove the agent worktrees in
 `.claude/worktrees/` until a copy has been checked on another device:** git deletes their ignored data without asking.
 
 ## Git LFS: not recommended

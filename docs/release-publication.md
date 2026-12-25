@@ -2,6 +2,30 @@
 
 The public workflow reads [the release lock](../config/pages-release.json). A null lock builds the synthetic site. A pull request or non-default-branch run builds the synthetic site regardless of the lock. The Pages upload and deployment jobs run only from the default branch outside pull requests. A real build fetches one named asset from one fixed release tag, verifies its pinned SHA-256 and validates its file inventory before staging the site.
 
+## What stops a bad deploy
+
+**In the workflow:** `build` needs both test jobs and `deploy` needs `build`. If a test fails, the compiled engine's
+parity tests included, nothing is built or uploaded and the live site stays as it was. This holds for every push to
+main, attended or not. The compiled engine makes no file in the build, but it made measurements in the published
+layers, so a break in it should stop a release until someone has looked.
+
+**In the repository settings, not set as of 24 December 2026:** main has no protection, so GitHub itself does not stop a
+merge or a direct push with failing tests. Such a merge would change main but not the site. To block the merge too,
+add a rule for `main` that requires a pull request and **all three** checks:
+
+- `Tests (pinned GDAL image)`
+- `Compiled engine parity (gcc)`
+- `Build static site`
+
+Requiring only `Build static site` is not enough. When a test fails that job is *skipped*, and [GitHub reports a skipped
+job as "Success"](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions),
+even for a required check. A job that is renamed must be renamed in the rule. The rule also ends direct pushes to main,
+which preview publication has used so far, unless it lets the owner bypass it.
+
+**Deliberate exceptions:** the phone tests do not run in CI, so they block nothing. There is no switch to deploy past a
+failed test, so **a rollback of the release lock waits for both test jobs too**. If a test breaks for an outside reason,
+such as a package mirror being down, rerun it; the site keeps serving the last good version.
+
 ## Rights and release scope
 
 The original WisconsinView delivery's FGDC metadata for the **Dane County DEM and classified LiDAR** states unrestricted access and use, and requests credit. The distributor check is whether that exact hosted delivery carries any additional terms for redistribution of derived class GeoTIFFs, GeoJSON and PNGs on GitHub Releases and Pages. Keep the lock null until that is resolved and Jack approves the staged atlas. The audit and the handoff to the preview work are recorded on [#8](https://github.com/jackwillis/capitol-viewshed/issues/8#issuecomment-7983487929) and [#12](https://github.com/jackwillis/capitol-viewshed/issues/12#issuecomment-7983526447). [Delivery metadata](https://web.s3.wisc.edu/wsco-wisconsinview/lidar/Dane/Dane_2024_3DEP_Delivery/Metadata/Metadata.zip).
