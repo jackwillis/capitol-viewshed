@@ -30,6 +30,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import landmark_snapshot as LS  # noqa: E402
+import tile_colours             # noqa: E402
 
 ROOT = LS.ROOT
 STRIP = ROOT / "data/derived/corridor_strip"
@@ -290,8 +291,6 @@ def build(version: str, *, npz=STRIP / "segment_4000_31000.npz", bench=STRIP / "
 
 def check(version_dir: Path, registry: dict, require, synthetic=False) -> dict:
     """Refuse a strip layer whose files, metadata or tile colours do not match the viewer."""
-    import io
-    from PIL import Image
     data = Path(version_dir) / "data"
     meta = json.loads((data / f"{LAYER}.meta.json").read_text())
     require(meta.get("layer") == LAYER and meta.get("research_only") is True and meta.get("synthetic") is synthetic,
@@ -309,17 +308,8 @@ def check(version_dir: Path, registry: dict, require, synthetic=False) -> dict:
     for n in tiles:
         got[n.split("/")[2]] = got.get(n.split("/")[2], 0) + 1
     require(got == per_zoom and set(got) == {str(z) for z in LS.ZOOMS}, "Strip tiles do not match its inventory")
-    allowed = set(palette(registry["classSets"][CLASS_SET])[:len(CLASS_INDEX) + 1])
-    seen = set()
-    for n in sorted(tiles):
-        b = (data / n).read_bytes()
-        h = hashlib.sha256(b).digest()
-        if h in seen:
-            continue
-        seen.add(h)
-        px = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).reshape(-1, 4)
-        cols = {c if c[3] else (0, 0, 0, 0) for c in (tuple(int(v) for v in q) for q in np.unique(px, axis=0))}
-        require(cols <= allowed, f"Strip tile colours not in the viewer's legend: {n}")
+    tile_colours.check([data / n for n in tiles], palette(registry["classSets"][CLASS_SET])[:len(CLASS_INDEX) + 1], require,
+                       "Strip tile colours not in the viewer's legend")
     cov = json.loads((data / f"{LAYER}-coverage.geojson").read_text())
     require(sum(f["properties"]["observers"] for f in cov["features"]) == meta["observers"]["count"],
             "Strip boundary and metadata count different points")
