@@ -17,7 +17,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site               # h
 ```
 
 `-rs` lists what was skipped. In the base image that is the compiled engine (43 tests, no compiler), the recovery
-bundle (3, no git or zstd) and the phone-emulation module (no browser). To run those as well:
+bundle (4, no git or zstd) and the phone-emulation module (no browser). To run those as well:
 
 ```sh
 podman build -t capitol-atlas:scan -f Containerfile.scan .
@@ -83,7 +83,7 @@ These run on the host on purpose:
 
 | Host step | Why |
 |---|---|
-| `recovery_bundle.py`, `landmark_preflight.py`, `data_inventory.py` | plain Python, so that recovery needs no image |
+| `recovery_bundle.py`, `landmark_preflight.py` | plain Python, so that recovery needs no image |
 | `tests/test_mobile.py`, `scripts/palette_phone/` | need a real browser |
 | `python3 -m http.server`, git, gh | no analysis |
 | `prepare_release.py`, `release_bundle.py` | plain Python; either place works, but compressed bytes can depend on the zlib build, so **make a release candidate in the container** |
