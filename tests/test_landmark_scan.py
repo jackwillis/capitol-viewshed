@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -15,6 +16,9 @@ from test_landmark_batch import fake_prepared, random_scene
 _unpatched = (B.engine_view, B.run_key, B.run)
 import landmark_scan as C  # noqa: E402
 
+# The compiled CI job sets REQUIRE_COMPILED_SCAN=1: there a missing compiler must fail, not skip.
+if os.environ.get("REQUIRE_COMPILED_SCAN") == "1" and C.compiler()[0] is None:
+    raise RuntimeError("REQUIRE_COMPILED_SCAN=1, but there is no C compiler")
 pytestmark = pytest.mark.skipif(C.compiler()[0] is None, reason="no C compiler (Containerfile.scan)")
 STEP = 1e-3                                         # any solid-angle step: only equality matters
 

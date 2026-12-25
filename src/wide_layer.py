@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import sys
 from datetime import datetime, timezone
@@ -28,6 +27,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import landmark_snapshot as LS  # noqa: E402
 import strip_layer as SL        # noqa: E402
+import tile_colours             # noqa: E402
 
 ROOT = LS.ROOT
 WIDE = ROOT / "data/derived/wide_area"
@@ -202,7 +202,6 @@ def build(version, screens, patches, registry_path=ROOT / "web/layers.json", com
 
 def check(version_dir, registry, require, synthetic=False):
     """Refuse a wide layer whose files, metadata or tile colours do not match the viewer."""
-    from PIL import Image
     data = Path(version_dir) / "data"
     meta = json.loads((data / f"{LAYER}.meta.json").read_text())
     require(meta.get("layer") == LAYER and meta.get("research_only") is True and meta.get("synthetic") is synthetic,
@@ -220,17 +219,8 @@ def check(version_dir, registry, require, synthetic=False):
         got[n.split("/")[2]] = got.get(n.split("/")[2], 0) + 1
     require(got == {z: v["tiles"] for z, v in meta["display"]["per_zoom"].items()} and set(got) == {str(z) for z in LS.ZOOMS},
             "Wide-area tiles do not match their inventory")
-    allowed = set(SL.palette(registry["classSets"][CLASS_SET])[:len(SL.CLASS_INDEX) + 1])
-    seen = set()
-    for n in sorted(tiles):
-        b = (data / n).read_bytes()
-        h = hashlib.sha256(b).digest()
-        if h in seen:
-            continue
-        seen.add(h)
-        px = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).reshape(-1, 4)
-        cols = {c if c[3] else (0, 0, 0, 0) for c in (tuple(int(v) for v in q) for q in np.unique(px, axis=0))}
-        require(cols <= allowed, f"Wide-area tile colours not in the viewer's legend: {n}")
+    tile_colours.check([data / n for n in tiles], SL.palette(registry["classSets"][CLASS_SET])[:len(SL.CLASS_INDEX) + 1], require,
+                       "Wide-area tile colours not in the viewer's legend")
     return meta
 
 
@@ -378,7 +368,6 @@ def build_dome(version, keys, registry_path=ROOT / "web/layers.json", commit=Non
 
 
 def check_dome(version_dir, registry, require, synthetic=False):
-    from PIL import Image
     data = Path(version_dir) / "data"
     meta = json.loads((data / f"{DOME_LAYER}.meta.json").read_text())
     require(meta.get("layer") == DOME_LAYER and meta.get("research_only") is True and meta.get("synthetic") is synthetic,
@@ -396,17 +385,8 @@ def check_dome(version_dir, registry, require, synthetic=False):
         got[n.split("/")[2]] = got.get(n.split("/")[2], 0) + 1
     require(got == {z: v["tiles"] for z, v in meta["display"]["per_zoom"].items()} and set(got) == {str(z) for z in LS.ZOOMS},
             "Wide dome tiles do not match their inventory")
-    allowed = set(LS.palette(registry["classSets"][DOME_CLASS_SET])[:len(LS.CLASS_INDEX) + 1])
-    seen = set()
-    for n in sorted(tiles):
-        b = (data / n).read_bytes()
-        h = hashlib.sha256(b).digest()
-        if h in seen:
-            continue
-        seen.add(h)
-        px = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).reshape(-1, 4)
-        cols = {c if c[3] else (0, 0, 0, 0) for c in (tuple(int(v) for v in q) for q in np.unique(px, axis=0))}
-        require(cols <= allowed, f"Wide dome tile colours not in the viewer's legend: {n}")
+    tile_colours.check([data / n for n in tiles], LS.palette(registry["classSets"][DOME_CLASS_SET])[:len(LS.CLASS_INDEX) + 1], require,
+                       "Wide dome tile colours not in the viewer's legend")
     return meta
 
 

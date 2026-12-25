@@ -7,10 +7,13 @@ compares terrain-only visibility with visibility modeled from the 2024 LiDAR sur
 
 ## Running
 
-For the landmark experiment, see the [fresh-checkout guide and input preflight](docs/landmark-reproduction.md).
+Start here: [three supported ways to rebuild things](docs/reproduce.md) (tests and a synthetic site, map tiles from
+saved measurements, one recomputed sample), [recovering local data](docs/recovery.md), and the
+[open decisions](docs/next-decisions.md). For the landmark experiment, see the
+[fresh-checkout guide and input preflight](docs/landmark-reproduction.md).
 
-Everything runs in one container image (GDAL 3.12.2 plus pinned Python
-packages), with podman or docker:
+Analysis runs in one container image (GDAL 3.12.2 plus pinned Python
+packages), with podman or docker; [the exceptions](docs/reproduce.md#container-or-host) are deliberate:
 
 ```sh
 scripts/in-container.sh python -I src/inspect_sources.py   # Slice 0 source inspection

@@ -1,5 +1,7 @@
 # The analysis image plus a C compiler, for the compiled landmark engine (src/landmark_scan.py, #13).
-# Everything else is the base image unchanged, so numpy, libm and GDAL are the same files.
+# numpy and GDAL are the base image's files. libc and libm are not guaranteed to be: libc6-dev needs a
+# matching libc6, so apt may upgrade it (2.39-0ubuntu8.7 -> 8.14 on 24 December 2026). The parity checks
+# in docs/landmark-scan.md compared runs across those two builds and found no difference.
 #   podman build -t capitol-atlas:scan -f Containerfile.scan .
 #   CAPITOL_IMAGE=capitol-atlas:scan scripts/in-container.sh python -I src/landmark_scan.py ...
 ARG BASE=localhost/capitol-atlas:dev

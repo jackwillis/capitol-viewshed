@@ -16,7 +16,8 @@ scripts/in-container.sh python -I -m pytest -q tests/test_landmark_scan.py
 ```
 
 `landmark_scan.py` takes all of `landmark_batch.py`'s options. The default engine is still `reference`.
-Without a compiler (the base image, and CI) the engine refuses to run and its tests are skipped.
+Without a compiler (the base image) the engine refuses to run and its tests are skipped. CI has one job of each kind;
+the one with gcc fails if these tests would be skipped.
 
 ## Where the time went (one worker, fixed samples)
 

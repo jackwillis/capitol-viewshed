@@ -511,20 +511,10 @@ def check_coverage_note(registry, cov, require):
 def check_tile_colours(sd, registry, require):
     """Every colour drawn in a layer's tiles is one of its legend's colours (decoded RGBA, each distinct
     tile once), so a legend can never describe tiles drawn with another palette."""
-    from PIL import Image
+    import tile_colours
     for lid, (cs, _, _) in LAYERS.items():
-        allowed = {tuple(c) for c in palette(registry["classSets"][cs])[:len(CLASS_INDEX) + 1]}
-        seen = set()
-        for p in (sd / "tiles" / lid).rglob("*.png"):
-            b = p.read_bytes()
-            h = sha256_bytes(b)
-            if h in seen:
-                continue
-            seen.add(h)
-            px = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).reshape(-1, 4)
-            got = {tuple(int(v) for v in c) for c in np.unique(px, axis=0)}
-            got = {c if c[3] else (0, 0, 0, 0) for c in got}
-            require(got <= allowed, f"Tile colours not in the viewer's legend: {lid} {p.name} {sorted(got - allowed)[:3]}")
+        tile_colours.check((sd / "tiles" / lid).rglob("*.png"), palette(registry["classSets"][cs])[:len(CLASS_INDEX) + 1],
+                           require, f"Tile colours not in the viewer's legend: {lid}")
 
 
 def package(snapshot: str, base_archive: Path, base_sha256: str, out: Path, *, snaps=SNAPS,
