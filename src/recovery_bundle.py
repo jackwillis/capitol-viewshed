@@ -164,9 +164,15 @@ def make(code: Path, out: Path):
     print(f"Made {out} ({sum(p.stat().st_size for p in out.iterdir()) / 1e6:.0f} MB). It protects nothing until it is on another device.")
 
 
-def check(bundle: Path):
-    """Every file of the bundle folder is present and unchanged."""
+def check(bundle: Path, parts=PARTS):
+    """Every file of the bundle folder is present and unchanged. With fewer parts, a smaller copy will do."""
     want = dict(reversed(x.split("  ", 1)) for x in (bundle / "SHA256SUMS").read_text().splitlines())
+    if set(parts) != set(PARTS):
+        needed = {"project.git.bundle", "bundle.json", *(f"{p}{e}" for p in parts for e in (".tar.zst", ".files.sha256"))}
+        absent = needed - {p.name for p in bundle.iterdir()}
+        if absent:
+            raise SystemExit(f"missing: {sorted(absent)}")
+        want = {n: h for n, h in want.items() if n in needed or (bundle / n).exists()}
     have = {p.name for p in bundle.iterdir()} - {"SHA256SUMS"}
     if have != set(want):
         raise SystemExit(f"missing: {sorted(set(want) - have)}; unexpected: {sorted(have - set(want))}")
@@ -184,7 +190,7 @@ def place(rel: str) -> str:
 
 
 def restore(bundle: Path, out: Path, parts=PARTS, ref=None):
-    check(bundle)
+    check(bundle, parts)
     if out.exists():
         raise SystemExit(f"{out} exists: choose a new folder")
     out.mkdir(parents=True, mode=0o700)

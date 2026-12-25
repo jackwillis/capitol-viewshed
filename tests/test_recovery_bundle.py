@@ -108,6 +108,20 @@ def test_damaged_missing_and_extra_files_are_refused(code, tmp_path):
     assert not (tmp_path / "y/repo/data").exists()
 
 
+def test_a_small_copy_restores_the_essential_part(code, tmp_path):
+    b = tmp_path / "bundle"
+    V.make(code, b)
+    for n in ("working.tar.zst", "working.files.sha256", "raw-downloads.files.sha256"):
+        (b / n).unlink()
+    with pytest.raises(SystemExit, match="missing"):
+        V.restore(b, tmp_path / "x")
+    V.restore(b, tmp_path / "y", ("essential",))
+    assert (tmp_path / "y/repo" / V.LM / "store/cells/a/r0c0.npz").exists() and not (tmp_path / "y/repo/data/derived/slice1").exists()
+    (b / "project.git.bundle").unlink()
+    with pytest.raises(SystemExit, match="missing"):
+        V.restore(b, tmp_path / "z", ("essential",))
+
+
 def test_uncommitted_work_is_reported(code, tmp_path, capsys):
     put(code / V.BATCH / "draft.md", "x")
     V.make(code, tmp_path / "b")
