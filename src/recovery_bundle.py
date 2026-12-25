@@ -113,7 +113,10 @@ def git_state(code: Path) -> dict:
         if line.startswith("worktree "):
             w = line[9:]
             st = [(x[:2], x[3:]) for x in sh("git", "-C", w, "status", "--porcelain", "--ignored").splitlines()]
-            trees[w] = {"head": sh("git", "-C", w, "rev-parse", "HEAD").strip(),
+            # Only the two known checkouts and the agent worktrees are packed; name data anywhere else.
+            packed = Path(w).resolve() in {repo.resolve(), (code / BATCH).resolve()} or (code / AGENTS).resolve() in Path(w).resolve().parents
+            own = 0 if packed else sum(p.is_file() and not p.is_symlink() for p in Path(w, "data").rglob("*"))
+            trees[w] = {"data_files_not_in_bundle": own, "head": sh("git", "-C", w, "rev-parse", "HEAD").strip(),
                         "uncommitted": [n for k, n in st if k != "!!" and n != ".claude/"],
                         "ignored_outside_data": [n for k, n in st if k == "!!" and n not in ("data/", ".claude/")
                                                  and not n.endswith(("__pycache__/", ".pytest_cache/"))]}
@@ -172,6 +175,8 @@ def make(code: Path, out: Path):
     for w, t in state["checkouts"].items():
         if t["uncommitted"]:
             print(f"WARNING: uncommitted and not in the bundle, {w}: {t['uncommitted'][:5]}")
+        if t["data_files_not_in_bundle"]:
+            print(f"WARNING: {t['data_files_not_in_bundle']} data file(s) not in the bundle, {w}/data")
         if t["ignored_outside_data"]:
             print(f"NOT IN THE BUNDLE: ignored files outside data/, {w}: {t['ignored_outside_data']}")
     if state["commits_on_no_ref_not_in_bundle"]:

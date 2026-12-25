@@ -76,7 +76,8 @@ not, is under `refs/recovered/checkouts/`. Agent worktree data is in `agent-work
 
 | Not in the bundle | Found |
 |---|---|
-| **Uncommitted work** in any checkout | none when the bundle was made. Later edits are not in it |
+| **Uncommitted work** in any checkout | another session's new files, in the `capitol-viewshed-winter` checkout. Work goes on there: commit it and make a new bundle to keep it |
+| **`data/` in any checkout other than** `capitol-viewshed`, `capitol-viewshed-batch` and the agent worktrees | not packed; `make` counts the files and warns. That includes new results in `capitol-viewshed-winter` |
 | **Commits that no branch, tag or checkout reaches** | **14 commits**, left behind when branches were rewritten. 13 have the same title as a saved commit and one is a merge; whether the saved ones hold everything was **not checked**. No saved run record cites one, but [release-publication.md](release-publication.md) cites `a1c3f81`. Git will prune them in time. To keep one, give it a branch **before** making a bundle |
 | **Release candidates never published** | **5:** `snapshot-1`, `snapshot-2`, `snapshot-2-r2`, `snapshot-4-strip-1-r1`, `test-wide-pkg`. Their SHA-256 are kept, not their bytes. The snapshots they drew on are in the working part, but rebuilding these archives was **not tested** |
 | **Ignored folders outside `data/`** | `web/data` (110 MB), `_preview` (79 MB) and `_site` in the main checkout: built files. Rebuilding exactly these copies was **not tested** |

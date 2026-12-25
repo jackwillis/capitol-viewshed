@@ -17,7 +17,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory _site               # h
 ```
 
 `-rs` lists what was skipped. In the base image that is the compiled engine (43 tests, no compiler), the recovery
-bundle (16, no git or zstd) and the phone-emulation module (no browser). To run those as well:
+bundle (17, no git or zstd) and the phone-emulation module (no browser). To run those as well:
 
 ```sh
 podman build -t capitol-atlas:scan -f Containerfile.scan .

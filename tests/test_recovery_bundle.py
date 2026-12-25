@@ -207,6 +207,18 @@ def test_what_the_bundle_does_not_keep_is_named(code, tmp_path, capsys):
     assert "refs/recovered/checkouts/HEAD" in back("for-each-ref", "--contains", detached).stdout     # kept, by name
 
 
+def test_data_in_another_checkout_is_reported(code, tmp_path, capsys):
+    other = code / "capitol-viewshed-other"
+    subprocess.run(["git", "-C", code / V.MAIN, "worktree", "add", "-q", "-b", "other", str(other)], check=True)
+    (other / "data").mkdir()
+    (other / "data/linked").symlink_to(code / V.MAIN / "data/derived/slice1")
+    V.make(code, tmp_path / "a")
+    assert "data file(s) not in the bundle" not in capsys.readouterr().out      # links to packed data are fine
+    put(other / "data/derived/new.npz", "x")
+    V.make(code, tmp_path / "b")
+    assert f"WARNING: 1 data file(s) not in the bundle, {other}/data" in capsys.readouterr().out
+
+
 def test_uncommitted_work_is_reported(code, tmp_path, capsys):
     put(code / V.BATCH / "draft.md", "x")
     V.make(code, tmp_path / "b")
