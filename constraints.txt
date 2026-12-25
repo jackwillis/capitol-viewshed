@@ -1,0 +1,29 @@
+# Every Python package in the tested analysis image (pip freeze, 24 December 2026), so that a rebuild
+# also gets the same indirect dependencies. Direct ones are chosen in requirements.txt; use both:
+#   pip install -r requirements.txt -c constraints.txt
+# Ubuntu packages (python3, gcc, libc6) are not pinned beyond the base image digest.
+affine==3.0.1
+attrs==26.1.0
+certifi==2026.11.20
+click==8.5.1
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+iniconfig==2.3.1
+kiwisolver==1.5.1
+laspy==2.7.0
+lazrs==0.9.0
+matplotlib==3.11.2
+numpy==2.5.5
+packaging==26.4
+pillow==13.0.0
+pluggy==1.7.0
+Pygments==2.21.1
+pyparsing==3.3.4
+pyproj==3.8.0
+pyshp==3.2.0
+pytest==9.2.0
+python-dateutil==4.0.0
+rasterio==1.5.2
+shapely==2.2.0
+tzdata==2026.6
