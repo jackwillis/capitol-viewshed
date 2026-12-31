@@ -380,8 +380,8 @@ def overlay(base, coverage, trees=None):
     for i, s in enumerate(("0", "¼ mile", "½ mile")):
         c.drawCentredString(sx + i * ft, sy - 19, s)
     c.setFont("R", 10); c.setFillColor(HexColor("#555555"))
-    c.drawString(MX, .72 * IN, "Elevation: U.S. Geological Survey 3D Elevation Program, Dane County 2024, via WisconsinView and the Wisconsin State "
-                 "Cartographer's Office. Analysis: Capitol Views, " + ("atlas-v2-landmark-16." if trees is None else "see-through-tree experiment."))
+    c.drawString(MX, .72 * IN, "Elevation: U.S. Geological Survey 3D Elevation Program, Dane County 2024" + (
+                 ", via WisconsinView and the Wisconsin State Cartographer's Office" if trees is None else "") + ". Analysis: Capitol Views, " + ("atlas-v2-landmark-16." if trees is None else "see-through-tree experiment."))
     c.drawString(MX, .52 * IN, "Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft "
                  "(openstreetmap.org/copyright). Available under the Open Database License.")
     c.save()
@@ -389,7 +389,7 @@ def overlay(base, coverage, trees=None):
 
 
 def tree_legend(c, a, b, e, top, head, key):
-    head(a, "Clear view, even if every tree were solid")
+    head(a, "Some clear view, even if every tree were solid")
     for i, (v, t) in enumerate([(B4, "Score 75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
                                 (B1, "Under 25: a sliver, or small")]):
         key(a, top - 32 - 27 * i, PAL[v], t)
