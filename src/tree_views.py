@@ -32,7 +32,7 @@ AXIS_7599 = (821168.98, 482832.6)
 AREA_7599 = (814500.0, 474750.0, 825750.0, 486000.0)
 BANDS = [(z0 * FT, z1 * FT, r * FT) for z0, z1, r in     # config/landmark_extent.toml, statue to drum
          [(1192.2, 1300, 7.5), (1158, 1192.2, 14), (1118, 1158, 50), (1078, 1118, 56), (1022, 1078, 68)]]
-SIGMA = 0.5
+SIGMA = 1.0          # gentler than 0.5: measured density per metre is nearly flat (see trees.json rings)
 STRIDE = 4
 
 
