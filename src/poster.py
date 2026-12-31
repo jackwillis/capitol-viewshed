@@ -6,7 +6,10 @@
 --base: roads/water/buildings/landuse pickles from src/poster_base.py (Overture Maps, ODbL).
 Needs numpy pillow pyproj shapely reportlab img2pdf pypdf pypdfium2 (not in the analysis image).
 
-The score exists only in the calculated windows. Outside them the poster shows a DIFFERENT, simpler
+With --views <views_mid.npz> (src/tree_views.py) it draws the see-through-tree map of the whole
+area instead: orange where the dome shows even if trees are solid, purple where that depends on the trees.
+
+Otherwise, the score exists only in the calculated windows. Outside them the poster shows a DIFFERENT, simpler
 result (clear line to the statue tip) in its own colour, behind a dashed boundary. Nothing is recomputed.
 """
 import argparse, io, json, math, pickle
@@ -32,9 +35,10 @@ Z, R = 18, 6378137.0
 IN = 72.0
 PW, PH, MX, MY, MS = 24 * IN, 30 * IN, 1 * IN, 5.0 * IN, 22 * IN
 
-PAPER, ROAD, WATER, BLDG, CAPITOL, TIP, UNKNOWN, B1, B2, B3, B4 = range(11)
+PAPER, ROAD, WATER, BLDG, CAPITOL, TIP, UNKNOWN, B1, B2, B3, B4, P0, P1, P2, P3 = range(15)
 PAL = {PAPER: "#ffffff", ROAD: "#eeebe5", WATER: "#dce8f0", BLDG: "#cfcbc6", CAPITOL: "#333333",
-       TIP: "#a8c9a4", UNKNOWN: "#b8a88a", B1: "#fed98e", B2: "#fe9929", B3: "#d95f0e", B4: "#993404"}
+       TIP: "#a8c9a4", UNKNOWN: "#b8a88a", B1: "#fed98e", B2: "#fe9929", B3: "#d95f0e", B4: "#993404",
+       P0: "#eceaf4", P1: "#c5c1de", P2: "#9087bf", P3: "#5b3f98"}
 SCORE_RGB = {(254, 217, 142): B1, (254, 153, 41): B2, (217, 95, 14): B3, (153, 52, 4): B4}
 PENDING_RGB, UNKNOWN_RGB = (242, 242, 242), (184, 168, 138)
 # docs/winter-sensitivity.md (#19): % of observers who see the dome, solid trees -> trees removed
@@ -99,7 +103,7 @@ def lines(g):
     return [p for p in getattr(g, "geoms", [g]) if p.geom_type == "LineString"]
 
 
-def raster(site, base):
+def raster(site, base, views=None):
     px = lambda cs: [((x - X0) / CELL, (Y1 - y) / CELL) for x, y, *_ in cs]
     im = Image.new("L", (N, N), PAPER)
     d = ImageDraw.Draw(im)
@@ -127,6 +131,8 @@ def raster(site, base):
         fill(r["g"], CAPITOL if r["g"].contains(Point(TX, TY)) else BLDG)
     out = np.array(im)
 
+    if views is not None:
+        return palette(tree_classes(out, views))
     cols, rows = sampler()
     s = take(mosaic(site, "landmark-score"), cols, rows)
     scored = ~is_rgb(s, PENDING_RGB) & (s[..., 3] > 0)
@@ -148,8 +154,40 @@ def raster(site, base):
     out[~scored & clear] = TIP
     out[unknown | (~scored & is_rgb(t, UNKNOWN_RGB))] = UNKNOWN
     print("scored share of area", scored.mean().round(4), "class cells", counts)
+    return palette(out)
+
+
+def tree_classes(out, z):
+    """Paint the see-through-tree result (src/tree_views.py) over the base."""
+    ref, solid, thr, gone = np.moveaxis(z["views"], -1, 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        share = np.where(ref > 0, thr / ref, 0)
+        score = 100 * (.6 * share + .4 * (1 - np.exp(-thr / 5)))
+        sure = (ref > 0) & (solid / ref >= .01) & ~z["solid_inside"]
+        seen, opens = (ref > 0) & (share >= .05), (ref > 0) & (gone / ref >= .01)
+    k = np.full(ref.shape, 255, np.uint8)
+    k[opens & ~sure] = P0
+    b = np.digitize(np.nan_to_num(score), (25, 50, 75))
+    k[seen & ~sure] = np.array([P1, P2, P3, P3], np.uint8)[b][seen & ~sure]
+    k[sure] = np.array([B1, B2, B3, B4], np.uint8)[b][sure]
+    land = ~z["water"] & ~z["inside"] & ~z["capitol"]
+    for name, m in (("land", land), ("water", z["water"])):
+        print(name, "spots", int(m.sum()), "sure %.1f%%, through trees %.1f%%, behind trees %.1f%%" % tuple(
+            100 * np.isin(k[m], v).mean() for v in ((B1, B2, B3, B4), (P1, P2, P3), (P0,))))
+    f = Transformer.from_crs(7599, 6345, always_xy=True)
+    xs = X0 + (np.arange(N) + .5) * CELL
+    (ox, oy), step = z["origin"], float(z["step"])
+    for r in range(N):
+        ux, uy = f.transform(xs, np.full(N, Y1 - (r + .5) * CELL))
+        q = k[np.floor((oy - uy) / step).astype(int), np.floor((ux - ox) / step).astype(int)]
+        m = (q != 255) & (out[r] != CAPITOL)
+        out[r, m] = q[m]
+    return out
+
+
+def palette(out):
     img = Image.fromarray(out, "P")
-    img.putpalette(sum((list(bytes.fromhex(PAL[i][1:])) for i in range(11)), []))
+    img.putpalette(sum((list(bytes.fromhex(PAL[i][1:])) for i in range(15)), []))
     return img
 
 
@@ -226,10 +264,10 @@ def para(c, x, y, w, text, fs=12.5, lead=16.5, col="#333333"):
     return y
 
 
-def overlay(base, coverage):
+def overlay(base, coverage, trees=None):
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(PW, PH))
-    c.setTitle("Where can you see the Capitol dome? (sample poster)")
+    c.setTitle("Where can you see the Capitol dome? (sample)")
     k = MS / (X1 - X0)
     pt = lambda x, y: (MX + (x - X0) * k, MY + (y - Y0) * k)
     ink = HexColor("#222222")
@@ -243,7 +281,7 @@ def overlay(base, coverage):
                 q = c.beginPath(); cs = [pt(*xy[:2]) for xy in p.exterior.coords]
                 q.moveTo(*cs[0]); [q.lineTo(*v) for v in cs[1:]]; c.drawPath(q)
     c.setStrokeColor(ink); c.setLineWidth(1.3); c.setDash(6, 4)
-    for p in polys(coverage):
+    for p in polys(coverage) if trees is None else ():
         for ring in [p.exterior, *p.interiors]:
             q = c.beginPath(); cs = [pt(*v) for v in ring.coords]
             q.moveTo(*cs[0]); [q.lineTo(*v) for v in cs[1:]]; c.drawPath(q)
@@ -286,7 +324,7 @@ def overlay(base, coverage):
 
     c.setFillColor(ink); c.setFont("B", 60); c.drawString(MX, PH - 1.55 * IN, "Where can you see the Capitol dome?")
     c.setFont("R", 21); c.drawString(MX, PH - 2.08 * IN, "Central Madison, Wisconsin. A computer model from an April 2024 laser survey, not checked on the ground.")
-    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE")
+    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE" if trees is None else "SAMPLE 2: SEE-THROUGH TREES")
 
     top, y = MY - .5 * IN, MY - .5 * IN
     def head(x, s):
@@ -298,38 +336,41 @@ def overlay(base, coverage):
         if sub:
             c.setFont("R", 11); c.setFillColor(HexColor("#555555")); c.drawString(x + 44, y - 14, sub)
     a, b, e = MX, MX + 7.6 * IN, MX + 15.2 * IN
-    head(a, "Inside the dashed line: view score")
-    for i, (v, s) in enumerate([(B4, "75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
-                                (B1, "Under 25: a sliver, or small"), (PAPER, "No view of the dome in the model")]):
-        key(a, top - 32 - 27 * i, PAL[v], s)
-    y = para(c, a, top - 32 - 27 * 5 - 2, 6.9 * IN,
-         "The score is 60% how much of the dome is unhidden and 40% how large it looks, from an eye 5¼ feet above "
-         "the ground. Those weights are a choice, not a measurement.")
-    head(b, "Outside the dashed line: not scored yet")
-    key(b, top - 32, PAL[TIP], "Clear line to the tip of the statue", "A simpler yes-or-no test. It says nothing about how much dome you see.")
-    key(b, top - 74, PAL[PAPER], "No clear line to the statue tip")
-    head_y = top - 112
-    c.setFont("B", 17); c.setFillColor(ink); c.drawString(b, head_y, "Everywhere")
-    key(b, head_y - 30, PAL[UNKNOWN], "Unknown: gaps in the survey could change the answer")
-    key(b, head_y - 57, PAL[BLDG], "Building")
-    key(b + 2.3 * IN, head_y - 57, PAL[WATER], "Water")
-    para(c, b, head_y - 88, 6.9 * IN, "Blank ground also includes spots under a tree or roof, where no answer was calculated. "
-         "Lakes are tested as if you stood on the surface.")
-    head(e, "Trees are the biggest caution")
-    y = para(c, e, top - 24, 6.8 * IN,
-             "The map treats every tree as a solid wall, top twig to ground, though the survey was flown before leaf-out. "
-             "Below: the share of spots that see the dome in four test areas, with solid trees and with trees removed. "
-             "Neither end is a firm limit, and nobody has checked on the ground.", 12, 15)
-    bx, bw = e + 118, 6.8 * IN - 150
-    for i, (s, lo, hi) in enumerate(TREES):
-        yy = y - 12 - 19 * i
-        c.setFillColor(ink); c.setFont("R", 12); c.drawString(e, yy - 4, s)
-        c.setStrokeColor(HexColor("#dddddd")); c.setLineWidth(1); c.line(bx, yy, bx + bw, yy)
-        c.setStrokeColor(HexColor("#fe9929")); c.setLineWidth(7); c.line(bx + bw * lo / 100, yy, bx + bw * hi / 100, yy)
-        c.setFillColor(ink); c.setFont("R", 11)
-        c.drawRightString(bx + bw * lo / 100 - 4, yy - 4, f"{lo}%"); c.drawString(bx + bw * hi / 100 + 4, yy - 4, f"{hi}%")
-    y = para(c, e, y - 12 - 19 * len(TREES) - 6, 6.8 * IN, "Buildings and trees may have changed since April 2024. A colored spot is "
-             "not a promise of a view, or of a safe or public place to stand.", 12, 15)
+    if trees is not None:
+        y = tree_legend(c, a, b, e, top, head, key)
+    else:
+        head(a, "Inside the dashed line: view score")
+        for i, (v, s) in enumerate([(B4, "75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
+                                    (B1, "Under 25: a sliver, or small"), (PAPER, "No view of the dome in the model")]):
+            key(a, top - 32 - 27 * i, PAL[v], s)
+        y = para(c, a, top - 32 - 27 * 5 - 2, 6.9 * IN,
+             "The score is 60% how much of the dome is unhidden and 40% how large it looks, from an eye 5¼ feet above "
+             "the ground. Those weights are a choice, not a measurement.")
+        head(b, "Outside the dashed line: not scored yet")
+        key(b, top - 32, PAL[TIP], "Clear line to the tip of the statue", "A simpler yes-or-no test. It says nothing about how much dome you see.")
+        key(b, top - 74, PAL[PAPER], "No clear line to the statue tip")
+        head_y = top - 112
+        c.setFont("B", 17); c.setFillColor(ink); c.drawString(b, head_y, "Everywhere")
+        key(b, head_y - 30, PAL[UNKNOWN], "Unknown: gaps in the survey could change the answer")
+        key(b, head_y - 57, PAL[BLDG], "Building")
+        key(b + 2.3 * IN, head_y - 57, PAL[WATER], "Water")
+        para(c, b, head_y - 88, 6.9 * IN, "Blank ground also includes spots under a tree or roof, where no answer was calculated. "
+             "Lakes are tested as if you stood on the surface.")
+        head(e, "Trees are the biggest caution")
+        y = para(c, e, top - 24, 6.8 * IN,
+                 "The map treats every tree as a solid wall, top twig to ground, though the survey was flown before leaf-out. "
+                 "Below: the share of spots that see the dome in four test areas, with solid trees and with trees removed. "
+                 "Neither end is a firm limit, and nobody has checked on the ground.", 12, 15)
+        bx, bw = e + 118, 6.8 * IN - 150
+        for i, (s, lo, hi) in enumerate(TREES):
+            yy = y - 12 - 19 * i
+            c.setFillColor(ink); c.setFont("R", 12); c.drawString(e, yy - 4, s)
+            c.setStrokeColor(HexColor("#dddddd")); c.setLineWidth(1); c.line(bx, yy, bx + bw, yy)
+            c.setStrokeColor(HexColor("#fe9929")); c.setLineWidth(7); c.line(bx + bw * lo / 100, yy, bx + bw * hi / 100, yy)
+            c.setFillColor(ink); c.setFont("R", 11)
+            c.drawRightString(bx + bw * lo / 100 - 4, yy - 4, f"{lo}%"); c.drawString(bx + bw * hi / 100 + 4, yy - 4, f"{hi}%")
+        y = para(c, e, y - 12 - 19 * len(TREES) - 6, 6.8 * IN, "Buildings and trees may have changed since April 2024. A colored spot is "
+                 "not a promise of a view, or of a safe or public place to stand.", 12, 15)
     ft = 1320 * k
     sx, sy = e, y - 12
     c.setStrokeColor(ink); c.setLineWidth(2); c.line(sx, sy, sx + 2 * ft, sy)
@@ -340,11 +381,39 @@ def overlay(base, coverage):
         c.drawCentredString(sx + i * ft, sy - 19, s)
     c.setFont("R", 10); c.setFillColor(HexColor("#555555"))
     c.drawString(MX, .72 * IN, "Elevation: U.S. Geological Survey 3D Elevation Program, Dane County 2024, via WisconsinView and the Wisconsin State "
-                 "Cartographer's Office. Analysis: Capitol Views, atlas-v2-landmark-16.")
+                 "Cartographer's Office. Analysis: Capitol Views, " + ("atlas-v2-landmark-16." if trees is None else "see-through-tree experiment."))
     c.drawString(MX, .52 * IN, "Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft "
                  "(openstreetmap.org/copyright). Available under the Open Database License.")
     c.save()
     return buf.getvalue()
+
+
+def tree_legend(c, a, b, e, top, head, key):
+    head(a, "Clear view, even if every tree were solid")
+    for i, (v, t) in enumerate([(B4, "Score 75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
+                                (B1, "Under 25: a sliver, or small")]):
+        key(a, top - 32 - 27 * i, PAL[v], t)
+    para(c, a, top - 32 - 27 * 4 - 4, 6.9 * IN,
+         "The score is 60% how much of the dome shows and 40% how large it looks, from an eye 5¼ feet above the ground. "
+         "Parts seen through branches count for less. Those weights are a choice, not a measurement.", 12, 15.5)
+    head(b, "Depends on bare trees")
+    key(b, top - 32, PAL[P3], "Score 50 or more, looking through branches")
+    key(b, top - 59, PAL[P2], "25 to 50")
+    key(b, top - 86, PAL[P1], "Under 25")
+    key(b, top - 113, PAL[P0], "Lost behind trees, but nothing else is in the way")
+    key(b, top - 146, PAL[PAPER], "Hidden by buildings or hills")
+    key(b, top - 173, PAL[BLDG], "Building")
+    key(b + 2.3 * IN, top - 173, PAL[WATER], "Water")
+    para(c, b, top - 202, 6.9 * IN, "Lakes are tested as if you stood on the surface.", 12, 15)
+    head(e, "How trees are handled")
+    y = para(c, e, top - 24, 6.8 * IN,
+             "Each tree is densest at the middle of its crown and thins toward the edge, following a bell curve. Looking past an edge "
+             "costs little. Looking through the middle, or through several trees in a row, costs a lot. How dense a tree is comes from "
+             "how many laser pulses got down through the bare crowns in April 2024.", 12, 15)
+    return para(c, e, y - 6, 6.8 * IN,
+                "This is a winter view. In summer, expect the purple places to close. The density is an estimate, evergreens are not "
+                "told apart, and nobody has checked it on the ground. Buildings and trees may have changed since. A colored "
+                "spot is not a promise of a view, or of a safe or public place to stand.", 12, 15)
 
 
 def regions(cov):
@@ -358,6 +427,7 @@ def main():
     ap.add_argument("--base", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--preview", type=Path)
+    ap.add_argument("--views", type=Path)
     a = ap.parse_args()
     for n, f in (("R", "Regular"), ("B", "Bold"), ("I", "Italic")):
         pdfmetrics.registerFont(TTFont(n, f"/usr/share/fonts/truetype/liberation/LiberationSans-{f}.ttf"))
@@ -365,11 +435,11 @@ def main():
     cov = json.loads((a.site / "data/landmark-coverage.json").read_text())
     coverage = regions(cov)
     png = io.BytesIO()
-    raster(a.site, base).save(png, "PNG", optimize=True)
+    raster(a.site, base, np.load(a.views) if a.views else None).save(png, "PNG", optimize=True)
     img = img2pdf.convert(png.getvalue(), layout_fun=lambda w, h, dpi: (MS, MS, MS, MS))
     page = pypdf.PageObject.create_blank_page(width=PW, height=PH)
     page.merge_transformed_page(pypdf.PdfReader(io.BytesIO(img)).pages[0], pypdf.Transformation().translate(MX, MY))
-    page.merge_page(pypdf.PdfReader(io.BytesIO(overlay(base, coverage))).pages[0])
+    page.merge_page(pypdf.PdfReader(io.BytesIO(overlay(base, coverage, a.views))).pages[0])
     w = pypdf.PdfWriter(); w.add_page(page); w.add_metadata({"/Title": "Where can you see the Capitol dome? (sample)"})
     w.write(a.out)
     print(a.out, a.out.stat().st_size)
