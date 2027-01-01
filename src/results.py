@@ -24,11 +24,13 @@ KINDS = {"chance": {"chance": ("chance", 100, "percent of the 32 worlds in which
          "shaky": {"kind": ("kind", 1, "0 no in every mix, 1 leaning no, 2 leaning yes, 3 yes in every mix"),
                    **{f"share-{n}": (f"c_{n.replace('-', '_')}", 100, f"percent of the dome that shows, {n.replace('-', ' ')}")
                       for n in ("usual", "thin-trees", "thick-trees", "objects-gone", "objects-solid", "kindest", "harshest")}},
+         "wide": {**{n.replace("_", "-"): (n, 100, f"percent of the dome that shows, {n.replace('_', ' ')}")
+                     for n in ("objects_solid", "objects_gone", "kindest", "harshest")}, "water": ("water", 1, "1 water, 0 land")},
          "ground": {"share": ("share", 100, "percent of the dome's height the bare ground leaves open"),
                     "ground": ("ground", 1, "height of the bare ground in metres")}}
 SOURCES = {"chance": "USGS 3DEP WI_5County_B24 point cloud and 0.5 m ground (April 2024); Overture Maps 2026-12-16.0 (ODbL)",
            "ground": "USGS 3DEP 1/3 arc-second elevation, tiles n44w090 and n43w090"}
-SOURCES["shaky"] = SOURCES["chance"]
+SOURCES["shaky"] = SOURCES["wide"] = SOURCES["chance"]
 
 
 def digest(f):
@@ -61,15 +63,22 @@ def save(a):
     if subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"{a.code}^{{commit}}"]).returncode:
         raise SystemExit(f"no such commit: {a.code}")
     code = subprocess.check_output(["git", "-C", ROOT, "rev-parse", a.code], text=True).strip()
-    z = np.load(a.data)
+    z = dict(np.load(a.data))
+    if a.kind == "wide":                                         # a list of spots: lay them on their lattice
+        r, c, step = z["j"].max() - z["j"], z["i"] - z["i"].min(), float(z["space"])
+        grid = np.full((r.max() + 1, c.max() + 1), np.nan, np.float32)
+        spot = {k: grid.copy() for k in z if k not in ("i", "j", "space", "az", "miles")}
+        for k in spot:
+            spot[k][r, c] = z[k]
+        z = dict(spot, step=step, origin=(z["i"].min() * step, (z["j"].max() + 1) * step))
     epsg, left, top, cell = place(z, a.kind)
-    first = z["share" if a.kind == "ground" else "kind" if a.kind == "shaky" else "chance"]
-    hole = np.zeros(first.shape, bool) if a.kind == "ground" else z["inside"] | z["capitol"]
+    first = z["share" if a.kind == "ground" else "kind" if a.kind == "shaky" else "water" if a.kind == "wide" else "chance"]
+    hole = np.zeros(first.shape, bool) if a.kind == "ground" else np.isnan(first) if a.kind == "wide" else z["inside"] | z["capitol"]
     out.mkdir(parents=True)
     layers = {}
     for name, (key, factor, unit) in KINDS[a.kind].items():
         v = z[key]
-        scale = factor if key == "kind" else factor * FINE
+        scale = factor if key in ("kind", "water") else factor * FINE
         v = whole(v[..., 3] if v.ndim == 3 else v, scale, hole)
         f = out / f"{name}.tif"
         with rasterio.open(f, "w", driver="GTiff", height=v.shape[0], width=v.shape[1], count=1, dtype="uint16", nodata=NONE, crs=f"EPSG:{epsg}",
@@ -124,11 +133,11 @@ def load(folder):
             raise SystemExit(f"{folder / name} does not match its label")
     z = {"step": label["grid"]["cell"], "origin": np.array([label["grid"]["left"], label["grid"]["top"]])}
     for name, (key, factor, _) in KINDS[label["kind"]].items():
-        if key in ("chance", "score", "share", "kind", "ground"):
+        if key in ("chance", "score", "share", "kind", "ground") or label["kind"] == "wide":
             v = rasterio.open(folder / f"{name}.tif").read(1)
             none, per = label["no_answer"], label["layers"][f"{name}.tif"].get("stored_per_unit", 1)      # the first results used whole percents
             z["hole"] = v == none
-            z[key] = np.where(v == none, 0, v) if key == "kind" else np.where(v == none, np.nan, v / (factor * per))
+            z[key] = np.where(v == none, 0, v) if key in ("kind", "water") else np.where(v == none, np.nan, v / (factor * per))
     return z
 
 
