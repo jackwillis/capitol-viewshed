@@ -1,0 +1,39 @@
+# Colours for the posters: --palette <name>. Map and legend change together. Names are those in src/poster.py:
+# B1-B4 seen in nearly every version (small view to large), C1-C3 seen in some (rarely to often).
+# tests/test_palettes.py keeps every set readable for the two common kinds of red-green colour blindness.
+
+[orange]
+about = "The first posters: ColorBrewer YlOrBr with purple"
+B1 = "#fed98e"
+B2 = "#fe9929"
+B3 = "#d95f0e"
+B4 = "#993404"
+C1 = "#d9bfdc"
+C2 = "#a672b5"
+C3 = "#5e2a84"
+
+[night]
+about = "Dark paper, warm lights"
+PAPER = "#14202b"
+ROAD = "#2b3a47"
+WATER = "#0b1219"
+BLDG = "#3b4b59"
+CAPITOL = "#ffffff"
+B1 = "#b36a2e"
+B2 = "#e08f38"
+B3 = "#f9be5c"
+B4 = "#fff0b8"
+C1 = "#45518a"
+C2 = "#6f7cc4"
+C3 = "#a9b4f0"
+
+[lake]
+about = "Blues for the sure views, ochre for the maybes"
+WATER = "#eceff1"
+B1 = "#a9cfe5"
+B2 = "#5ba3cf"
+B3 = "#2171b5"
+B4 = "#08306b"
+C1 = "#f0deb0"
+C2 = "#d3a84a"
+C3 = "#8f6410"

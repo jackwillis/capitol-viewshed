@@ -17,7 +17,7 @@ With --shaky <shaky_4.npz> (src/shaky.py) it draws where the answer survives oth
 Otherwise, the score exists only in the calculated windows. Outside them the poster shows a DIFFERENT, simpler
 result (clear line to the statue tip) in its own colour, behind a dashed boundary. Nothing is recomputed.
 """
-import argparse, csv, io, json, math, pickle
+import argparse, csv, io, json, math, pickle, sys
 from pathlib import Path
 
 import img2pdf, numpy as np, pypdf
@@ -33,6 +33,7 @@ from shapely.geometry import LineString, Point, box
 from shapely.ops import linemerge, unary_union
 
 Image.MAX_IMAGE_PIXELS = None
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 X0, Y0, X1, Y1 = 814500.0, 474750.0, 825750.0, 486000.0   # analysis area, EPSG:7599 US ft
 TX, TY = 821170.33, 482830.98                              # statue tip
 N, CELL = 7500, 1.5
@@ -86,10 +87,21 @@ def is_rgb(a, rgb):
     return (a[..., 0] == rgb[0]) & (a[..., 1] == rgb[1]) & (a[..., 2] == rgb[2]) & (a[..., 3] > 0)
 
 
+def use_palette(name):
+    """Swap the colours, map and legend together (config/palettes.toml)."""
+    import tomllib
+    sets = tomllib.loads((Path(__file__).resolve().parents[1] / "config" / "palettes.toml").read_text())
+    if name not in sets:
+        raise SystemExit(f"no palette {name}; there are: {', '.join(sets)}")
+    PAL.update({globals()[k]: v for k, v in sets[name].items() if k != "about"})
+
+
 def load(base, name):
     area = box(X0, Y0, X1, Y1)
     out = []
-    for r in pickle.load(open(base / f"{name}.pkl", "rb")):
+    import results
+    saved = (base / "label.json").exists()
+    for r in results.load_base(base, name) if saved else pickle.load(open(base / f"{name}.pkl", "rb")):
         g = shapely.transform(shapely.force_2d(wkb.loads(r["geometry"])), lambda c: np.column_stack(fwd(c[:, 0], c[:, 1])))
         if g.intersects(area):
             r["g"] = (g if g.is_valid else g.buffer(0)).intersection(area)
@@ -191,6 +203,8 @@ def chance_classes(out, z):
         k[p >= lo] = v
     sure = p >= .95
     k[sure] = np.array([B1, B2, B3, B4], np.uint8)[np.digitize(sc, (25, 50, 75))][sure]
+    if "water" not in z:
+        return paint(out, k, z)
     land = ~z["water"] & ~z["inside"] & ~z["capitol"]
     for name, m in (("land", land), ("water", z["water"])):
         print(name, int(m.sum()), {n: round(float(100 * np.isin(k[m], v).mean()), 1) for n, v in
@@ -529,24 +543,38 @@ def regions(cov):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--site", type=Path, required=True)
+    ap.add_argument("--site", type=Path, help="the unzipped release; only sample 1 needs it")
     ap.add_argument("--base", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--preview", type=Path)
     ap.add_argument("--views", type=Path)
     ap.add_argument("--chance", type=Path)
+    ap.add_argument("--result", type=Path, help="a folder in results/: redraw a saved result")
+    ap.add_argument("--palette", help="a name in config/palettes.toml")
     ap.add_argument("--shaky", type=Path, help="shaky_4.npz from src/shaky.py")
     ap.add_argument("--spots", type=Path, help="walk.csv from src/photo_spots.py, drawn on top")
     a = ap.parse_args()
-    layer = a.shaky or a.chance or a.views
+    layer = a.shaky or a.chance or a.views or a.result
+    if not layer and not a.site:
+        ap.error("give a result to draw, or --site for sample 1")
+    views = None
+    if a.result:
+        import results
+        views = results.load(a.result)
+        a.shaky, a.chance = ("kind" in views) and a.result, ("chance" in views) and a.result
+    elif layer:
+        views = dict(np.load(layer))
+        if a.chance:
+            views["hole"] = views["inside"] | views["capitol"]
+    if a.palette:
+        use_palette(a.palette)
     spots = list(csv.DictReader(open(a.spots))) if a.spots else ()
     for n, f in (("R", "Regular"), ("B", "Bold"), ("I", "Italic")):
         pdfmetrics.registerFont(TTFont(n, f"/usr/share/fonts/truetype/liberation/LiberationSans-{f}.ttf"))
     base = {n: load(a.base, n) for n in ("roads", "water", "buildings", "landuse")}
-    cov = json.loads((a.site / "data/landmark-coverage.json").read_text())
-    coverage = regions(cov)
+    coverage = None if layer else regions(json.loads((a.site / "data/landmark-coverage.json").read_text()))
     png = io.BytesIO()
-    raster(a.site, base, np.load(layer) if layer else None).save(png, "PNG", optimize=True)
+    raster(a.site, base, views).save(png, "PNG", optimize=True)
     img = img2pdf.convert(png.getvalue(), layout_fun=lambda w, h, dpi: (MS, MS, MS, MS))
     page = pypdf.PageObject.create_blank_page(width=PW, height=PH)
     page.merge_transformed_page(pypdf.PdfReader(io.BytesIO(img)).pages[0], pypdf.Transformation().translate(MX, MY))

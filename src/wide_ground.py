@@ -128,9 +128,12 @@ def poster(a):
     tx, ty = T.AXIS_7599
     P.X0, P.X1, P.Y0, P.Y1 = tx - HALF, tx + HALF, ty - HALF, ty + HALF
     base = {n: P.load(a.base, n) for n in ("roads", "water", "places")}
-    z = np.load(a.ground)
+    import results
+    z = results.load(a.result) if a.result else np.load(a.ground)
     share, g = z["share"], z["ground"]
-    col = {"all": "#d95f0e", "half": "#fe9929", "top": "#fed98e", "none": "#ffffff"}
+    if a.palette:
+        P.use_palette(a.palette)
+    col = {"all": P.PAL[P.B3], "half": P.PAL[P.B2], "top": P.PAL[P.B1], "none": P.PAL[P.PAPER]}
     rgb = lambda s: [int(s[i:i + 2], 16) for i in (1, 3, 5)]
     im = np.array([rgb(c) for c in (col["none"], col["top"], col["half"], col["all"])], np.float32)[np.digitize(share, (.01, .5, .99))]
     from PIL import ImageDraw
@@ -144,7 +147,7 @@ def poster(a):
                 for hole in p.interiors:
                     d.polygon(px(hole.coords), fill=0)
     lake = np.array(lake) > 0
-    im[lake & (share < .01)] = rgb("#dce8f0")
+    im[lake & (share < .01)] = rgb(P.PAL[P.WATER])
     gy, gx = np.gradient(g, CELL * FT)                            # gentle hill shading, light from the northwest
     lit = (1 + 5 * (gx - gy) / np.sqrt(2)) / np.sqrt(1 + 25 * (gx ** 2 + gy ** 2))
     im *= np.where(lake, 1, np.clip(.97 + .28 * (lit - 1), .72, 1))[..., None]
@@ -229,15 +232,16 @@ def poster(a):
     key(a1, top - 59, col["half"], "The top half or more")
     key(a1, top - 86, col["top"], "Less than half: the top only")
     key(a1, top - 113, col["none"], "None of it")
-    key(a1 + 2.3 * IN, top - 113, "#dce8f0", "None, on water")
-    m = z["miles"]
+    key(a1 + 2.3 * IN, top - 113, P.PAL[P.WATER], "None, on water")
+    side = (np.arange(len(share)) + .5) * CELL - HALF
+    m = np.hypot(side, side[:, None]) / 5280
     pc = lambda lo, hi: round(100 * float((share[(m >= lo) & (m < hi)] >= .01).mean()))
     head(b1, "How it fades with distance")
     for i, (lo, hi) in enumerate(((0, 2), (2, 4), (4, 6), (6, 8))):
         y, w, v = top - 32 - 25 * i, 3.9 * IN, pc(lo, hi)
         c.setFillColor(ink); c.setFont("R", 13.5); c.drawString(b1, y, f"{lo} to {hi} miles")
         c.setFillColor(HexColor("#eeeeee")); c.rect(b1 + 100, y - 4, w, 15, stroke=0, fill=1)
-        c.setFillColor(HexColor("#d95f0e")); c.rect(b1 + 100, y - 4, w * v / 100, 15, stroke=0, fill=1)
+        c.setFillColor(HexColor(col["all"])); c.rect(b1 + 100, y - 4, w * v / 100, 15, stroke=0, fill=1)
         c.setFillColor(ink); c.drawString(b1 + 108 + w, y, f"{v}%")
     P.para(c, b1, top - 136, 6.7 * IN, "Share of land and water where the hills leave at least the top of the statue open. Six miles away, the whole dome "
            "looks about two-thirds as tall as a full moon.", 12, 15)
@@ -274,7 +278,9 @@ if __name__ == "__main__":
     ap.add_argument("stage", choices=("run", "poster"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--ground", type=Path)
+    ap.add_argument("--result", type=Path, help="a folder in results/, instead of --ground")
     ap.add_argument("--base", type=Path)
     ap.add_argument("--preview", type=Path)
+    ap.add_argument("--palette", help="a name in config/palettes.toml")
     a = ap.parse_args()
     {"run": run, "poster": poster}[a.stage](a)

@@ -1,0 +1,27 @@
+{
+ "name": "base-madison-1",
+ "kind": "base",
+ "note": "Main roads, water and places for the eight-mile maps",
+ "sources": "Overture Maps 2026-12-16.0",
+ "license": "ODbL 1.0. \u00a9 OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft, some places from Esri Community Maps",
+ "layers": {
+  "places.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 341,
+   "bytes": 8082,
+   "sha256": "11c91488986a2d3834f5c265e09560e53bf8401f21b8af340c450b5ca997494a"
+  },
+  "roads.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 8201,
+   "bytes": 759732,
+   "sha256": "372b2977774fb1bc8101836bb41c74d937ceaca69726640f7362d2e095bc85f3"
+  },
+  "water.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 3102,
+   "bytes": 830104,
+   "sha256": "0c1ef30e0d1ac2bf2fc78d98f776a15fc84375629e80caec1b4ea4c941e1c7e0"
+  }
+ }
+}

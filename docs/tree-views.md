@@ -129,9 +129,22 @@ Density comes from laser pulses going down, but people look sideways. Evergreens
 ## Saved results
 
 [`results/`](../results) keeps the numbers behind each map, one folder per run: GeoTIFF layers, which open in QGIS, and a `label.json` with the
-code version, the fitted settings, the data sources and a fingerprint of every file. Values are rounded to whole percents. A saved result is
+code version, the fitted settings, the data sources and a fingerprint of every file. Values are kept to a hundredth of a percent (the first runs, to a whole percent). A saved result is
 never changed; a better run gets a new name. `python src/results.py check` confirms that nothing has changed, and the tests run it too.
 The raw laser data and the half-metre scene are not kept: they are too big, and the scripts below rebuild them.
+
+**Redraw without recomputing.** The streets, water and buildings are kept too, so a poster can be redrawn from `results/` alone, in any palette in
+[`config/palettes.toml`](../config/palettes.toml). Tests keep each palette readable with red-green colour blindness.
+
+```sh
+python src/poster.py --base results/base-central-1 --result results/central-chance-2 --palette night --out night.pdf
+```
+
+`src/wide_ground.py poster` takes `--result results/madison-ground-2 --base results/base-madison-1` in the same way.
+
+Finer detail cannot be had from saved results. Blending between tested spots was tried: it drew false "maybe" outlines along every sharp edge, because
+halfway between yes and no looks like maybe. Real detail takes testing more spots (a smaller `--stride`), which needs the half-metre scene. Packed
+without loss, that scene is about 255 MB for the central map.
 
 ## Rebuild
 

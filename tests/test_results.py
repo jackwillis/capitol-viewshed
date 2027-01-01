@@ -24,8 +24,8 @@ def test_a_changed_or_missing_file_is_noticed(tmp_path):
     assert len(R.check(tmp_path)) == 2
 
 
-def test_packing_rounds_to_a_percent_and_marks_no_answer():
-    v = R.whole(np.array([0, .314, 1, np.nan, .5]), 100, np.array([0, 0, 0, 0, 1], bool))
-    assert v.tolist() == [0, 31, 100, 255, 255]
+def test_packing_never_lifts_a_value_over_a_boundary_and_marks_no_answer():
+    v = R.whole(np.array([0, .7499999, .75, 1, np.nan, .5]), 10000, np.array([0, 0, 0, 0, 0, 1], bool))
+    assert v.tolist() == [0, 7499, 7500, 10000, R.NONE, R.NONE]
     with pytest.raises(SystemExit):
-        R.whole(np.array([3.0]), 100, np.array([False]))
+        R.whole(np.array([7.0]), 10000, np.array([False]))
