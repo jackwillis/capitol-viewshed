@@ -221,8 +221,9 @@ def palette(out):
     return img
 
 
-def street_labels(c, roads, pt):
-    rank = {"motorway": 0, "primary": 0, "secondary": 1, "tertiary": 2, "residential": 3, "pedestrian": 2, "unclassified": 3}
+def street_labels(c, roads, pt, apart=1, taken=None):
+    """apart: how much farther apart repeated names go, for maps of a wider area."""
+    rank = {"motorway": 0, "trunk": 0, "primary": 0, "secondary": 1, "tertiary": 2, "residential": 3, "pedestrian": 2, "unclassified": 3}
     size = {0: 11, 1: 10, 2: 9, 3: 7.5}
     by = {}
     for r in roads:
@@ -230,7 +231,7 @@ def street_labels(c, roads, pt):
             e = by.setdefault(nm(r), [9, []])
             e[0] = min(e[0], rank[r["class"]])
             e[1] += lines(r["g"])
-    taken = [Point(*pt(TX, TY)).buffer(38)]
+    taken = [Point(*pt(TX, TY)).buffer(38)] if taken is None else taken
     n = 0
     for name, (rk, ls) in sorted(by.items(), key=lambda kv: (kv[1][0], -sum(l.length for l in kv[1][1]))):
         fs = size[rk]
@@ -241,11 +242,11 @@ def street_labels(c, roads, pt):
         for l in sorted(lines(g), key=lambda l: -l.length):
             if l.length < need:
                 break
-            put, last = max(1, int(l.length // 3200)), None
+            put, last = max(1, int(l.length // (3200 * apart))), None
             for i in range(41):
                 f = (i / 40 + .5) % 1 if put == 1 else i / 40
                 s0 = f * (l.length - need)
-                if last is not None and s0 - last < 2600:
+                if last is not None and s0 - last < 2600 * apart:
                     continue
                 a, b = l.interpolate(s0), l.interpolate(s0 + need)
                 if a.distance(b) < .985 * need:

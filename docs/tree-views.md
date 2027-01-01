@@ -101,6 +101,20 @@ two partial views and four controls. The two spots of a pair are 25 to 90 m apar
 **Rule set in advance.** Change the tree or object setting only if the new value also predicts the six held-back spots better. Twenty photos can show
 that a setting is wrong. They cannot prove that the percentages are right for the whole city. Access was read from a map, not checked.
 
+## Greater Madison, bare ground only
+
+[This map](posters/greater-madison-bare-ground.pdf) (`src/wide_ground.py`) goes eight miles out in every direction. It has no trees and no
+buildings, which can only take views away, so it shows where a view is still possible, not where there is one. The ground is the USGS 1/3
+arc-second model, about 10 m. The scan starts at the dome and sweeps outward, which takes about 12 seconds.
+
+| Miles from the dome | 0-1 | 1-2 | 2-4 | 4-6 | 6-8 |
+|---|---:|---:|---:|---:|---:|
+| Top of the statue open | 99% | 98% | 82% | 61% | 38% |
+| All of the dome open | 95% | 93% | 69% | 41% | 20% |
+
+Shares are of land and water together. **Check:** looking in from 1,500 random spots gave the same yes or no at 98.7%, and the same share of the
+dome to within a tenth of its height at 98.5%. That tests the method, not the elevation model, and nobody has checked it on the ground.
+
 ## Speed: jumping over empty blocks
 
 A coarse map keeps the highest thing in each 4, 16 and 64 m square. Where a whole square stays below the skyline so far, and below the
@@ -132,6 +146,9 @@ python src/shaky.py run --tree <tree>                                        # ~
 python src/photo_spots.py --tree <tree> --base <base> --out docs/photo-check
 python src/photo_sheet.py --base <base> --spots docs/photo-check/walk.csv --out walking-sheet.pdf
 python src/poster.py --site <site> --base <base> --shaky <tree>/shaky_4.npz --spots docs/photo-check/walk.csv --out holds.pdf
+python src/poster_base.py <wide base> wide                                   # <wide base> must exist
+python src/wide_ground.py run --out ground.npz                               # ~1 min
+python src/wide_ground.py poster --ground ground.npz --base <wide base> --out greater-madison.pdf
 ```
 
 Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft (ODbL).
