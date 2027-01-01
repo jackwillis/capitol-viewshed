@@ -108,3 +108,31 @@ def test_learning_recovers_a_known_hit_share():
     hit = rng.binomial(3, p[None], (2, 4000, 1)).astype(float)
     q, w = O.learn(hit, 3 - hit, np.zeros((4000, 1), np.uint8), np.ones((4000, 1), bool))
     assert q[0] == pytest.approx(.25, abs=.02) and w == 2        # Beta(.5, 1.5): mean .25, weight 2
+
+
+def test_jumping_over_blocks_gives_identical_answers():
+    rng = np.random.default_rng(11)
+    for trial in range(6):
+        s = V.scene()
+        s["dem"] += (6 * np.sin(np.arange(V.W) / 37 + trial) * (s["mask"] == 0)).astype(np.float32)
+        s["hard"], s["solid"] = np.maximum(s["hard"], s["dem"]), np.maximum(s["solid"], s["dem"])
+        s["base"] = s["dem"].copy()
+        for _ in range(25):
+            x, y = rng.uniform(60, 400), rng.uniform(0, 180)
+            tree = rng.random() < .6
+            V.block(s, x, x + 6, V.G + rng.uniform(3, 30), y, y + 12, *((rng.uniform(.01, .5), V.G + 2) if tree else ()))
+        vox = np.full((V.H, V.W), -1, np.int32)
+        at = np.unique(rng.integers(0, V.H * V.W, 3000))
+        at = at[s["mask"].reshape(-1)[at] == 0]
+        vox.reshape(-1)[at] = np.arange(len(at))
+        vtop = np.where(vox >= 0, s["dem"] + rng.uniform(1, 25, vox.shape), 0).astype(np.float32)
+        s.update(vox=vox, occ=rng.integers(0, 2 ** 32, (len(at), 30), dtype=np.uint32), dz=1.0, vtop=vtop, factor=np.linspace(.5, 2, 32))
+        ij = np.column_stack([rng.integers(0, V.H, 300), rng.integers(0, V.W, 300)])
+        ij = ij[s["mask"][ij[:, 0], ij[:, 1]] == 0]
+        T._S.clear()
+        T._S.update(s)
+        plain = T._chunk(ij)
+        for levels in ((3,), (5, 2), (7, 5, 3)):
+            T.add_blocks(T._S, levels)
+            np.testing.assert_array_equal(T._chunk(ij), plain)
+        assert (plain[:, 4:] > 0).any()

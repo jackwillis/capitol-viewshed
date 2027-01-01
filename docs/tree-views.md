@@ -54,6 +54,12 @@ learning:
 This tests the layers that pulses reached. It does not test the judged values, or whether a person sees the dome. The chances are the model's,
 under its assumptions.
 
+## Speed: jumping over empty blocks
+
+A coarse map keeps the highest thing in each 4, 16 and 64 m square. Where a whole square stays below the skyline so far, and below the
+dome, the sightline jumps across it in one step. The full sample 3 run went from 1,312 to 189 seconds on 4 cores (6.9 times faster), and every
+saved value is identical. On 12,000 random spots, several other sets of square sizes gave 6 to 8 times.
+
 ## Limits
 
 Density comes from laser pulses going down, but people look sideways. Evergreens are not told apart. "Tree" is a proxy
@@ -71,7 +77,7 @@ python src/tree_views.py prep --lidar <lidar> --base <base> --out <tree>     # ~
 python src/tree_views.py run --out <tree>                                    # ~20 min on 4 cores
 python src/tree_views_check.py <tree> <site>
 python src/object_views.py prep --lidar <lidar> --tree <tree>               # ~1.5 min
-python src/object_views.py run --tree <tree>                                 # ~22 min on 4 cores
+python src/object_views.py run --tree <tree>                                 # ~3 min on 4 cores
 python src/poster.py --site <site> --base <base> --out sample-1.pdf
 python src/poster.py --site <site> --base <base> --views <tree>/views_mid.npz --out sample-2.pdf
 python src/poster.py --site <site> --base <base> --chance <tree>/chance_4.npz --out sample-3.pdf

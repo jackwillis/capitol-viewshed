@@ -231,7 +231,7 @@ def load(tree, res=.9):
         s[n] = np.where(q, s["dem"], s[n]).astype(np.float32)
     q = np.exp(np.linspace(np.log(k["low"]), np.log(k["high"]), 2 * KW + 1)[1::2]) / k["mid"]
     s.update(vox=o["vox"], occ=np.ascontiguousarray(o["occ"]), vtop=o["vtop"], dz=DZ, factor=np.ascontiguousarray(q))
-    return s
+    return T.add_blocks(s)
 
 
 def run(a):

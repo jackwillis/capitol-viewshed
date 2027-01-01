@@ -200,8 +200,40 @@ def lib():
     return ctypes.CDLL(str(so))
 
 
+BLOCKS = (7, 5, 3)          # squares of 64, 16 and 4 m, in powers of two cells
+
+
+def add_blocks(s, levels=BLOCKS):
+    """Coarse maps of the highest thing in each square, so sightlines can jump over empty stretches."""
+    top = np.maximum(s["solid"], s["hard"])
+    if "vtop" in s:
+        top = np.maximum(top, s["vtop"])
+    top, gnd = (np.where(s["mask"] > 0, 1e9, v).astype(np.float32) for v in (top, s["dem"]))
+    H, W = top.shape
+    out, sh = [], 0
+    for b in sorted(levels):
+        n = 1 << (b - sh)
+        h, w = -(-top.shape[0] // n), -(-top.shape[1] // n)
+        pad = lambda a: np.pad(a, ((0, h * n - a.shape[0]), (0, w * n - a.shape[1])), constant_values=-1e9)
+        top, gnd = (np.ascontiguousarray(pad(a).reshape(h, n, w, n).max((1, 3))) for a in (top, gnd))
+        out.append((b, w, top, gnd))
+        sh = b
+    s["blocks"] = out[::-1]
+    return s
+
+
+def use_blocks(s):
+    """Hand the coarse maps to the C code (none: walk every cell)."""
+    b = s.get("blocks") or []
+    n = len(b)
+    I, F = ctypes.c_int64 * max(n, 1), ctypes.POINTER(ctypes.c_float) * max(n, 1)
+    f = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+    s["lib"].set_blocks(ctypes.c_int64(n), I(*(x[0] for x in b)), I(*(x[1] for x in b)), F(*(f(x[2]) for x in b)), F(*(f(x[3]) for x in b)))
+
+
 def _chunk(ij):
     s = _S
+    use_blocks(s)
     P = lambda v: v.ctypes.data_as(ctypes.c_void_p)
     r, c = ij[:, 0], ij[:, 1]
     x0, y1 = s["origin"]
@@ -223,7 +255,8 @@ def load_scene(out, kappa, res):
     _S.update({k: z[k] for k in z.files})
     k = json.loads((out / "trees.json").read_text())["kappa_per_m"][kappa]
     _S.update(kappa=(_S["density"] * k).astype(np.float32), mask=_S["mask"].astype(np.uint8), axis=utm()(*AXIS_7599), res=res, lib=lib())
-    return _S
+    _S.pop("blocks", None)
+    return add_blocks(_S)
 
 
 def run(a):

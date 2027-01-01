@@ -9,6 +9,8 @@
  * With `vox` (src/object_views.py) it also plays KW possible worlds at once: objects that are neither building nor
  * tree are stacks of layers, each with a bit per world saying whether it blocks there, and each world scales the
  * depth of the trees by its own factor. `worlds` gets the dome seen in each.
+ * Blocks: a coarse map keeps the highest thing in each square of cells. Where a whole square stays below everything
+ * that could change an answer, the walk jumps to its far side. The answers are the same with and without (tested).
  * Heights and distances in metres. Elevations are sampled evenly in tan(elevation), so the rays that
  * cross a crown cell form a contiguous range and optical depth can be kept as a difference array. */
 #include <math.h>
@@ -16,6 +18,19 @@
 #include <string.h>
 #define MAXT 512
 #define KW 32
+
+#define MAXL 4
+static struct { int64_t n, sh[MAXL], w[MAXL]; const float *top[MAXL], *gnd[MAXL]; } BL;
+
+/* Levels from coarse to fine; squares of 2^sh cells. top: highest of anything, gnd: highest ground (both huge where the
+ * Capitol is, so it is never jumped). n = 0 turns jumping off. */
+void set_blocks(int64_t n, const int64_t *sh, const int64_t *w, const float **top, const float **gnd) {
+    BL.n = n;
+    for (int64_t i = 0; i < n; i++) { BL.sh[i] = sh[i]; BL.w[i] = w[i]; BL.top[i] = top[i]; BL.gnd[i] = gnd[i]; }
+}
+
+/* The most any point at height z (above the eye: a = z - eye) can reach in slope between distances s0 and s1. */
+static inline double reach(double a, double s0, double s1, double c) { return a / (a > 0 ? s0 : s1) - c * s0; }
 
 typedef struct { double z0, z1, r; } Band;
 
@@ -71,17 +86,48 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
             double ux = dx / cell, uy = -dy / cell;
             int sx = ux > 0 ? 1 : -1, sy = uy > 0 ? 1 : -1;
             double tdx = ux != 0 ? fabs(1 / ux) : 1e18, tdy = uy != 0 ? fabs(1 / uy) : 1e18;
-            double tx = ux != 0 ? ((ux > 0 ? q + 1 - px : px - q) * tdx) : 1e18;
-            double ty = uy != 0 ? ((uy > 0 ? r + 1 - py : py - r) * tdy) : 1e18;
+            const double tx0 = ux != 0 ? ((ux > 0 ? q + 1 - px : px - q) * tdx) : 1e18;
+            const double ty0 = uy != 0 ? ((uy > 0 ? r + 1 - py : py - r) * tdy) : 1e18;
+            /* crossings are always start + count x step, so a jump lands on exactly the numbers a walk would */
+            int64_t ix = 0, iy = 0, tried[MAXL] = {-1, -1, -1, -1};
+            double tx = tx0, ty = ty0;
             double gm = -1e9, hm = -1e9, sm = -1e9, sa = fmin(tx, ty), end = D + rmax + 2;
             double dif[MAXT + 1], thr[MAXT], dep[MAXT];
             uint32_t bits[MAXT];
             if (vox) for (int64_t j = 0; j < nt; j++) bits[j] = own;
             memset(dif, 0, sizeof(double) * (nt + 1));
             int in = 0; int64_t jn = 0;                                    /* rays below jn have hit the Capitol */
-            if (tx < ty) { q += sx; tx += tdx; } else { r += sy; ty += tdy; }
+            if (tx < ty) { q += sx; tx = tx0 + ++ix * tdx; } else { r += sy; ty = ty0 + ++iy * tdy; }
             while (sa < end && jn < nt) {
                 if (r < 0 || q < 0 || r >= H || q >= W) break;
+                if (!in && sa > 1e-6) {
+                    int jumped = 0;
+                    for (int64_t v = 0; v < BL.n; v++) {
+                        int64_t sh = BL.sh[v], b = (r >> sh) * BL.w[v] + (q >> sh);
+                        if (b == tried[v]) continue;
+                        tried[v] = b;
+                        int64_t M = ((int64_t)1 << sh) - 1;
+                        int64_t nx = sx > 0 ? M + 1 - (q & M) : (q & M) + 1, ny = sy > 0 ? M + 1 - (r & M) : (r & M) + 1;
+                        double X = tx0 + (ix + nx - 1) * tdx, Y = ty0 + (iy + ny - 1) * tdy, e = fmin(X, Y);
+                        double lt = (hm > tlo ? hm : tlo) - 1e-12, lg = (gm > tlo ? gm : tlo) - 1e-12;
+                        if (reach(BL.top[v][b] - eye, sa, e, c) >= lt || reach(BL.gnd[v][b] - eye, sa, e, c) >= lg) continue;
+                        if (X < Y) {                     /* out through the side; on a tie the walk takes y first */
+                            int64_t k = ty > X ? 0 : (int64_t)((X - ty) / tdy) + 1;
+                            while (k > 0 && ty0 + (iy + k - 1) * tdy > X) k--;
+                            while (ty0 + (iy + k) * tdy <= X) k++;
+                            ix += nx; iy += k; q += sx * nx; r += sy * k;
+                        } else {
+                            int64_t k = tx >= Y ? 0 : (int64_t)((Y - tx) / tdx) + 1;
+                            while (k > 0 && tx0 + (ix + k - 1) * tdx >= Y) k--;
+                            while (tx0 + (ix + k) * tdx < Y) k++;
+                            iy += ny; ix += k; r += sy * ny; q += sx * k;
+                        }
+                        tx = tx0 + ix * tdx; ty = ty0 + iy * tdy; sa = e;
+                        jumped = 1;
+                        break;
+                    }
+                    if (jumped) continue;
+                }
                 double sb = fmin(tx, ty);
                 int64_t m = r * W + q;
                 if (sb - sa > 1e-9 && sa > 1e-6) {
@@ -132,12 +178,13 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
                             double fa = ceil((lo - tlo) / dt - .5), fb = floor((hi - tlo) / dt - .5);
                             if (fa < 0) fa = 0;
                             if (fb > nt - 1) fb = nt - 1;
-                            if (fa <= fb) { double x = kappa[m] * (sb - sa); dif[(int64_t)fa] += x; dif[(int64_t)fb + 1] -= x; }
+                            /* a crown wholly behind the skyline so far cannot dim anything (and would leave rounding crumbs) */
+                            if (fa <= fb && hi > hm) { double x = kappa[m] * (sb - sa); dif[(int64_t)fa] += x; dif[(int64_t)fb + 1] -= x; }
                         }
                     }
                 }
                 sa = sb;
-                if (tx < ty) { q += sx; tx += tdx; } else { r += sy; ty += tdy; }
+                if (tx < ty) { q += sx; tx = tx0 + ++ix * tdx; } else { r += sy; ty = ty0 + ++iy * tdy; }
             }
         }
         }
