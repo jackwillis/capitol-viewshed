@@ -1,7 +1,7 @@
 """Fetch streets, water, buildings and land use around the analysis area for src/poster.py.
 
     python src/poster_base.py <dir>          # needs requests, pyarrow; a few seconds
-    python src/poster_base.py <dir> wide     # for src/wide_ground.py: main roads, water and place names, no buildings; about a minute
+    python src/poster_base.py <dir> wide     # for src/wide_ground.py: main roads, water, buildings and place names
 
 Reads only the matching row groups of the public Overture Maps release (ODbL; mostly OpenStreetMap,
 some buildings from Microsoft). Overture keeps only recent releases: update RELEASE if it is gone.
@@ -53,7 +53,7 @@ def one(kn,cols):
 import pickle
 LAYERS=[('roads','theme=transportation/type=segment/',['id','subtype','class','names','sources']),('water','theme=base/type=water/',['id','subtype','class','names','sources']),('landuse','theme=base/type=land_use/',['id','subtype','class','names','sources']),
     ('buildings','theme=buildings/type=building/',['id','height','names','sources'])]
-if WIDE: LAYERS=LAYERS[:2]+[('places','theme=divisions/type=division/',['id','subtype','class','names','sources'])]
+if WIDE: LAYERS=LAYERS[:2]+LAYERS[3:]+[('places','theme=divisions/type=division/',['id','subtype','class','names','sources'])]
 for k,p,cols in LAYERS:
     t=time.time(); fs=ls(f'release/{RELEASE}/{p}'); print(k,len(fs),flush=True)
     with ThreadPoolExecutor(12) as ex: rows=sum(ex.map(lambda x:one(x,cols),fs),[])

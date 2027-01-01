@@ -126,6 +126,13 @@ saved value is identical. On 12,000 random spots, several other sets of square s
 Density comes from laser pulses going down, but people look sideways. Evergreens are not told apart. "Tree" is a proxy
 (multiple-return pulses outside a building footprint). Winter view only; the survey is from April 2024.
 
+## Saved results
+
+[`results/`](../results) keeps the numbers behind each map, one folder per run: GeoTIFF layers, which open in QGIS, and a `label.json` with the
+code version, the fitted settings, the data sources and a fingerprint of every file. Values are rounded to whole percents. A saved result is
+never changed; a better run gets a new name. `python src/results.py check` confirms that nothing has changed, and the tests run it too.
+The raw laser data and the half-metre scene are not kept: they are too big, and the scripts below rebuild them.
+
 ## Rebuild
 
 Outside the analysis image: `pip install numpy scipy scikit-image rasterio laspy lazrs pyproj shapely pillow reportlab img2pdf pypdf

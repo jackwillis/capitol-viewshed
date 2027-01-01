@@ -76,30 +76,10 @@ def tile_stats(args):
              **{k: np.minimum(v, 65535).astype(np.uint16).reshape(h, w) for k, v in cnt.items()})
 
 
-def prep(a):
-    import canopy as C, surface as SF
-    import shapely
-    from pyproj import Transformer
-    from rasterio.features import rasterize
-    from rasterio.transform import from_origin
-    from scipy import ndimage as ndi
-    from skimage.feature import peak_local_max
-    from skimage.segmentation import watershed
-
-    a.out.mkdir(parents=True, exist_ok=True)
-    jobs = []
-    for laz in sorted(a.lidar.glob("*.laz")):
-        sq = laz.stem.rsplit("_", 1)[1]
-        jobs.append((laz, next(a.lidar.glob(f"USGS_OPR_*_{sq}.tif")), a.out / f"tile_{sq}.npz"))
-    with get_context("spawn").Pool(4) as pool:
-        pool.map(tile_stats, jobs, chunksize=1)
-
-    f = utm()
-    xs, ys = zip(*(f(x, y) for x in AREA_7599[::2] for y in AREA_7599[1::2]))
-    x0, y1 = math.floor(min(xs)) - 10.0, math.ceil(max(ys)) + 10.0
-    W, H = int((max(xs) + 10 - x0) / CELL), int((y1 - min(ys) + 10) / CELL)
+def assemble(tiles, x0, y1, H, W):
+    """Tile statistics laid into one grid; cells no tile covers keep the empty value."""
     g = {}
-    for *_, t in jobs:
+    for t in tiles:
         z = np.load(t)
         ox, oy = z["origin"]
         for k in z.files:
@@ -111,22 +91,16 @@ def prep(a):
             rs, re, cs, ce = max(r0, 0), min(r0 + s.shape[0], H), max(c0, 0), min(c0 + s.shape[1], W)
             if rs < re and cs < ce:
                 G[rs:re, cs:ce] = s[rs - r0:re - r0, cs - c0:ce - c0]
-    dem = g["dem"]
-    print("grid", H, W, "cells without ground", int(np.isnan(dem).sum()), flush=True)
-    if np.isnan(dem).any():
-        dem = dem[tuple(ndi.distance_transform_edt(np.isnan(dem), return_distances=False, return_indices=True))]
-    tr = from_origin(x0, y1, CELL, CELL)
-    ll = Transformer.from_crs(4326, 6345, always_xy=True).transform
-    geo = lambda n, keep=lambda r: True: [shapely.transform(shapely.force_2d(shapely.from_wkb(r["geometry"])), lambda c: np.column_stack(ll(c[:, 0], c[:, 1])))
-                                         for r in pickle.load(open(a.base / f"{n}.pkl", "rb")) if keep(r)]
-    burn = lambda gs: rasterize([(q, 1) for q in gs], (H, W), transform=tr, dtype="uint8").astype(bool)
-    bl = [q for q in geo("buildings") if q.geom_type.endswith("Polygon")]
-    tx, ty = f(*TARGET_7599)
-    cap = [q for q in bl if q.contains(shapely.Point(tx, ty))]
-    grow = lambda m: ndi.binary_dilation(m, np.ones((3, 3)))
-    mask, foot = grow(burn(cap)), grow(burn(bl))
-    water = burn([q for q in geo("water", lambda r: r["class"] in ("lake", "lagoon", "river", "pond", "bay")) if q.geom_type.endswith("Polygon")])
+    return g
 
+
+def layers(g, dem, foot, mask, water):
+    """Sort every cell into tree or solid, split the trees into crowns, and give each crown its bell-curve density."""
+    import canopy as C, surface as SF
+    from scipy import ndimage as ndi
+    from skimage.feature import peak_local_max
+    from skimage.segmentation import watershed
+    H, W = dem.shape
     top = np.where(np.isfinite(g["top"]), g["top"], np.nan).astype(np.float32)
     hag = top - dem
     base = np.where(np.isfinite(g["base"]), g["base"], np.nan)
@@ -156,9 +130,58 @@ def prep(a):
     u = np.full((H, W), 1.0, np.float32)            # distance from the crown centre / crown radius
     u[r, c] = np.hypot(r - cy[L], c - cx[L]) * CELL / np.maximum(R[L], CELL)
     print(f"crowns {N - 1}, median radius {np.median(R[1:]) / FT:.0f} ft; tree-like share {tree.mean():.3f}", flush=True)
+    clear = np.where(sup, np.nan_to_num(b3) * FT, 0)
+    gauss = np.exp(-u ** 2 / (2 * SIGMA ** 2))
+    trunk = np.zeros((H, W), bool)
+    ok = np.flatnonzero((np.arange(N) > 0) & (R > 1.5))
+    tr_, tc_ = np.round(cy[ok]).astype(int), np.round(cx[ok]).astype(int)
+    trunk[tr_, tc_] = True
+    trunk &= tree
+    hard[trunk] = np.maximum(hard, dem + .5 * chm)[trunk]
+    return dict(tree=tree, cat=cat, sup=sup, lab=lab, R=R, N=N, chm=chm, clear=clear, gauss=gauss, u=u, hard=hard, solid=solid)
+
+
+def prep(a):
+    import canopy as C
+    import shapely
+    from pyproj import Transformer
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    from scipy import ndimage as ndi
+
+    a.out.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    for laz in sorted(a.lidar.glob("*.laz")):
+        sq = laz.stem.rsplit("_", 1)[1]
+        jobs.append((laz, next(a.lidar.glob(f"USGS_OPR_*_{sq}.tif")), a.out / f"tile_{sq}.npz"))
+    with get_context("spawn").Pool(4) as pool:
+        pool.map(tile_stats, jobs, chunksize=1)
+
+    f = utm()
+    xs, ys = zip(*(f(x, y) for x in AREA_7599[::2] for y in AREA_7599[1::2]))
+    x0, y1 = math.floor(min(xs)) - 10.0, math.ceil(max(ys)) + 10.0
+    W, H = int((max(xs) + 10 - x0) / CELL), int((y1 - min(ys) + 10) / CELL)
+    g = assemble([t for *_, t in jobs], x0, y1, H, W)
+    dem = g["dem"]
+    print("grid", H, W, "cells without ground", int(np.isnan(dem).sum()), flush=True)
+    if np.isnan(dem).any():
+        dem = dem[tuple(ndi.distance_transform_edt(np.isnan(dem), return_distances=False, return_indices=True))]
+    tr = from_origin(x0, y1, CELL, CELL)
+    ll = Transformer.from_crs(4326, 6345, always_xy=True).transform
+    geo = lambda n, keep=lambda r: True: [shapely.transform(shapely.force_2d(shapely.from_wkb(r["geometry"])), lambda c: np.column_stack(ll(c[:, 0], c[:, 1])))
+                                         for r in pickle.load(open(a.base / f"{n}.pkl", "rb")) if keep(r)]
+    burn = lambda gs: rasterize([(q, 1) for q in gs], (H, W), transform=tr, dtype="uint8").astype(bool)
+    bl = [q for q in geo("buildings") if q.geom_type.endswith("Polygon")]
+    tx, ty = f(*TARGET_7599)
+    cap = [q for q in bl if q.contains(shapely.Point(tx, ty))]
+    grow = lambda m: ndi.binary_dilation(m, np.ones((3, 3)))
+    mask, foot = grow(burn(cap)), grow(burn(bl))
+    water = burn([q for q in geo("water", lambda r: r["class"] in ("lake", "lagoon", "river", "pond", "bay")) if q.geom_type.endswith("Polygon")])
+
+    q = layers(g, dem, foot, mask, water)
+    tree, cat, sup, lab, R, N, chm, clear, gauss, u, hard, solid = (q[k] for k in "tree cat sup lab R N chm clear gauss u hard solid".split())
 
     # density from the survey, in rings about the crown centre
-    clear = np.where(sup, np.nan_to_num(b3) * FT, 0)
     big = tree & (cat == C.C_VEG_SUP) | tree & (cat == C.C_VEG_UNSUP)
     big &= (lab > 0) & (R[lab] > 1.5) & (R[lab] < 8) & (chm > 5)
     rings, fit = [], {}
@@ -167,7 +190,6 @@ def prep(a):
         p = g["pulses"][m].sum()
         rings.append({"from": lo, "to": hi, "cells": int(m.sum()), "pulses": int(p), "reached_ground": float(g["reach"][m].sum() / p),
                       "touched_nothing": float(g["clean"][m].sum() / p), "thickness_m": float((chm - clear)[m].mean())})
-    gauss = np.exp(-u ** 2 / (2 * SIGMA ** 2))
     path = gauss * np.maximum(chm - clear, 0)
     for name, k in (("low", "reach"), ("high", "clean")):
         want, P = g[k][big].sum() / g["pulses"][big].sum(), g["pulses"][big].astype(float)
@@ -177,12 +199,6 @@ def prep(a):
             lo, hi = (mid, hi) if (np.exp(-mid * path[big]) * P).sum() / P.sum() > want else (lo, mid)
         fit[name] = mid
     fit["mid"] = math.sqrt(fit["low"] * fit["high"])
-    trunk = np.zeros((H, W), bool)
-    ok = np.flatnonzero((np.arange(N) > 0) & (R > 1.5))
-    tr_, tc_ = np.round(cy[ok]).astype(int), np.round(cx[ok]).astype(int)
-    trunk[tr_, tc_] = True
-    trunk &= tree
-    hard[trunk] = np.maximum(hard, dem + .5 * chm)[trunk]
     np.savez(a.out / "scene.npz", dem=dem.astype(np.float32), hard=hard, solid=solid.astype(np.float32), density=np.where(tree, gauss, 0).astype(np.float32),
              base=(dem + clear).astype(np.float32), mask=mask, water=water, tree=tree, foot=foot, origin=(x0, y1))
     info = {"rings": rings, "kappa_per_m": fit, "crowns": int(N - 1), "sigma": SIGMA, "tree_share": float(tree.mean())}
