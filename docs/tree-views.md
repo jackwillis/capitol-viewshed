@@ -126,6 +126,26 @@ saved value is identical. On 12,000 random spots, several other sets of square s
 Density comes from laser pulses going down, but people look sideways. Evergreens are not told apart. "Tree" is a proxy
 (multiple-return pulses outside a building footprint). Winter view only; the survey is from April 2024.
 
+## Farther out: the northwest slice
+
+[Map](posters/northwest-slice.png) and `results/northwest-trees-1`: compass directions 300 to 335 degrees, out to eight miles, a spot every 10 m.
+`src/wide_trees.py` works in strips that fan out from the dome, at the same half-metre detail. Trees use the density fitted downtown; other
+objects are all solid or all gone. Share of land where at least 5% of the dome shows:
+
+| Miles | Hills alone (statue tip) | Objects solid | Objects gone | Harshest (20% of the dome) | Kindest (1%) |
+|---|---|---|---|---|---|
+| 4 to 6 | 50.5% | 4.0% | 6.7% | 2.0% | 16.4% |
+| 6 to 8 | 40.9% | 14.0% | 16.0% | 6.3% | 23.9% |
+
+Checks: in six directions downtown, strips and the original scene gave the same yes or no on 97.5 to 99.6% of spots. A separate walk through the
+unturned squares, for 400 random land spots beyond four miles, agreed on 342 of 343 clearly blocked and all 4 clearly open; the other 53 were partly
+blocked. At most 0.24% of land in any distance band was seen where the bare-ground map says no.
+
+Limits: one slice says nothing about other directions. Crops and haze are left out. Nobody has checked any of it on the ground.
+
+Cost, on 4 cores: 57 squares (4.1 GB) took 80 s to sort and 227 s to test, with about 4 GB of memory. The download took hours, because the
+server limits its speed.
+
 ## Saved results
 
 [`results/`](../results) keeps the numbers behind each map, one folder per run: GeoTIFF layers, which open in QGIS, and a `label.json` with the
