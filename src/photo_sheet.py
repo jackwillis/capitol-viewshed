@@ -36,13 +36,14 @@ def main():
     x0, x1, y0, y1 = (g(v) for v in zip(*xy) for g in (min, max))
     side = max(x1 - x0, y1 - y0) + 900
     cx, cy, k = (x0 + x1) / 2, (y0 + y1) / 2, (W - 2 * M) / side
-    top = H - 120
+    cx, cy = (min(max(v, lo + side / 2), hi - side / 2) for v, lo, hi in ((cx, P.X0, P.X1), (cy, P.Y0, P.Y1)))      # the base map ends there
+    top = H - 122
     pt = lambda x, y: (M + (x - cx + side / 2) * k, top - (W - 2 * M) + (y - cy + side / 2) * k)
     c = canvas.Canvas(str(a.out), pagesize=(W, H))
     c.setTitle("Capitol dome photo walk")
     ink = HexColor("#222222")
     c.setFillColor(ink); c.setFont("B", 22); c.drawString(M, H - 58, "Capitol dome photo walk")
-    P.para(c, M, H - 66, W - 2 * M, "Numbers are in walking order, starting and ending at the Capitol. Go in daylight while the trees are bare. Tap a "
+    P.para(c, M, H - 80, W - 2 * M, "Numbers are in walking order, starting and ending at the Capitol. Go in daylight while the trees are bare. Tap a "
            "location on the next page to open it in a map.", 11, 14)
     c.saveState()
     q = c.beginPath(); q.rect(M, top - (W - 2 * M), W - 2 * M, W - 2 * M); c.clipPath(q, stroke=0)
@@ -76,18 +77,18 @@ def main():
                     best[P.nm(r)] = (l.length, l)
     import math
     for n, (_, l) in best.items():
-        p, u, v = l.interpolate(.5, True), l.interpolate(.35, True), l.interpolate(.65, True)
+        p, u, v = (l.interpolate(t, normalized=True) for t in (.5, .35, .65))
         ang = math.degrees(math.atan2(v.y - u.y, v.x - u.x))
         P.halo(c, *pt(p.x, p.y), n, "R", 6.5, "#333333", ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang)
     P.halo(c, *pt(P.TX, P.TY), "State Capitol", "B", 9, "#111111")
-    P.photo_marks(c, rows, pt)
+    P.photo_marks(c, rows, pt, (M, top - (W - 2 * M), W - M, top))
     c.restoreState()
     c.setStrokeColor(ink); c.setLineWidth(.8); c.rect(M, top - (W - 2 * M), W - 2 * M, W - 2 * M)
-    P.para(c, M, top - (W - 2 * M) - 10, W - 2 * M, "Stay on sidewalks and public paths; access was taken from a map and not checked. If a spot is unsafe, closed or private, "
+    P.para(c, M, top - (W - 2 * M) - 16, W - 2 * M, "Stay on sidewalks and public paths; access was taken from a map and not checked. If a spot is unsafe, closed or private, "
            "skip it and write that down. Streets, water and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft (ODbL).", 9, 11.5)
     c.showPage()
     c.setFillColor(ink); c.setFont("B", 16); c.drawString(M, H - 52, "At each spot")
-    y = P.para(c, M, H - 60, W - 2 * M, "1. Stand within a few steps of the dot, and save your phone's location.  2. Hold the camera at about 5¼ feet, without zoom, "
+    y = P.para(c, M, H - 72, W - 2 * M, "1. Stand within a few steps of the dot, and save your phone's location.  2. Hold the camera at about 5¼ feet, without zoom, "
                "facing the dome. Take one photo, then one zoomed in.  3. Before looking anything up, circle what you saw. Take the photo even if the dome is hidden.", 11, 14)
     y -= 16
     c.setFont("B", 9)

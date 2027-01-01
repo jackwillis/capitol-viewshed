@@ -73,6 +73,34 @@ These are stress tests, not measured ranges. Not tested: crown bottoms and trunk
 as hits but never as passes; the pulse tracer could step over a layer; and a viewer's own crown cell did not dim the view. Together they moved
 0.06% of land spots across the 50% line. Each has a test that failed before its fix.
 
+## Where the answer holds up
+
+[This map](posters/where-the-answer-holds.pdf) (`src/shaky.py`) judges every spot again with trees blocking sideways half or three times as
+much, other objects all gone or all solid, and 1% or 20% of the dome counting as enough. Two runs with everything kind, or everything harsh,
+bracket every mix in between.
+
+| | Land | Water |
+|---|---:|---:|
+| Yes in every mix | 7.6% | 74.4% |
+| Leaning yes | 8.2% | 9.4% |
+| Leaning no | 7.8% | 3.9% |
+| No in every mix | 76.5% | 12.3% |
+
+Of the shaky land spots, one change alone flips the answer: how much counts as enough at 54%, trees at 34%, other objects at 29%. Holding up
+here does not mean certain: every mix shares the same survey, buildings and ground.
+
+## Photo check
+
+`src/photo_spots.py` picked twenty spots on mapped sidewalks, paths and parks: four pairs decided by trees, three pairs decided by other objects,
+two partial views and four controls. The two spots of a pair are 25 to 90 m apart, and the model says yes at one and no at the other.
+
+- [`photo-check/spots.csv`](photo-check/spots.csv) holds the predictions, written before any photo was taken. Do not open it before the walk.
+- [`photo-check/walk.csv`](photo-check/walk.csv) and the [walking sheet](photo-check/walking-sheet.pdf) leave the predictions out.
+- Six spots (`held_back`) test a changed model. They must not be used to tune it.
+
+**Rule set in advance.** Change the tree or object setting only if the new value also predicts the six held-back spots better. Twenty photos can show
+that a setting is wrong. They cannot prove that the percentages are right for the whole city. Access was read from a map, not checked.
+
 ## Speed: jumping over empty blocks
 
 A coarse map keeps the highest thing in each 4, 16 and 64 m square. Where a whole square stays below the skyline so far, and below the
@@ -100,6 +128,10 @@ python src/object_views.py run --tree <tree>                                 # ~
 python src/poster.py --site <site> --base <base> --out sample-1.pdf
 python src/poster.py --site <site> --base <base> --views <tree>/views_mid.npz --out sample-2.pdf
 python src/poster.py --site <site> --base <base> --chance <tree>/chance_4.npz --out sample-3.pdf
+python src/shaky.py run --tree <tree>                                        # ~22 min on 4 cores
+python src/photo_spots.py --tree <tree> --base <base> --out docs/photo-check
+python src/photo_sheet.py --base <base> --spots docs/photo-check/walk.csv --out walking-sheet.pdf
+python src/poster.py --site <site> --base <base> --shaky <tree>/shaky_4.npz --spots docs/photo-check/walk.csv --out holds.pdf
 ```
 
 Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft (ODbL).

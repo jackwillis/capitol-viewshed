@@ -349,7 +349,7 @@ def overlay(base, coverage, trees=None, mode="trees", spots=()):
     for r in parks[:26]:
         place(r["g"], nm(r), "I", 10.5, "#2f5d33")
     halo(c, cx, cy - 40, "State Capitol", "B", 13, "#111111")
-    photo_marks(c, spots, pt)
+    photo_marks(c, spots, pt, (MX, MY, MX + MS, MY + MS))
     c.restoreState()
     c.setStrokeColor(ink); c.setLineWidth(1.2); c.rect(MX, MY, MS, MS)
 
@@ -473,13 +473,14 @@ def shaky_legend(c, a, b, e, top, head, key):
                 "place to stand.", 12, 15)
 
 
-def photo_marks(c, spots, pt):
+def photo_marks(c, spots, pt, frame):
     """A dot at each spot, and its number in a ring nearby, clear of the other dots and rings."""
     f = Transformer.from_crs(4326, 7599, always_xy=True)
     dots = [pt(*f.transform(float(r["lon"]), float(r["lat"]))) for r in spots]
     rings = []
     for (x, y), r in zip(dots, spots):
         tries = [(x + d * math.cos(t), y + d * math.sin(t)) for d in (17, 24, 32, 42) for t in np.arange(16) * math.pi / 8]
+        tries = [p for p in tries if frame[0] + 11 < p[0] < frame[2] - 11 and frame[1] + 11 < p[1] < frame[3] - 11]
         gap = lambda p: min([math.dist(p, q) - 22 for q in rings] + [math.dist(p, q) - 14 for q in dots])
         p = next((p for p in tries if gap(p) > 0), max(tries, key=gap))
         rings.append(p)
