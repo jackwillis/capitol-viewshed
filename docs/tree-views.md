@@ -1,10 +1,11 @@
-# See-through trees and the poster samples — 31 December 2026
+# See-through trees, uncertain objects and the poster samples — 1 January 2027
 
-**Status.** An experiment and two sample posters. The published atlas is unchanged. Nobody has checked any of this on the ground.
+**Status.** Two experiments and three sample posters. The published atlas is unchanged. Nobody has checked any of this on the ground.
 
 - [Sample 1](posters/sample-1-published-score.pdf): the published score (release `atlas-v2-landmark-16`), which covers 29% of the
   area; elsewhere it shows only the line to the statue tip.
 - [Sample 2](posters/sample-2-see-through-trees.pdf): the whole central area, with see-through trees.
+- [Sample 3](posters/sample-3-chance-of-a-view.pdf): the chance of a view, when poles, wires, trucks and bridges are uncertain too.
 
 ## Model
 
@@ -29,6 +30,30 @@ bracket runs used a coarser grid. They are sensitivity cases, not bounds.
   thickness: density per metre is nearly flat. So the falloff is gentle (`SIGMA = 1.0`), and a Gaussian in density is a modelling choice.
 - `tests/test_tree_views.py`: synthetic scenes with known answers.
 
+## Sample 3: objects as layers with odds
+
+Samples 1 and 2 read everything that is not a tree as solid from its highest return to the ground. `src/object_views.py` keeps
+buildings solid and cuts every other object into 1 m layers. It follows each laser pulse along its slant and counts hits and passes per
+layer. Only where no pulse arrived does it use a judged value for the type of object. Each spot is tested in 32 possible worlds, with one draw
+per object, vehicles absent in half of them, and tree density spread over its measured range.
+
+| Land spots | |
+|---|---:|
+| Dome seen in sample 2 (on the same spots) | 12.9% |
+| At least a 50% chance in sample 3 | 15.7% |
+| At least 95% / at least 10% | 10.8% / 19.3% |
+| Ceiling: all such objects deleted (separate sample of 60,000 spots) | 18.1% |
+
+**Check.** Where two flight lines overlap, one line's odds were compared with the other line's pulses, in the half of the area not used for
+learning:
+
+| Odds said | 7% | 13% | 30% | 49% | 69% | 85% | 91% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Other line hit | 4% | 13% | 32% | 38% | 61% | 79% | 81% |
+
+This tests the layers that pulses reached. It does not test the judged values, or whether a person sees the dome. The chances are the model's,
+under its assumptions.
+
 ## Limits
 
 Density comes from laser pulses going down, but people look sideways. Evergreens are not told apart. "Tree" is a proxy
@@ -45,8 +70,11 @@ python src/poster_base.py <base>             # <base> must exist
 python src/tree_views.py prep --lidar <lidar> --base <base> --out <tree>     # ~1.5 min
 python src/tree_views.py run --out <tree>                                    # ~20 min on 4 cores
 python src/tree_views_check.py <tree> <site>
+python src/object_views.py prep --lidar <lidar> --tree <tree>               # ~1.5 min
+python src/object_views.py run --tree <tree>                                 # ~22 min on 4 cores
 python src/poster.py --site <site> --base <base> --out sample-1.pdf
 python src/poster.py --site <site> --base <base> --views <tree>/views_mid.npz --out sample-2.pdf
+python src/poster.py --site <site> --base <base> --chance <tree>/chance_4.npz --out sample-3.pdf
 ```
 
 Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft (ODbL).
