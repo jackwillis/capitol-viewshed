@@ -208,11 +208,14 @@ def _chunk(ij):
     ox, oy = x0 + (c + .5) * CELL + 1e-4, y1 - (r + .5) * CELL - 1e-4
     ez = s["dem"][r, c].astype(float) + EYE
     out = np.zeros((len(r), 4))
+    wd = np.zeros((len(r), 32)) if "vox" in s else None
     d, i = ctypes.c_double, ctypes.c_int64
     b = np.array(BANDS)
     s["lib"].views(i(len(r)), P(ox), P(oy), P(ez), i(s["dem"].shape[0]), i(s["dem"].shape[1]), d(x0), d(y1), d(CELL), P(s["dem"]), P(s["hard"]),
-                   P(s["solid"]), P(s["kappa"]), P(s["base"]), P(s["mask"]), d(s["axis"][0]), d(s["axis"][1]), i(len(b)), P(b), d(s["res"]), d(CURV), P(out))
-    return out
+                   P(s["solid"]), P(s["kappa"]), P(s["base"]), P(s["mask"]), d(s["axis"][0]), d(s["axis"][1]), i(len(b)), P(b), d(s["res"]), d(CURV), P(out),
+                   *((P(s["vox"]), P(s["occ"]), i(s["occ"].shape[1]), d(s["dz"]), P(s["vtop"]), P(s["factor"]), P(wd)) if "vox" in s else
+                     (None, None, i(0), d(1), None, None, None)))
+    return out if wd is None else np.hstack([out, wd])
 
 
 def load_scene(out, kappa, res):

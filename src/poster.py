@@ -9,6 +9,9 @@ Needs numpy pillow pyproj shapely reportlab img2pdf pypdf pypdfium2 (not in the 
 With --views <views_mid.npz> (src/tree_views.py) it draws the see-through-tree map of the whole
 area instead: orange where the dome shows even if trees are solid, purple where that depends on the trees.
 
+With --chance <chance_4.npz> (src/object_views.py) it draws the chance of seeing the dome when other objects are uncertain too:
+orange, by score, where a view is nearly certain in the model; purple, by chance, elsewhere.
+
 Otherwise, the score exists only in the calculated windows. Outside them the poster shows a DIFFERENT, simpler
 result (clear line to the statue tip) in its own colour, behind a dashed boundary. Nothing is recomputed.
 """
@@ -35,10 +38,11 @@ Z, R = 18, 6378137.0
 IN = 72.0
 PW, PH, MX, MY, MS = 24 * IN, 30 * IN, 1 * IN, 5.0 * IN, 22 * IN
 
-PAPER, ROAD, WATER, BLDG, CAPITOL, TIP, UNKNOWN, B1, B2, B3, B4, P0, P1, P2, P3 = range(15)
+PAPER, ROAD, WATER, BLDG, CAPITOL, TIP, UNKNOWN, B1, B2, B3, B4, P0, P1, P2, P3, C1, C2, C3 = range(18)
 PAL = {PAPER: "#ffffff", ROAD: "#eeebe5", WATER: "#dce8f0", BLDG: "#cfcbc6", CAPITOL: "#333333",
        TIP: "#a8c9a4", UNKNOWN: "#b8a88a", B1: "#fed98e", B2: "#fe9929", B3: "#d95f0e", B4: "#993404",
-       P0: "#eceaf4", P1: "#c5c1de", P2: "#9087bf", P3: "#5b3f98"}
+       P0: "#eceaf4", P1: "#c5c1de", P2: "#9087bf", P3: "#5b3f98",
+       C1: "#d9bfdc", C2: "#a672b5", C3: "#5e2a84"}      # pinker than P1-P3: stays apart from the lake for colour-blind readers
 SCORE_RGB = {(254, 217, 142): B1, (254, 153, 41): B2, (217, 95, 14): B3, (153, 52, 4): B4}
 PENDING_RGB, UNKNOWN_RGB = (242, 242, 242), (184, 168, 138)
 # docs/winter-sensitivity.md (#19): % of observers who see the dome, solid trees -> trees removed
@@ -132,7 +136,7 @@ def raster(site, base, views=None):
     out = np.array(im)
 
     if views is not None:
-        return palette(tree_classes(out, views))
+        return palette((chance_classes if "chance" in views else tree_classes)(out, views))
     cols, rows = sampler()
     s = take(mosaic(site, "landmark-score"), cols, rows)
     scored = ~is_rgb(s, PENDING_RGB) & (s[..., 3] > 0)
@@ -174,6 +178,25 @@ def tree_classes(out, z):
     for name, m in (("land", land), ("water", z["water"])):
         print(name, "spots", int(m.sum()), "sure %.1f%%, through trees %.1f%%, behind trees %.1f%%" % tuple(
             100 * np.isin(k[m], v).mean() for v in ((B1, B2, B3, B4), (P1, P2, P3), (P0,))))
+    return paint(out, k, z)
+
+
+def chance_classes(out, z):
+    """Paint the chance of a view (src/object_views.py) over the base."""
+    p, sc = np.nan_to_num(z["chance"]), np.nan_to_num(z["score"])
+    k = np.full(p.shape, 255, np.uint8)
+    for lo, v in ((.1, C1), (.4, C2), (.7, C3)):
+        k[p >= lo] = v
+    sure = p >= .95
+    k[sure] = np.array([B1, B2, B3, B4], np.uint8)[np.digitize(sc, (25, 50, 75))][sure]
+    land = ~z["water"] & ~z["inside"] & ~z["capitol"]
+    for name, m in (("land", land), ("water", z["water"])):
+        print(name, int(m.sum()), {n: round(float(100 * np.isin(k[m], v).mean()), 1) for n, v in
+                                   (("nearly certain", (B1, B2, B3, B4)), ("70-95", (C3,)), ("40-70", (C2,)), ("10-40", (C1,)))})
+    return paint(out, k, z)
+
+
+def paint(out, k, z):
     f = Transformer.from_crs(7599, 6345, always_xy=True)
     xs = X0 + (np.arange(N) + .5) * CELL
     (ox, oy), step = z["origin"], float(z["step"])
@@ -187,7 +210,7 @@ def tree_classes(out, z):
 
 def palette(out):
     img = Image.fromarray(out, "P")
-    img.putpalette(sum((list(bytes.fromhex(PAL[i][1:])) for i in range(15)), []))
+    img.putpalette(sum((list(bytes.fromhex(PAL[i][1:])) for i in range(18)), []))
     return img
 
 
@@ -264,7 +287,7 @@ def para(c, x, y, w, text, fs=12.5, lead=16.5, col="#333333"):
     return y
 
 
-def overlay(base, coverage, trees=None):
+def overlay(base, coverage, trees=None, mode="trees"):
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=(PW, PH))
     c.setTitle("Where can you see the Capitol dome? (sample)")
@@ -324,7 +347,7 @@ def overlay(base, coverage, trees=None):
 
     c.setFillColor(ink); c.setFont("B", 60); c.drawString(MX, PH - 1.55 * IN, "Where can you see the Capitol dome?")
     c.setFont("R", 21); c.drawString(MX, PH - 2.08 * IN, "Central Madison, Wisconsin. A computer model from an April 2024 laser survey, not checked on the ground.")
-    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE" if trees is None else "SAMPLE 2: SEE-THROUGH TREES")
+    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE" if trees is None else "SAMPLE 3: CHANCE OF A VIEW" if mode == "chance" else "SAMPLE 2: SEE-THROUGH TREES")
 
     top, y = MY - .5 * IN, MY - .5 * IN
     def head(x, s):
@@ -337,7 +360,7 @@ def overlay(base, coverage, trees=None):
             c.setFont("R", 11); c.setFillColor(HexColor("#555555")); c.drawString(x + 44, y - 14, sub)
     a, b, e = MX, MX + 7.6 * IN, MX + 15.2 * IN
     if trees is not None:
-        y = tree_legend(c, a, b, e, top, head, key)
+        y = (chance_legend if mode == "chance" else tree_legend)(c, a, b, e, top, head, key)
     else:
         head(a, "Inside the dashed line: view score")
         for i, (v, s) in enumerate([(B4, "75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
@@ -381,7 +404,7 @@ def overlay(base, coverage, trees=None):
         c.drawCentredString(sx + i * ft, sy - 19, s)
     c.setFont("R", 10); c.setFillColor(HexColor("#555555"))
     c.drawString(MX, .72 * IN, "Elevation: U.S. Geological Survey 3D Elevation Program, Dane County 2024" + (
-                 ", via WisconsinView and the Wisconsin State Cartographer's Office" if trees is None else "") + ". Analysis: Capitol Views, " + ("atlas-v2-landmark-16." if trees is None else "see-through-tree experiment."))
+                 ", via WisconsinView and the Wisconsin State Cartographer's Office" if trees is None else "") + ". Analysis: Capitol Views, " + ("atlas-v2-landmark-16." if trees is None else "chance-of-a-view experiment." if mode == "chance" else "see-through-tree experiment."))
     c.drawString(MX, .52 * IN, "Streets, water, parks and buildings: © OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft "
                  "(openstreetmap.org/copyright). Available under the Open Database License.")
     c.save()
@@ -416,6 +439,33 @@ def tree_legend(c, a, b, e, top, head, key):
                 "spot is not a promise of a view, or of a safe or public place to stand.", 12, 15)
 
 
+def chance_legend(c, a, b, e, top, head, key):
+    head(a, "You should see it: 95% chance or more")
+    for i, (v, t) in enumerate([(B4, "Score 75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
+                                (B1, "Under 25: a sliver, or small")]):
+        key(a, top - 32 - 27 * i, PAL[v], t)
+    para(c, a, top - 32 - 27 * 4 - 4, 6.9 * IN,
+         "The score is 60% how much of the dome shows and 40% how large it looks, from an eye 5¼ feet above the ground. "
+         "Parts seen through branches count for less. Those weights are a choice, not a measurement.", 12, 15.5)
+    head(b, "You might see it")
+    key(b, top - 32, PAL[C3], "70 to 95% chance")
+    key(b, top - 59, PAL[C2], "40 to 70%")
+    key(b, top - 86, PAL[C1], "10 to 40%")
+    key(b, top - 119, PAL[PAPER], "Under 10%")
+    key(b, top - 146, PAL[BLDG], "Building")
+    key(b + 2.3 * IN, top - 146, PAL[WATER], "Water")
+    para(c, b, top - 176, 6.9 * IN, "Seeing it means at least 5% of the dome gets through. Lakes are tested as if you stood on the surface.", 12, 15)
+    head(e, "Where the chances come from")
+    y = para(c, e, top - 24, 6.8 * IN,
+             "Each spot was tested in 32 possible versions of the city. Buildings stay solid. Bare trees are densest in the middle, and a little "
+             "thicker or thinner each time. Poles, wires, trucks and bridges block only as often as the April 2024 laser pulses say they do, "
+             "height by height. Where no pulse reached, the map uses a guess for that kind of object.", 12, 15)
+    return para(c, e, y - 6, 6.8 * IN,
+                "These are a model's chances in winter, not measured odds, and nobody has checked them on the ground. Expect fewer views in "
+                "summer. Buildings and trees may have changed since. A colored spot is not a promise of a view, or of a safe or public "
+                "place to stand.", 12, 15)
+
+
 def regions(cov):
     """Outline of the calculated windows (slivers between abutting windows closed)."""
     return unary_union([box(*r["bounds"]) for r in cov["regions"]]).buffer(6, join_style=2).buffer(-6, join_style=2)
@@ -428,6 +478,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--preview", type=Path)
     ap.add_argument("--views", type=Path)
+    ap.add_argument("--chance", type=Path)
     a = ap.parse_args()
     for n, f in (("R", "Regular"), ("B", "Bold"), ("I", "Italic")):
         pdfmetrics.registerFont(TTFont(n, f"/usr/share/fonts/truetype/liberation/LiberationSans-{f}.ttf"))
@@ -435,11 +486,11 @@ def main():
     cov = json.loads((a.site / "data/landmark-coverage.json").read_text())
     coverage = regions(cov)
     png = io.BytesIO()
-    raster(a.site, base, np.load(a.views) if a.views else None).save(png, "PNG", optimize=True)
+    raster(a.site, base, np.load(a.chance or a.views) if a.chance or a.views else None).save(png, "PNG", optimize=True)
     img = img2pdf.convert(png.getvalue(), layout_fun=lambda w, h, dpi: (MS, MS, MS, MS))
     page = pypdf.PageObject.create_blank_page(width=PW, height=PH)
     page.merge_transformed_page(pypdf.PdfReader(io.BytesIO(img)).pages[0], pypdf.Transformation().translate(MX, MY))
-    page.merge_page(pypdf.PdfReader(io.BytesIO(overlay(base, coverage, a.views))).pages[0])
+    page.merge_page(pypdf.PdfReader(io.BytesIO(overlay(base, coverage, a.chance or a.views, "chance" if a.chance else "trees"))).pages[0])
     w = pypdf.PdfWriter(); w.add_page(page); w.add_metadata({"/Title": "Where can you see the Capitol dome? (sample)"})
     w.write(a.out)
     print(a.out, a.out.stat().st_size)

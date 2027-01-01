@@ -6,12 +6,16 @@
  *   removed  buildings solid, no trees
  * A direction that buildings or ground close completely is abandoned; if any other direction sees the dome,
  * the closed ones are walked again to complete `ref`. Where nothing is seen in any case, `ref` is partial.
+ * With `vox` (src/object_views.py) it also plays KW possible worlds at once: objects that are neither building nor
+ * tree are stacks of layers, each with a bit per world saying whether it blocks there, and each world scales the
+ * depth of the trees by its own factor. `worlds` gets the dome seen in each.
  * Heights and distances in metres. Elevations are sampled evenly in tan(elevation), so the rays that
  * cross a crown cell form a contiguous range and optical depth can be kept as a difference array. */
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 #define MAXT 512
+#define KW 32
 
 typedef struct { double z0, z1, r; } Band;
 
@@ -23,7 +27,8 @@ static inline double slope(double z, double sa, double sb, double c, double eye)
 /* out: n x 4 doubles, square degrees. */
 void views(int64_t n, const double *ox, const double *oy, const double *eyez, int64_t H, int64_t W, double x0, double y1,
            double cell, const float *ground, const float *hard, const float *solid, const float *kappa, const float *base,
-           const uint8_t *mask, double ax, double ay, int64_t nb, const double *bands, double res, double c, double *out)
+           const uint8_t *mask, double ax, double ay, int64_t nb, const double *bands, double res, double c, double *out,
+           const int32_t *vox, const uint32_t *occ, int64_t nl, double dz, const float *vtop, const double *factor, double *worlds)
 {
     const Band *B = (const Band *)bands;
     double rmax = 0;
@@ -31,8 +36,15 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
     for (int64_t i = 0; i < n; i++) {
         double *o = out + 4 * i, eye = eyez[i];
         o[0] = o[1] = o[2] = o[3] = 0;
+        double *wd = vox ? worlds + KW * i : 0;
+        if (vox) memset(wd, 0, sizeof(double) * KW);
         double dx0 = ax - ox[i], dy0 = ay - oy[i], D = hypot(dx0, dy0);
         if (D < rmax + 2) { o[0] = NAN; continue; }
+        uint32_t own = 0;                                                  /* worlds where an object is at the eye itself */
+        if (vox) {
+            int64_t m = (int64_t)floor((y1 - oy[i]) / cell) * W + (int64_t)floor((ox[i] - x0) / cell);
+            if (vox[m] >= 0 && eye < vtop[m]) { int64_t l = (int64_t)((eye - ground[m]) / dz); if (l < nl) own = occ[vox[m] * nl + l]; }
+        }
         double half = asin(rmax / D), a0 = atan2(dy0, dx0);
         double tlo = 1e9, thi = -1e9;
         for (int64_t b = 0; b < nb; b++) {
@@ -62,7 +74,9 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
             double tx = ux != 0 ? ((ux > 0 ? q + 1 - px : px - q) * tdx) : 1e18;
             double ty = uy != 0 ? ((uy > 0 ? r + 1 - py : py - r) * tdy) : 1e18;
             double gm = -1e9, hm = -1e9, sm = -1e9, sa = fmin(tx, ty), end = D + rmax + 2;
-            double dif[MAXT + 1], thr[MAXT];
+            double dif[MAXT + 1], thr[MAXT], dep[MAXT];
+            uint32_t bits[MAXT];
+            if (vox) for (int64_t j = 0; j < nt; j++) bits[j] = own;
             memset(dif, 0, sizeof(double) * (nt + 1));
             int in = 0; int64_t jn = 0;                                    /* rays below jn have hit the Capitol */
             if (tx < ty) { q += sx; tx += tdx; } else { r += sy; ty += tdy; }
@@ -72,7 +86,7 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
                 int64_t m = r * W + q;
                 if (sb - sa > 1e-9 && sa > 1e-6) {
                     if (mask[m]) {
-                        if (!in) { double s = 0; in = 1; for (int64_t j = 0; j < nt; j++) { s += dif[j]; thr[j] = exp(-s); } }
+                        if (!in) { double s = 0; in = 1; for (int64_t j = 0; j < nt; j++) { s += dif[j]; thr[j] = exp(-s); dep[j] = s > 1e-9 ? s : 0; } }
                         double sl = slope(solid[m], sa, sb, c, eye);
                         double mid = .5 * (sa + sb), hx = ox[i] + mid * dx - ax, hy = oy[i] + mid * dy - ay, rad = hypot(hx, hy);
                         while (jn < nt) {
@@ -82,7 +96,9 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
                             for (int64_t b = 0; b < nb; b++) if (z >= B[b].z0 && z < B[b].z1 && rad <= B[b].r) {
                                 if (t > gm) {
                                     sum[0] += w[jn];
-                                    if (t > hm) { sum[3] += w[jn]; sum[2] += w[jn] * thr[jn]; }
+                                    if (t > hm) { sum[3] += w[jn]; sum[2] += w[jn] * thr[jn];
+                                        if (vox) for (int v = 0; v < KW; v++) if (!(bits[jn] >> v & 1)) wd[v] += w[jn] * (dep[jn] > 0 ? exp(-dep[jn] * factor[v]) : 1);
+                                    }
                                     if (t > sm) sum[1] += w[jn];
                                 }
                                 break;
@@ -97,6 +113,19 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
                         if (g > gm) gm = g;
                         if (h > hm) { hm = h; if (hm >= thi && !pass) { shut[k] = 1; sum[0] = kept; break; } }      /* nothing left in any case */
                         if (s > sm) sm = s;
+                        if (vox && vox[m] >= 0 && !in) {
+                            const uint32_t *q0 = occ + (int64_t)vox[m] * nl;
+                            for (int64_t l = 0; l < nl; l++) {
+                                double zb = ground[m] + l * dz, zt = fmin(zb + dz, vtop[m]);
+                                if (zb >= vtop[m]) break;
+                                if (!q0[l]) continue;
+                                double a = (zb - c * sa * sa - eye) / sa, b = (zb - c * sb * sb - eye) / sb;
+                                double fa = ceil(((a < b ? a : b) - tlo) / dt - .5), fb = floor((slope(zt, sa, sb, c, eye) - tlo) / dt - .5);
+                                if (fa < 0) fa = 0;
+                                if (fb > nt - 1) fb = nt - 1;
+                                for (int64_t j = (int64_t)fa; j <= fb; j++) bits[j] |= q0[l];
+                            }
+                        }
                         if (kappa[m] > 0 && !in) {
                             double mid = .5 * (sa + sb), off = c * mid * mid + eye;
                             double lo = (base[m] - off) / mid, hi = (solid[m] - off) / mid;
@@ -114,5 +143,36 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
         }
         const double d2 = (180 / M_PI) * (180 / M_PI);
         for (int v = 0; v < 4; v++) o[v] = sum[v] * d2;
+        if (vox) for (int v = 0; v < KW; v++) wd[v] *= d2;
+    }
+}
+
+/* Count, for each object layer, the pulses that went through it. A pulse is followed from its last return (x, y, z)
+ * back up towards the aircraft, (dx, dy) per metre of height, until it is above every layer. */
+void march(int64_t n, const double *x, const double *y, const double *z, const float *dx, const float *dy, int64_t H, int64_t W,
+           double x0, double y1, double cell, const float *ground, const int32_t *vox, int64_t nl, double dz, uint16_t *pass)
+{
+    const double st = .2, up = nl * dz + 15;
+    for (int64_t i = 0; i < n; i++) {
+        int64_t last = -1;
+        {   /* the layer it stopped in is a hit, not a pass (unless it stopped on the ground) */
+            int64_t q = (int64_t)floor((x[i] - x0) / cell), r = (int64_t)floor((y1 - y[i]) / cell);
+            if (q >= 0 && r >= 0 && q < W && r < H && vox[r * W + q] >= 0) {
+                double a = z[i] - ground[r * W + q];
+                if (a > .3 && a < nl * dz) last = vox[r * W + q] * nl + (int64_t)(a / dz);
+            }
+        }
+        for (double h = .1; h < up; h += st) {
+            int64_t q = (int64_t)floor((x[i] + h * dx[i] - x0) / cell), r = (int64_t)floor((y1 - y[i] - h * dy[i]) / cell);
+            if (q < 0 || r < 0 || q >= W || r >= H) break;
+            int64_t m = r * W + q;
+            if (vox[m] < 0) continue;
+            double a = z[i] + h - ground[m];
+            if (a < 0) continue;
+            int64_t l = (int64_t)(a / dz);
+            if (l >= nl) continue;
+            int64_t k = vox[m] * nl + l;
+            if (k != last) { if (pass[k] < 65535) pass[k]++; last = k; }
+        }
     }
 }
