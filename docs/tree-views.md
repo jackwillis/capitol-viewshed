@@ -19,8 +19,8 @@ view depends on bare branches.
 | Also seen through branches (at least 5% of the dome's light gets through) | 8.4% |
 | Lost behind trees, nothing else in the way | 5.2% |
 
-With thicker trees (`high`) at least 5% gets through at 10.5% of land spots, with thinner (`low`) 15.3%, against 13.3% for `mid`. The two
-bracket runs used a coarser grid. They are sensitivity cases, not bounds.
+With thicker trees (`high`) at least 5% gets through at 10.5% of land spots, with thinner (`low`) 15.3%, against 13.3% for `mid`. They are
+sensitivity cases, not bounds.
 
 ## Checks
 
@@ -35,24 +35,43 @@ bracket runs used a coarser grid. They are sensitivity cases, not bounds.
 Samples 1 and 2 read everything that is not a tree as solid from its highest return to the ground. `src/object_views.py` keeps
 buildings solid and cuts every other object into 1 m layers. It follows each laser pulse along its slant and counts hits and passes per
 layer. Only where no pulse arrived does it use a judged value for the type of object. Each spot is tested in 32 possible worlds, with one draw
-per object, vehicles absent in half of them, and tree density spread over its measured range.
+per object, vehicles absent in half of them, and tree density spread over the low-high range above.
+Using hits from above as the odds of blocking a sideways view is an assumption.
 
 | Land spots | |
 |---|---:|
 | Dome seen in sample 2 (on the same spots) | 12.9% |
-| At least a 50% chance in sample 3 | 15.7% |
-| At least 95% / at least 10% | 10.8% / 19.3% |
-| Ceiling: all such objects deleted (separate sample of 60,000 spots) | 18.1% |
+| At least a 50% chance in sample 3 | 15.8% |
+| At least 95% / at least 10% | 10.9% / 19.3% |
 
 **Check.** Where two flight lines overlap, one line's odds were compared with the other line's pulses, in the half of the area not used for
 learning:
 
-| Odds said | 7% | 13% | 30% | 49% | 69% | 85% | 91% |
+| Odds said | 6% | 14% | 30% | 50% | 68% | 84% | 91% |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Other line hit | 4% | 13% | 32% | 38% | 61% | 79% | 81% |
+| Other line hit | 4% | 16% | 28% | 41% | 60% | 75% | 77% |
 
 This tests the layers that pulses reached. It does not test the judged values, or whether a person sees the dome. The chances are the model's,
 under its assumptions.
+
+From about 50% up, the odds run high: the other line hit less often than they said.
+
+**What moves the result.** One assumption changed at a time, on the same 16,000 random land spots, before the four bug fixes below:
+
+| Assumption | Land spots with at least a 50% chance |
+|---|---:|
+| As drawn | 16.1% |
+| "Seen" means 1% / 10% / 20% of the dome, not 5% | 19.6% / 13.7% / 11.2% |
+| Trees block sideways half / twice / three times as much | 18.0% / 13.7% / 12.5% |
+| Other objects all solid / all gone | 13.2% / 17.8% |
+| Thin objects where no pulse reached: always open / always blocking | 16.5% / 15.2% |
+| Any other type where no pulse reached, either way | 16.0% to 16.3% |
+
+These are stress tests, not measured ranges. Not tested: crown bottoms and trunks, filled survey gaps, and people on bridges or decks.
+
+**Fixed after review** (pull request 20): several returns from one pulse in one layer counted as several hits; pulses of unknown slant counted
+as hits but never as passes; the pulse tracer could step over a layer; and a viewer's own crown cell did not dim the view. Together they moved
+0.06% of land spots across the 50% line. Each has a test that failed before its fix.
 
 ## Speed: jumping over empty blocks
 
@@ -74,7 +93,7 @@ pypdfium2 pyarrow requests`, plus gcc and the Liberation fonts. `<site>` is the 
 python src/tree_views_fetch.py <lidar>       # ~1 GB
 python src/poster_base.py <base>             # <base> must exist
 python src/tree_views.py prep --lidar <lidar> --base <base> --out <tree>     # ~1.5 min
-python src/tree_views.py run --out <tree>                                    # ~20 min on 4 cores
+python src/tree_views.py run --out <tree>                                    # ~2.5 min on 4 cores
 python src/tree_views_check.py <tree> <site>
 python src/object_views.py prep --lidar <lidar> --tree <tree>               # ~1.5 min
 python src/object_views.py run --tree <tree>                                 # ~3 min on 4 cores
