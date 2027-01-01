@@ -4,6 +4,7 @@
 """
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,12 +29,16 @@ def links():
 def get(u, out):
     f = out / u.rsplit("/", 1)[1]
     part = f.with_name(f.name + ".part")
-    for _ in range(20):
+    for n in range(20):
         if f.exists():
             return f
         have = part.stat().st_size if part.exists() else 0
         try:
             with requests.get(u, stream=True, timeout=60, headers={"Range": f"bytes={have}-"} if have else {}) as r:
+                if r.status_code in (429, 503):                   # asked to slow down: wait as long as it says, or longer each time
+                    wait = r.headers.get("Retry-After", "")
+                    time.sleep(max(int(wait) if wait.isdigit() else 0, min(600, 30 * 2 ** n)))
+                    continue
                 r.raise_for_status()
                 with open(part, "ab" if r.status_code == 206 else "wb") as o:
                     for b in r.iter_content(1 << 20):
@@ -50,6 +55,6 @@ if __name__ == "__main__":
     us = sorted(set(links()))
     if len(us) != 40:
         raise SystemExit(f"expected 40 files, the lists name {len(us)}")
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(2) as ex:
         list(ex.map(lambda u: get(u, out), us))
     print(len(us), "files in", out)
