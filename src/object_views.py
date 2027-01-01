@@ -5,7 +5,7 @@
 
 The earlier maps read every object as solid from its highest laser return to the ground. Here buildings stay solid and
 trees keep the see-through crowns of src/tree_views.py. Every other raised object is cut into 1 m layers:
-  hit     a return inside the layer
+  hit     a pulse with at least one return inside the layer
   pass    a pulse that crossed the layer on its way to something lower (pulses are followed along their real slant,
           recovered from pulses with several returns)
   blocks  where pulses arrived: (hits + q w) / (hits + passes + w), with q, how often pulses hit such layers, and w learned
@@ -66,6 +66,17 @@ def slants(p, psid, ch, ang, t, rn, nr, x, y, z):
     return d, err
 
 
+def tally(pulse, layer, last, passes):
+    """Hits and passes per layer, counting each pulse once per layer and never as both.
+
+    passes comes from march(), which leaves out only the layer the last return is in. So a pulse that returned in a layer and
+    went on is in there too, and is taken out here."""
+    key = pulse.astype(np.int64) * len(passes) + layer
+    hit = np.bincount(np.unique(key) % len(passes), minlength=len(passes))
+    on = np.setdiff1d(key[~last], key[last]) % len(passes)
+    return hit, np.maximum(passes.astype(int) - np.bincount(on, minlength=len(passes)), 0)
+
+
 def trace(laz):
     import laspy
     g = _G
@@ -83,20 +94,19 @@ def trace(laz):
     c, r = np.floor((x - x0) / T.CELL).astype(int), np.floor((y1 - y) / T.CELL).astype(int)
     inn = (c >= 0) & (r >= 0) & (c < W) & (r < H)
     deck = np.unique((r * W + c)[inn & (cls == 17)])
+    aim = np.isfinite(d[:, 0])                           # a pulse whose slant is unknown counts as neither hit nor pass
+    pulse = np.unique(t, return_inverse=True)[1] * 64 + ch
     for half in (0, 1):                                  # by flight line, so one half can test the other
         ps = np.zeros((g["n"], NL), np.uint16)
-        m = (rn == nr) & (psid % 2 == half) & np.isfinite(d[:, 0])
+        m = (rn == nr) & (psid % 2 == half) & aim
         q = [np.ascontiguousarray(v[m]) for v in (x, y, z, d[:, 0], d[:, 1])]
         T.lib().march(i(int(m.sum())), *map(P, q), i(H), i(W), dd(x0), dd(y1), dd(T.CELL), P(g["dem"]), P(g["vox"]), i(NL), dd(DZ), P(ps))
-        k = np.flatnonzero(inn & (psid % 2 == half))
+        k = np.flatnonzero(inn & (psid % 2 == half) & aim)
         v = g["vox"][r[k], c[k]]
-        l = np.floor((z[k] - g["dem"][r[k], c[k]]) / DZ).astype(int)
         hag = z[k] - g["dem"][r[k], c[k]]
+        l = np.floor(hag / DZ).astype(int)
         w = (v >= 0) & (hag > .3) & (l < NL)
-        f = v[w].astype(np.int64) * NL + l[w]
-        hit = np.bincount(f, minlength=ps.size)
-        mid = np.bincount(f[(rn < nr)[k][w]], minlength=ps.size)      # a pulse that returned here and went on is a hit, not a pass
-        ps = np.maximum(ps.reshape(-1).astype(int) - mid, 0)
+        hit, ps = tally(pulse[k][w], v[w].astype(np.int64) * NL + l[w], (rn == nr)[k][w], ps.reshape(-1))
         nz = np.flatnonzero(hit + ps)
         out.append((nz, hit[nz].astype(np.uint16), ps[nz].astype(np.uint16)))
     return out, deck, err

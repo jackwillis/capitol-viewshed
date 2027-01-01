@@ -56,6 +56,16 @@ def test_building_hides_every_case():
     assert list(view(s)[1:]) == [0, 0, 0]          # the walk stops early, so `ref` is not filled here
 
 
+def test_standing_in_a_crown_costs_the_way_out_of_your_own_cell():
+    s = scene()
+    block(s, 50, 50.5, G + 10, 100, 100.5, kappa=4.0)       # one cell; the eye is at its middle, .25 m from the edge
+    ref, _, through, _ = view(s, 50, 100.5)
+    assert through / ref == pytest.approx(math.exp(-4 * .25), rel=.01)
+    s["base"][:] = G + 3                                    # the crown starts above the eye
+    ref, _, through, _ = view(s, 50, 100.5)
+    assert through == pytest.approx(ref)
+
+
 def test_uniform_tree_belt_thins_the_view_by_its_depth():
     s = scene()
     block(s, 200, 210, 400, kappa=.07)

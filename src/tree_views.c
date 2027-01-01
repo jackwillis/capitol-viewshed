@@ -96,6 +96,10 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
             uint32_t bits[MAXT];
             if (vox) for (int64_t j = 0; j < nt; j++) bits[j] = own;
             memset(dif, 0, sizeof(double) * (nt + 1));
+            if (q >= 0 && r >= 0 && q < W && r < H) {                      /* standing in a crown: the way out of the eye's own cell */
+                int64_t m = r * W + q;
+                if (kappa[m] > 0 && !mask[m] && base[m] < eye && solid[m] > eye) dif[0] += kappa[m] * sa;
+            }
             int in = 0; int64_t jn = 0;                                    /* rays below jn have hit the Capitol */
             if (tx < ty) { q += sx; tx = tx0 + ++ix * tdx; } else { r += sy; ty = ty0 + ++iy * tdy; }
             while (sa < end && jn < nt) {
@@ -199,7 +203,7 @@ void views(int64_t n, const double *ox, const double *oy, const double *eyez, in
 void march(int64_t n, const double *x, const double *y, const double *z, const float *dx, const float *dy, int64_t H, int64_t W,
            double x0, double y1, double cell, const float *ground, const int32_t *vox, int64_t nl, double dz, uint16_t *pass)
 {
-    const double st = .2, up = nl * dz + 15;
+    const double up = nl * dz + 15;
     for (int64_t i = 0; i < n; i++) {
         int64_t last = -1;
         {   /* the layer it stopped in is a hit, not a pass (unless it stopped on the ground) */
@@ -209,17 +213,23 @@ void march(int64_t n, const double *x, const double *y, const double *z, const f
                 if (a > .3 && a < nl * dz) last = vox[r * W + q] * nl + (int64_t)(a / dz);
             }
         }
-        for (double h = .1; h < up; h += st) {
-            int64_t q = (int64_t)floor((x[i] + h * dx[i] - x0) / cell), r = (int64_t)floor((y1 - y[i] - h * dy[i]) / cell);
+        /* exact: go from crossing to crossing of cell walls and layer floors */
+        double h = 1e-6;
+        for (int guard = 0; h < up && guard < 2000; guard++) {
+            double px = (x[i] + h * dx[i] - x0) / cell, py = (y1 - y[i] - h * dy[i]) / cell, vx = dx[i] / cell, vy = -dy[i] / cell;
+            int64_t q = (int64_t)floor(px), r = (int64_t)floor(py);
             if (q < 0 || r < 0 || q >= W || r >= H) break;
+            double nx = vx > 0 ? (q + 1 - px) / vx : vx < 0 ? (q - px) / vx : 1e9, ny = vy > 0 ? (r + 1 - py) / vy : vy < 0 ? (r - py) / vy : 1e9;
+            double step = fmin(nx, ny), a = z[i] + h - ground[r * W + q];
             int64_t m = r * W + q;
-            if (vox[m] < 0) continue;
-            double a = z[i] + h - ground[m];
-            if (a < 0) continue;
-            int64_t l = (int64_t)(a / dz);
-            if (l >= nl) continue;
-            int64_t k = vox[m] * nl + l;
-            if (k != last) { if (pass[k] < 65535) pass[k]++; last = k; }
+            if (vox[m] >= 0) {
+                if (a >= 0) {
+                    int64_t l = (int64_t)(a / dz);
+                    if (l < nl) { int64_t k = vox[m] * nl + l; if (k != last) { if (pass[k] < 65535) pass[k]++; last = k; } }
+                    step = fmin(step, (l + 1) * dz - a);
+                } else step = fmin(step, -a);
+            }
+            h += (step > 0 ? step : 0) + 1e-6;
         }
     }
 }

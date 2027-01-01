@@ -94,6 +94,50 @@ def test_a_pulse_that_stops_in_a_layer_does_not_pass_it():
     assert ps[0].tolist() == [0, 0] + [1] * 28
 
 
+def test_a_slanted_pulse_cannot_slip_past_a_layer_between_steps():
+    dem, vox = np.zeros((40, 40), np.float32), np.full((40, 40), -1, np.int32)
+    vox[20, 21] = 0                                       # crossed only from 0.11 to 0.19 m up, at x = 10.5 to 11.0
+    ps = np.zeros((1, 30), np.uint16)
+    P = lambda v: v.ctypes.data_as(ctypes.c_void_p)
+    i, d = ctypes.c_int64, ctypes.c_double
+    a = [np.array([v]) for v in (10.5 - .11 * 6.25, 9.75, 0.0)] + [np.array([v], np.float32) for v in (6.25, 0)]
+    T.lib().march(i(1), *map(P, a), i(40), i(40), d(0), d(20), d(.5), P(dem), P(vox), i(30), d(1), P(ps))
+    assert ps[0].tolist() == [1] + [0] * 29
+
+
+def survey(monkeypatch, pulses, blind=()):
+    """Run trace() on made-up straight-down pulses [(x, y, [return heights])] over one raised column."""
+    import contextlib, types
+    rows = [(x, y, z, n, k + 1, len(zs)) for n, (x, y, zs) in enumerate(pulses) for k, z in enumerate(zs)]
+    x, y, z, n, rn, nr = (np.array(v) for v in zip(*rows))
+    o = np.zeros(len(x), int)
+    p = types.SimpleNamespace(x=x, y=y, z=z, gps_time=n, scan_angle=o, return_number=rn, number_of_returns=nr, point_source_id=o,
+                              scanner_channel=o, classification=o, withheld=o)
+    slant = np.zeros((len(x), 2), np.float32)
+    slant[np.isin(n, blind)] = np.nan
+    fake = types.SimpleNamespace(open=lambda f: contextlib.nullcontext(types.SimpleNamespace(read=lambda: p)))
+    monkeypatch.setitem(sys.modules, "laspy", fake)
+    monkeypatch.setattr(O, "slants", lambda *a: (slant, []))
+    vox = np.full((40, 40), -1, np.int32)
+    vox[20, 20] = 0
+    O._G.clear()
+    O._G.update(dem=np.zeros((40, 40), np.float32), vox=vox, n=1, origin=(0.0, 20.0))
+    (nz, hit, ps), _ = O.trace("made up")[0]
+    return {int(l): (int(h), int(q)) for l, h, q in zip(nz, hit, ps)}
+
+
+def test_a_pulse_counts_once_per_layer_however_many_returns(monkeypatch):
+    got = survey(monkeypatch, [(10.25, 9.75, [2.8, 2.5, 2.2]), (10.25, 9.75, [0.0])])
+    assert got[2] == (1, 1) and got[1] == (0, 1) and got[3] == (0, 2)
+    got = survey(monkeypatch, [(10.25, 9.75, [2.8, 2.5, 0.0])])           # went on to the ground
+    assert got[2] == (1, 0) and got[1] == (0, 1)
+
+
+def test_a_pulse_with_no_known_slant_counts_as_neither(monkeypatch):
+    got = survey(monkeypatch, [(10.25, 9.75, [2.5]), (10.25, 9.75, [0.0])], blind=[0])
+    assert got[2] == (0, 1)
+
+
 def test_odds_follow_the_evidence_and_fall_back_on_the_type_only_when_unseen():
     k = O.NAMES.index
     typ, g, q = np.array([k("deck"), k("large"), k("thin")]), np.zeros((3, 1), np.uint8), np.full(24, .2)

@@ -10,7 +10,7 @@ With --views <views_mid.npz> (src/tree_views.py) it draws the see-through-tree m
 area instead: orange where the dome shows even if trees are solid, purple where that depends on the trees.
 
 With --chance <chance_4.npz> (src/object_views.py) it draws the chance of seeing the dome when other objects are uncertain too:
-orange, by score, where a view is nearly certain in the model; purple, by chance, elsewhere.
+orange, by score, where at least 95% of the model's versions see it; purple, by chance, elsewhere.
 
 Otherwise, the score exists only in the calculated windows. Outside them the poster shows a DIFFERENT, simpler
 result (clear line to the statue tip) in its own colour, behind a dashed boundary. Nothing is recomputed.
@@ -347,7 +347,7 @@ def overlay(base, coverage, trees=None, mode="trees"):
 
     c.setFillColor(ink); c.setFont("B", 60); c.drawString(MX, PH - 1.55 * IN, "Where can you see the Capitol dome?")
     c.setFont("R", 21); c.drawString(MX, PH - 2.08 * IN, "Central Madison, Wisconsin. A computer model from an April 2024 laser survey, not checked on the ground.")
-    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE" if trees is None else "SAMPLE 3: CHANCE OF A VIEW" if mode == "chance" else "SAMPLE 2: SEE-THROUGH TREES")
+    c.setFont("B", 21); c.setFillColor(HexColor("#993404")); c.drawRightString(MX + MS, PH - 1.35 * IN, "SAMPLE" if trees is None else "SAMPLE 3: CHANCE IN THE MODEL" if mode == "chance" else "SAMPLE 2: SEE-THROUGH TREES")
 
     top, y = MY - .5 * IN, MY - .5 * IN
     def head(x, s):
@@ -434,36 +434,37 @@ def tree_legend(c, a, b, e, top, head, key):
              "costs little. Looking through the middle, or through several trees in a row, costs a lot. How dense a tree is comes from "
              "how many laser pulses got down through the bare crowns in April 2024.", 12, 15)
     return para(c, e, y - 6, 6.8 * IN,
-                "This is a winter view. In summer, expect the purple places to close. The density is an estimate, evergreens are not "
+                "This is a winter view. In summer, many of the purple places would probably close. The density is an estimate from pulses that came from above, while people look sideways. Evergreens are not "
                 "told apart, and nobody has checked it on the ground. Buildings and trees may have changed since. A colored "
                 "spot is not a promise of a view, or of a safe or public place to stand.", 12, 15)
 
 
 def chance_legend(c, a, b, e, top, head, key):
-    head(a, "You should see it: 95% chance or more")
+    head(a, "Seen in at least 95% of the model's versions")
     for i, (v, t) in enumerate([(B4, "Score 75 to 100: most of the dome, and it looks large"), (B3, "50 to 75"), (B2, "25 to 50"),
                                 (B1, "Under 25: a sliver, or small")]):
         key(a, top - 32 - 27 * i, PAL[v], t)
     para(c, a, top - 32 - 27 * 4 - 4, 6.9 * IN,
          "The score is 60% how much of the dome shows and 40% how large it looks, from an eye 5¼ feet above the ground. "
          "Parts seen through branches count for less. Those weights are a choice, not a measurement.", 12, 15.5)
-    head(b, "You might see it")
-    key(b, top - 32, PAL[C3], "70 to 95% chance")
+    head(b, "Seen in some of the model's versions")
+    key(b, top - 32, PAL[C3], "70 to 95%")
     key(b, top - 59, PAL[C2], "40 to 70%")
     key(b, top - 86, PAL[C1], "10 to 40%")
     key(b, top - 119, PAL[PAPER], "Under 10%")
     key(b, top - 146, PAL[BLDG], "Building")
     key(b + 2.3 * IN, top - 146, PAL[WATER], "Water")
-    para(c, b, top - 176, 6.9 * IN, "Seeing it means at least 5% of the dome gets through. Lakes are tested as if you stood on the surface.", 12, 15)
+    para(c, b, top - 176, 6.9 * IN, "Seen means at least 5% of the dome gets through. That may be only a glimpse, or too little to notice. Lakes are tested as if you stood on the surface.", 12, 15)
     head(e, "Where the chances come from")
     y = para(c, e, top - 24, 6.8 * IN,
-             "Each spot was tested in 32 possible versions of the city. Buildings stay solid. Bare trees are densest in the middle, and a little "
-             "thicker or thinner each time. Poles, wires, trucks and bridges block only as often as the April 2024 laser pulses say they do, "
-             "height by height. Where no pulse reached, the map uses a guess for that kind of object.", 12, 15)
+             "Each spot was tested in 32 possible versions of the city. Buildings stay solid. Bare trees are densest in the middle, and a "
+             "little thicker or thinner each time. For poles, wires, trucks and bridges, the odds come from how often laser pulses hit them "
+             "in April 2024. Those pulses came from above, but people look sideways, so this is an assumption. Where no pulse reached, the "
+             "map uses a guess for that kind of object.", 12, 15)
     return para(c, e, y - 6, 6.8 * IN,
-                "These are a model's chances in winter, not measured odds, and nobody has checked them on the ground. Expect fewer views in "
-                "summer. Buildings and trees may have changed since. A colored spot is not a promise of a view, or of a safe or public "
-                "place to stand.", 12, 15)
+                "These percentages are the model's, not real-world odds. Nobody has checked them on the ground, and other reasonable "
+                "assumptions would change the colored area. This is a winter view; expect fewer views in summer. Buildings and trees may "
+                "have changed. A colored spot is not a promise of a view, or of a safe or public place to stand.", 12, 15)
 
 
 def regions(cov):
