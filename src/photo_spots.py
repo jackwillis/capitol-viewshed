@@ -73,11 +73,10 @@ def predict(s, factor, occ, ij):
 
 def pick_pairs(xy, yes, no, worth, used, count, D):
     """Greedy: the most telling pair first, each well away from everything picked before."""
-    from scipy.spatial import cKDTree
     a, b = np.flatnonzero(yes), np.flatnonzero(no)
     if not len(a) or not len(b):
         return []
-    near = cKDTree(xy[a]).query_ball_tree(cKDTree(xy[b]), PAIR[1])
+    near = [np.flatnonzero(np.hypot(*(xy[b] - xy[i]).T) <= PAIR[1]) for i in a]
     pairs = [(min(worth[i], worth[b[j]]), i, b[j]) for k, i in enumerate(a) for j in near[k]
              if math.dist(xy[i], xy[b[j]]) >= PAIR[0] and abs(D[i] - D[b[j]]) < 60]
     out = []
