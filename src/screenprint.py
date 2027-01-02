@@ -4,7 +4,7 @@
     python src/screenprint.py --result results/central-chance-2 --base results/base-central-1 --wordless --out <dir>
 
 Writes separations.pdf (one film per ink, full size, 600 dpi, solid black where the ink goes), proof.png (the inks laid over each other),
-layers.png and mockup.png (the sheet in a mat). Fonts: Barlow Condensed (OFL) Bold, SemiBold, Medium, MediumItalic from google/fonts.
+layers.png and, with --mat, mockup.png (the sheet in a mat). Fonts: Barlow Condensed (OFL) Bold, SemiBold, Medium, MediumItalic from google/fonts.
 
 Orange: nearly certain view; bigger dots for a better view, solid where the score is 75 or more. Purple: seen in 10 to 95% of the model's
 versions, bigger dots for more of them; from 70% a light orange prints under it. Black: everything that holds the picture together.
@@ -308,8 +308,26 @@ def mockup(plates, out, board=3.2, shift=((3, -2), (-2, 2))):
 SMALL, IMAGE, CHUNK = 12.0, 10.0, 8
 
 
-def blocks(base, out):
-    """The black plate without a word: blocks of buildings, one shore line, the frame."""
+#        lines, centre of the name as a share of the map from its lower left corner, type size
+LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.083, .075), 17))
+
+
+def lake_names(c, gap=False):
+    """The three lakes, slightly letterspaced, over a stroke that blocks every ink. gap: draw the blocked shape alone, solid."""
+    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    c.setLineJoin(1); c.setFillColor(HexColor("#000000"))
+    for words, (u, v), fs in LAKES:
+        space, lead = fs * .07, fs * 1.08
+        for stroke in (True,) if gap else (True, False):       # all the strokes of a name before its letters
+            for i, word in enumerate(words):
+                w = pdfmetrics.stringWidth(word, "L", fs) + space * (len(word) - 1)
+                c.setFont("L", fs); c.setLineWidth(fs * .46); c.setStrokeColor(HexColor("#000000" if gap else "#ffffff"))
+                c.drawString(o + u * k - w / 2, o + v * k + ((len(words) - 1) / 2 - i) * lead - fs * .33, word,
+                             mode=(2 if gap else 1) if stroke else 0, charSpace=space)
+
+
+def blocks(base, out, names=False):
+    """The black plate: blocks of buildings, one shore line, the frame, and the lakes' names if wanted."""
     import shapely
     size = SMALL + 2 * EDGE
     c = canvas.Canvas(str(out), pagesize=(size * IN, size * IN))
@@ -336,9 +354,23 @@ def blocks(base, out):
     shape(shapely.MultiPolygon([p for p in P.polys(rest) if p.area > 7000]).simplify(9), stroke=0, fill=1)
     for g in dome:
         shape(g.buffer(6, join_style=2), stroke=0, fill=1)
+    if names:
+        lake_names(c)
     c.restoreState()
     c.setLineWidth(3); c.rect(o, o, IMAGE * IN, IMAGE * IN)
     c.save()
+
+
+def behind_capitol(base, shape):
+    """Solid orange under the Capitol and the untested gap around it. A design choice, not a result."""
+    import shapely
+    tip = shapely.Point(P.TX, P.TY)
+    g = shapely.unary_union([r["g"] for r in base["buildings"] if r["g"].contains(tip)]).convex_hull.buffer(100)
+    o, k = (EDGE + (SMALL - IMAGE) / 2) * DPI, IMAGE * DPI / (P.X1 - P.X0)
+    from PIL import ImageDraw
+    m = Image.new("1", shape[::-1])
+    ImageDraw.Draw(m).polygon([(o + (x - P.X0) * k, o + (P.Y1 - y) * k) for x, y in g.exterior.coords], fill=1)
+    return np.array(m)
 
 
 def small(a, base, z, q=4):
@@ -346,10 +378,16 @@ def small(a, base, z, q=4):
     n = lambda inches: round(inches * DPI / q)
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        blocks(base, d / "black.pdf")
+        if a.lakes:
+            pdfmetrics.registerFont(TTFont("L", a.lakes))
+        blocks(base, d / "black.pdf", bool(a.lakes))
+        c = canvas.Canvas(str(d / "gaps.pdf"), pagesize=(size * IN, size * IN))
+        if a.lakes:
+            lake_names(c, gap=True)
+        c.showPage(); c.save()
         for i, name in enumerate(("orange", "purple")):
             c = canvas.Canvas(str(d / f"{name}.pdf"), pagesize=(size * IN, size * IN)); marks(c, name, i, size); c.save()
-        mo, mp, line = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black"))
+        mo, mp, line, gaps = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black", "gaps"))
     at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
     plates = {}
     for name, v, k in zip(("orange", "purple"), map_tones(z, m, DPI / q / a.lpi * .22), (mo, mp)):
@@ -359,7 +397,9 @@ def small(a, base, z, q=4):
         t = np.zeros((n(size), n(size)), np.float32); t[at:at + m, at:at + m] = v
         ink = dots(t, INKS[name][1], lpi=a.lpi, whole=True)
         inside = np.zeros_like(ink); inside[at * q:(at + m) * q, at * q:(at + m) * q] = True
-        plates[name] = ink & inside | k
+        if name == "orange":
+            ink |= behind_capitol(base, ink.shape)
+        plates[name] = ink & inside & ~gaps | k
     plates["black"] = line
     return plates
 
@@ -370,6 +410,8 @@ def main():
     ap.add_argument("--fonts", type=Path); ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--wordless", action="store_true", help="the 12 inch square with no words and big dots")
     ap.add_argument("--lpi", type=float, default=CHUNK, help="rows of dots per inch, wordless only")
+    ap.add_argument("--lakes", type=Path, help="wordless only: a font file to name the three lakes in")
+    ap.add_argument("--mat", action="store_true", help="also draw mockup.png, the sheet in a mat")
     a = ap.parse_args()
     if not a.wordless and not a.fonts:
         ap.error("--fonts is needed for the lettering")
@@ -414,7 +456,8 @@ def save(plates, a):
     for i, im in enumerate([picture(lay({n: v})) for n, v in plates.items()] + [full]):
         four.paste(im.resize((w, h), Image.LANCZOS), (g + i * (w + g), g))
     four.save(a.out / "layers.png")
-    mockup(plates, a.out / "mockup.png", *((2.2,) if a.wordless else ()))
+    if a.mat:
+        mockup(plates, a.out / "mockup.png", *((2.2,) if a.wordless else ()))
 
 
 if __name__ == "__main__":
