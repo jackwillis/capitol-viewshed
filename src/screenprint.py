@@ -309,7 +309,7 @@ SMALL, IMAGE, CHUNK = 12.0, 10.0, 8
 
 
 #        lines, centre of the name as a share of the map from its lower left corner, type size
-LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.083, .075), 17))
+LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.096, .084), 17))
 
 
 def lake_names(c, gap=False):

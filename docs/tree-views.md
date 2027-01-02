@@ -166,10 +166,13 @@ python src/poster.py --base results/base-central-1 --result results/central-chan
 26 by 32 inch film, 600 dpi, 30 lines per inch), [the layers](posters/screenprint/layers.jpg) and [a mat mockup](posters/screenprint/mockup.jpg).
 A prototype: no test print has been made. It needs the Barlow Condensed fonts from google/fonts (Open Font License).
 
-`--wordless` makes a smaller, bolder one: a 10 inch map on a 12 inch square sheet, 8 dots to the inch, buildings merged into blocks, no words
-unless asked for. `--ducks` puts three-ink ducks on Lake Wingra and `--boat` a sailboat on Lake Monona, as shown here. `--city <font file>` writes a small Madison over Lake Monona.
-`--lakes <font file>` names the three lakes instead. `--mat` draws the mat.
-([films](posters/screenprint/wordless-separations.pdf), [layers](posters/screenprint/wordless-layers.jpg), [proof](posters/screenprint/wordless-proof.png)).
+`--wordless` makes a smaller, bolder one: a 10 inch map on a 12 inch square sheet, 8 dots to the inch, buildings merged into blocks, no title or
+legend. Two versions are kept, each with proof, layers and films in [`posters/screenprint/`](posters/screenprint):
+
+- `lakes-*`: `--lakes <font file>` names the three lakes (Source Serif 4 Semibold Italic, Open Font License).
+- `sailboat-*`: `--ducks --boat`, three-ink ducks on Lake Wingra and a sailboat on Lake Monona, no words.
+
+`--city <font file>` writes a small Madison over Lake Monona, and `--mat` draws the sheet in a mat.
 It is a picture, not a map to navigate by: orange is spread slightly so the avenues hold together, and filled in
 behind the Capitol, where nothing was tested. The films are told apart by one, two or three pips.
 The map data still needs its credit (© OpenStreetMap contributors, Overture Maps Foundation), on the back or beside the print.
