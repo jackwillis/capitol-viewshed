@@ -323,7 +323,7 @@ RIM = .375                                                     # film outside th
 
 
 #        lines, centre of the name as a share of the map from its lower left corner, type size
-LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.089, .084), 17))
+LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.074, .084), 17))
 
 
 def lake_names(c, gap=False):
