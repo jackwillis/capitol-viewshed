@@ -146,6 +146,30 @@ Limits: one slice says nothing about other directions. Crops and haze are left o
 Cost, on 4 cores: 57 squares (4.1 GB) took 80 s to sort and 227 s to test, with about 4 GB of memory. The download took hours, because the
 server limits its speed.
 
+## Farthest views
+
+[Map](posters/farthest.png), `results/farthest-1`, `src/farthest.py`. Not yet checked in person.
+
+**Hills alone.** A sweep 65 miles out on the 30 m elevation model. The farthest ground with any line to the top of the statue is 36.0 miles southeast, east
+of Janesville (42.7126, -88.8740). A quarter of the dome's height: 34.5 miles. Half: 30.2. All of it: 28.6, in the Baraboo Hills. The first three were
+repeated on the 10 m model and agree within 0.1 mile. Ordinary refraction is assumed; on an unusual day light bends more or less.
+
+**With trees and buildings.** Spots are tried farthest first, and laser points are fetched only where the line runs within 45 m of the ground, tightest place
+first, stopping at the first thing in the way. About four in five blocked spots are blocked within half a mile of the eye.
+
+| Place | Miles | Share of the dome's height | Note |
+|---|---|---|---|
+| Farm field near Durward's Glen, 43.45422, -89.60463 | 28.5 | 45% | open lane about 90 m long; private land |
+| Tower Road, Baraboo Hills, 43.42976, -89.64372 | 27.8 | 55% | at the edge of a building on today's map; access not known |
+| Blue Mound State Park, 43.02778, -89.84676 | 23.6 | 40% | clearing beside the park road; farthest public place found |
+
+Searched: down to 22.0 miles for a quarter of the dome, 20.3 for half, and 20.2 along public roads and trails. At the first two places the whole line was also
+walked with nothing skipped: same answer (40% and 50% at the exact points tried). One spot on the Blue Mound road reached 65%, but moving it a few inches put a
+tree in the way, so it is not counted.
+
+Limits: a 25 m grid misses small gaps. Wires count as solid: a power line across the Durward's Glen view cuts some spots from 45% to 30%. The scans are from 2017
+to 2022, so trees have grown since. Nobody can pick out a statue by eye at 30 miles; on a clear day, expect binoculars.
+
 ## Saved results
 
 [`results/`](../results) keeps the numbers behind each map, one folder per run: GeoTIFF layers, which open in QGIS, and a `label.json` with the
@@ -183,7 +207,7 @@ The map data still needs its credit (© OpenStreetMap contributors, Overture Map
 
 Finer detail cannot be had from saved results. Blending between tested spots was tried: it drew false "maybe" outlines along every sharp edge, because
 halfway between yes and no looks like maybe. Real detail takes testing more spots (a smaller `--stride`), which needs the half-metre scene. Packed
-without loss, that scene is about 255 MB for the central map.
+without loss, that scene is 247 MB for the central map (`src/pack_model.py` packs and unpacks it; it is too big for this repository).
 
 ## Rebuild
 

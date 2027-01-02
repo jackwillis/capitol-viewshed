@@ -443,6 +443,49 @@ def save(a):
     print(out, sum(v["bytes"] for v in label["layers"].values()), "bytes", hills)
 
 
+def draw(a):
+    """A map from a saved result alone."""
+    import matplotlib; matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import rasterio
+    from matplotlib.colors import ListedColormap
+    from pyproj import Transformer
+    with rasterio.open(a.result / "hills.tif") as d:
+        v, b = d.read(1), d.bounds
+    done, f = json.loads((a.result / "places.json").read_text()), Transformer.from_crs(4326, 6345, always_xy=True)
+    x0, y0 = f.transform(*AXIS)
+    mi = lambda v: ((f.transform(v["lon"], v["lat"])[0] - x0) / MILE, (f.transform(v["lon"], v["lat"])[1] - y0) / MILE)
+    fig, ax = plt.subplots(figsize=(10, 10.6), facecolor="#f7f2e6"); ax.set_facecolor("#f7f2e6")
+    ax.imshow(np.digitize(v, [1, 5]), cmap=ListedColormap(["#f7f2e6", "#f9c58d", "#ee7d1b"]), interpolation="nearest",
+              extent=[(b.left - x0) / MILE, (b.right - x0) / MILE, (b.bottom - y0) / MILE, (b.top - y0) / MILE])
+    t = np.linspace(0, 2 * np.pi, 400)
+    for r in (10, 20, 30):
+        ax.plot(r * np.sin(t), r * np.cos(t), color="#1c1a18", lw=.8, ls=(0, (2, 3)))
+        ax.text(0, r + .3, f"{r} miles", ha="center", va="bottom", fontsize=11, color="#1c1a18", bbox=dict(fc="#f7f2e6", ec="none", pad=1))
+    ax.plot(0, 0, "P", ms=13, color="#1c1a18", mec="#f7f2e6"); ax.text(1, -.4, "Capitol", fontsize=12, va="top", weight="bold", bbox=dict(fc="#f7f2e6", ec="none", pad=1, alpha=.8))
+    for v, mark, colour, words, at in a.spots(done):
+        x, y = mi(v)
+        ax.plot(x, y, mark, ms=13, color=colour, mec="#1c1a18", mew=1.3)
+        ax.annotate(words, (x, y), xytext=at, fontsize=11.5, ha="center", va="center", linespacing=1.3, color="#1c1a18",
+                    arrowprops=dict(arrowstyle="-", color="#1c1a18", lw=1, shrinkB=8), bbox=dict(fc="#f7f2e6", ec="#1c1a18", lw=.8, pad=4))
+    ax.set(xlim=(-37, 37), ylim=(-37, 37), xticks=[], yticks=[])
+    ax.set_title("How far away can you see the dome?", fontsize=22, loc="left", pad=12, weight="bold", color="#1c1a18")
+    fig.text(.5, .035, "Orange: the hills alone leave at least a quarter of the dome's height open. Pale: only the very top. Past 20 miles, nearly all of it is blocked.\n"
+             "Purple: clear of every tree and building the laser scans found (2017 to 2022). Worked out by computer, not yet checked in person.",
+             ha="center", fontsize=10.5, color="#1c1a18", linespacing=1.5)
+    fig.subplots_adjust(left=.03, right=.97, top=.94, bottom=.09)
+    fig.savefig(a.out, dpi=170, facecolor=fig.get_facecolor())
+
+
+def spots(done):
+    hills, near = done["hills_only_farthest"], sorted(done["close_up"], key=lambda v: -v["best"]["miles"])
+    a, d, b = near[0]["best"], near[2]["best"], near[-1]["best"]
+    say = lambda v, name: f"{name}\n{v['miles']:.1f} miles, about {5 * round(v['share'] * 20)}% of the dome's height"
+    return [(hills["tip"], "o", "#f7f2e6", f"Hills only, {hills['tip']['miles']:.0f} miles\njust the statue's tip", (14, -33)),
+            (a, "D", "#5d2a7e", say(a, "Farm field near Durward's Glen"), (9, 34)), (d, "D", "#5d2a7e", say(d, "Tower Road, Baraboo Hills"), (-22.3, 32.5)),
+            (b, "D", "#5d2a7e", say(b, "Blue Mound State Park"), (-22.3, -11))]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -457,6 +500,7 @@ def main():
     q = s.add_parser("refine"); q.add_argument("--work", type=Path, required=True); q.add_argument("--around", type=float, default=90); q.set_defaults(go=refine)
     q = s.add_parser("save"); q.add_argument("--work", type=Path, required=True); q.add_argument("--name", required=True); q.set_defaults(go=save)
     q.add_argument("--made", required=True, help="YYYY-MM-DD"); q.add_argument("--note", default="")
+    q = s.add_parser("map"); q.add_argument("--result", type=Path, required=True); q.add_argument("--out", type=Path, required=True); q.set_defaults(go=draw, spots=spots)
     a = p.parse_args()
     a.go(a)
 
