@@ -326,7 +326,64 @@ def lake_names(c, gap=False):
                              mode=(2 if gap else 1) if stroke else 0, charSpace=space)
 
 
-def blocks(base, out, names=False):
+# The city's name over Lake Monona: centre as a share of the map, width in points, tilt in degrees.
+CITY = ("Madison", (.795, .315), 258, 12)
+#         ducks on Lake Wingra: middle of the waterline as a share of the map, length in points, facing right?
+DUCKS = (((.070, .059), 48, True), ((.028, .018), 24, True), ((.130, .020), 32, False))
+
+
+def city(c, gap=False):
+    """The city's name, in black over a stroke that blocks every ink."""
+    word, (u, v), width, tilt = CITY
+    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    fs = 100 * width / pdfmetrics.stringWidth(word, "C", 100)
+    c.saveState(); c.translate(o + u * k, o + v * k); c.rotate(tilt); c.setFont("C", fs); c.setLineJoin(1); c.setLineWidth(13)
+    c.setFillColor(HexColor("#000000")); c.setStrokeColor(HexColor("#000000" if gap else "#ffffff"))
+    c.drawString(-width / 2, -fs * .3, word, mode=2 if gap else 1)
+    if not gap:
+        c.drawString(-width / 2, -fs * .3, word)
+    c.restoreState()
+
+
+def ducks(c, part):
+    """Mallards in three inks. part: black, orange (bills), purple (the wing patch) or gap (what the map's own dots keep clear of)."""
+    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    black, white = HexColor("#000000"), HexColor("#ffffff")
+    def path(start, *curves):
+        q = c.beginPath(); q.moveTo(*start)
+        for v in curves:
+            q.curveTo(*v) if len(v) == 6 else q.lineTo(*v)
+        return q
+    for (u, v), size, right in DUCKS:
+        c.saveState(); c.translate(o + u * k, o + v * k); c.scale((1 if right else -1) * size / 110, size / 110); c.translate(-55, 0)
+        c.setLineJoin(1); c.setLineCap(1); c.setFillColor(black); c.setStrokeColor(black)
+        body = path((0, 37), (10, 27, 20, 27, 31, 30), (44, 34, 55, 33, 62, 32), (67, 38, 66, 44, 65, 50), (61, 66, 72, 76, 83, 73), (92, 71, 96, 63, 94, 57),
+                    (93, 51, 87, 48, 84, 44), (86, 36, 95, 30, 93, 17), (91, 5, 80, 0, 68, 0), (26, 0), (10, 0, 6, 18, 0, 37))
+        bill = path((93, 62), (99, 60, 107, 58, 112, 55), (112, 49, 101, 49, 92, 52), (93, 62))
+        patch = path((27, 17), (33, 13, 40, 11, 48, 11), (50, 15, 49, 18, 47, 20), (40, 19, 33, 20, 27, 17))
+        water = ((-4, -9, 40, -9), (52, -9, 104, -9), (18, -18, 78, -18))
+        if part == "gap":
+            c.setLineWidth(22); c.drawPath(body, stroke=1, fill=1); c.drawPath(bill, stroke=1, fill=1)
+            for w in water:
+                c.line(*w)
+        elif part == "orange":
+            c.drawPath(bill, stroke=0, fill=1)
+        elif part == "purple":
+            c.setLineWidth(1.5); c.drawPath(patch, stroke=1, fill=1)
+        else:
+            c.setLineWidth(22); c.setStrokeColor(white); c.setFillColor(white); c.drawPath(body, stroke=1, fill=1)
+            c.setFillColor(black); c.drawPath(body, stroke=0, fill=1)
+            c.setLineWidth(4.5); c.setLineCap(0); c.line(60, 45, 88, 43)                     # the white neck ring
+            c.setLineCap(1); c.setLineWidth(3.4)
+            c.drawPath(path((20, 20), (30, 6, 52, 4, 66, 20)), stroke=1, fill=0)             # the folded wing
+            c.setFillColor(white); c.drawPath(patch, stroke=0, fill=1); c.circle(83, 62, 3.2, stroke=0, fill=1)
+            c.setStrokeColor(black); c.setLineWidth(3.6)
+            for w in water:
+                c.line(*w)
+        c.restoreState()
+
+
+def blocks(base, out, names=False, title=False):
     """The black plate: blocks of buildings, one shore line, the frame, and the lakes' names if wanted."""
     import shapely
     size = SMALL + 2 * EDGE
@@ -356,6 +413,8 @@ def blocks(base, out, names=False):
         shape(g.buffer(6, join_style=2), stroke=0, fill=1)
     if names:
         lake_names(c)
+    if title:
+        city(c); ducks(c, "black")
     c.restoreState()
     c.setLineWidth(3); c.rect(o, o, IMAGE * IN, IMAGE * IN)
     c.save()
@@ -380,13 +439,20 @@ def small(a, base, z, q=4):
         d = Path(d)
         if a.lakes:
             pdfmetrics.registerFont(TTFont("L", a.lakes))
-        blocks(base, d / "black.pdf", bool(a.lakes))
+        if a.city:
+            pdfmetrics.registerFont(TTFont("C", a.city))
+        blocks(base, d / "black.pdf", bool(a.lakes), bool(a.city))
         c = canvas.Canvas(str(d / "gaps.pdf"), pagesize=(size * IN, size * IN))
         if a.lakes:
             lake_names(c, gap=True)
+        if a.city:
+            city(c, gap=True); ducks(c, "gap")
         c.showPage(); c.save()
         for i, name in enumerate(("orange", "purple")):
-            c = canvas.Canvas(str(d / f"{name}.pdf"), pagesize=(size * IN, size * IN)); marks(c, name, i, size); c.save()
+            c = canvas.Canvas(str(d / f"{name}.pdf"), pagesize=(size * IN, size * IN)); marks(c, name, i, size)
+            if a.city:
+                ducks(c, name)
+            c.save()
         mo, mp, line, gaps = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black", "gaps"))
     at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
     plates = {}
@@ -399,6 +465,11 @@ def small(a, base, z, q=4):
         inside = np.zeros_like(ink); inside[at * q:(at + m) * q, at * q:(at + m) * q] = True
         if name == "orange":
             ink |= behind_capitol(base, ink.shape)
+        if a.city:                                             # a dot that a duck would slice goes whole
+            o = round((EDGE + (SMALL - IMAGE) / 2) * DPI)
+            pond = np.s_[-o - round(.12 * IMAGE * DPI):-o, o:o + round(.17 * IMAGE * DPI)]
+            lab = ndi.label(ink[pond])[0]
+            ink[pond] &= ~np.isin(lab, np.setdiff1d(lab[gaps[pond]], 0))
         plates[name] = ink & inside & ~gaps | k
     plates["black"] = line
     return plates
@@ -411,6 +482,7 @@ def main():
     ap.add_argument("--wordless", action="store_true", help="the 12 inch square with no words and big dots")
     ap.add_argument("--lpi", type=float, default=CHUNK, help="rows of dots per inch, wordless only")
     ap.add_argument("--lakes", type=Path, help="wordless only: a font file to name the three lakes in")
+    ap.add_argument("--city", type=Path, help="wordless only: a font file to write Madison in, over Lake Monona, with ducks on Lake Wingra")
     ap.add_argument("--mat", action="store_true", help="also draw mockup.png, the sheet in a mat")
     a = ap.parse_args()
     if not a.wordless and not a.fonts:
