@@ -461,7 +461,7 @@ def draw(a):
     t = np.linspace(0, 2 * np.pi, 400)
     for r in (10, 20, 30):
         ax.plot(r * np.sin(t), r * np.cos(t), color="#1c1a18", lw=.8, ls=(0, (2, 3)))
-        ax.text(0, r + .3, f"{r} miles", ha="center", va="bottom", fontsize=11, color="#1c1a18", bbox=dict(fc="#f7f2e6", ec="none", pad=1))
+        ax.text(0, r + .3, f"{r} miles", zorder=5, ha="center", va="bottom", fontsize=11, color="#1c1a18", bbox=dict(fc="#f7f2e6", ec="none", pad=1))
     ax.plot(0, 0, "P", ms=13, color="#1c1a18", mec="#f7f2e6"); ax.text(1, -.4, "Capitol", fontsize=12, va="top", weight="bold", bbox=dict(fc="#f7f2e6", ec="none", pad=1, alpha=.8))
     for v, mark, colour, words, at in a.spots(done):
         x, y = mi(v)
@@ -482,7 +482,7 @@ def spots(done):
     a, d, b = near[0]["best"], near[2]["best"], near[-1]["best"]
     say = lambda v, name: f"{name}\n{v['miles']:.1f} miles, about {5 * round(v['share'] * 20)}% of the dome's height"
     return [(hills["tip"], "o", "#f7f2e6", f"Hills only, {hills['tip']['miles']:.0f} miles\njust the statue's tip", (14, -33)),
-            (a, "D", "#5d2a7e", say(a, "Farm field near Durward's Glen"), (9, 34)), (d, "D", "#5d2a7e", say(d, "Tower Road, Baraboo Hills"), (-22.3, 32.5)),
+            (a, "D", "#5d2a7e", say(a, "Farm field near Durward's Glen"), (21, 27.5)), (d, "D", "#5d2a7e", say(d, "Tower Road, Baraboo Hills"), (-22.3, 32.5)),
             (b, "D", "#5d2a7e", say(b, "Blue Mound State Park"), (-22.3, -11))]
 
 
