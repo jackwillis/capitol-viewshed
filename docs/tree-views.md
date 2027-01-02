@@ -167,7 +167,7 @@ python src/poster.py --base results/base-central-1 --result results/central-chan
 A prototype: no test print has been made. It needs the Barlow Condensed fonts from google/fonts (Open Font License).
 
 `--wordless` makes a smaller, bolder one: a 10 inch map on a 12 inch square sheet, 8 dots to the inch, buildings merged into blocks, no words
-unless asked for. `--ducks` puts three-ink ducks on Lake Wingra, as shown here. `--city <font file>` writes a small Madison over Lake Monona.
+unless asked for. `--ducks` puts three-ink ducks on Lake Wingra and `--boat` a sailboat on Lake Monona, as shown here. `--city <font file>` writes a small Madison over Lake Monona.
 `--lakes <font file>` names the three lakes instead. `--mat` draws the mat.
 ([films](posters/screenprint/wordless-separations.pdf), [layers](posters/screenprint/wordless-layers.jpg), [proof](posters/screenprint/wordless-proof.png)).
 It is a picture, not a map to navigate by: orange is spread slightly so the avenues hold together, and filled in

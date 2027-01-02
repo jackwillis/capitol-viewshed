@@ -385,7 +385,49 @@ def ducks(c, part):
         c.restoreState()
 
 
-def blocks(base, out, names=False, title=False, birds=False):
+# The sailboat on Lake Monona: middle of the waterline as a share of the map, height in points, lean in degrees.
+BOAT = ((.80, .27), 68, -7)
+
+
+def sailboat(c, part, height=None):
+    """A small sloop in the same manner as the ducks: black hull and mainsail, purple jib. part: as for ducks."""
+    (u, v), size, lean = BOAT
+    o, k, size = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN, height or size
+    black, white = HexColor("#000000"), HexColor("#ffffff")
+    def path(start, *curves):
+        q = c.beginPath(); q.moveTo(*start)
+        for w in curves:
+            q.curveTo(*w) if len(w) == 6 else q.lineTo(*w)
+        q.close()
+        return q
+    c.saveState(); c.translate(o + u * k, o + v * k); c.scale(size / 120, size / 120)
+    c.setLineJoin(1); c.setLineCap(1); c.setFillColor(black); c.setStrokeColor(black)
+    water = ((-58, -9, -8, -9), (4, -9, 60, -9), (-34, -18, 32, -18))
+    hull = path((-46, 17), (-20, 13, 20, 13, 50, 19), (44, 8, 36, 0, 26, 0), (-30, 0), (-38, 0, -44, 8, -46, 17))
+    main = path((-3, 24), (-3, 112), (-12, 78, -26, 46, -44, 25), (-30, 22, -16, 22, -3, 24))
+    jib = path((4, 25), (4, 100), (12, 72, 26, 46, 44, 27), (30, 23, 16, 23, 4, 25))
+    flag = path((0, 120), (10, 121, 14, 116, 24, 117), (16, 113, 10, 111, 0, 111))
+    parts = (hull, main, jib, flag)
+    def leaning(f):
+        c.saveState(); c.rotate(lean); f(); c.restoreState()
+    if part in ("gap", "black"):
+        ink = black if part == "gap" else white
+        c.setStrokeColor(ink); c.setFillColor(ink); c.setLineWidth(20)
+        leaning(lambda: [c.drawPath(q, stroke=1, fill=1) for q in parts])
+        for w in water:
+            c.line(*w)
+    if part == "black":
+        c.setStrokeColor(black); c.setFillColor(black); c.setLineWidth(3.2)
+        leaning(lambda: [c.drawPath(hull, stroke=0, fill=1), c.drawPath(main, stroke=0, fill=1), c.drawPath(flag, stroke=0, fill=1), c.line(0, 14, 0, 120)])
+        c.setLineWidth(3.6)
+        for w in water:
+            c.line(*w)
+    elif part == "purple":
+        leaning(lambda: c.drawPath(jib, stroke=0, fill=1))
+    c.restoreState()
+
+
+def blocks(base, out, names=False, title=False, birds=False, boat=None):
     """The black plate: blocks of buildings, one shore line, the frame, and the lakes' names if wanted."""
     import shapely
     size = SMALL + 2 * EDGE
@@ -419,6 +461,8 @@ def blocks(base, out, names=False, title=False, birds=False):
         city(c)
     if birds:
         ducks(c, "black")
+    if boat:
+        sailboat(c, "black", boat)
     c.restoreState()
     c.setLineWidth(3); c.rect(o, o, IMAGE * IN, IMAGE * IN)
     c.save()
@@ -445,7 +489,7 @@ def small(a, base, z, q=4):
             pdfmetrics.registerFont(TTFont("L", a.lakes))
         if a.city:
             pdfmetrics.registerFont(TTFont("C", a.city))
-        blocks(base, d / "black.pdf", bool(a.lakes), bool(a.city), a.ducks)
+        blocks(base, d / "black.pdf", bool(a.lakes), bool(a.city), a.ducks, a.boat)
         c = canvas.Canvas(str(d / "gaps.pdf"), pagesize=(size * IN, size * IN))
         if a.lakes:
             lake_names(c, gap=True)
@@ -453,11 +497,15 @@ def small(a, base, z, q=4):
             city(c, gap=True)
         if a.ducks:
             ducks(c, "gap")
+        if a.boat:
+            sailboat(c, "gap", a.boat)
         c.showPage(); c.save()
         for i, name in enumerate(("orange", "purple")):
             c = canvas.Canvas(str(d / f"{name}.pdf"), pagesize=(size * IN, size * IN)); marks(c, name, i, size)
             if a.ducks:
                 ducks(c, name)
+            if a.boat:
+                sailboat(c, name, a.boat)
             c.save()
         mo, mp, line, gaps = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black", "gaps"))
     at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
@@ -490,6 +538,7 @@ def main():
     ap.add_argument("--lakes", type=Path, help="wordless only: a font file to name the three lakes in")
     ap.add_argument("--city", type=Path, help="wordless only: a font file to write Madison in, small, over Lake Monona")
     ap.add_argument("--ducks", action="store_true", help="wordless only: ducks on Lake Wingra")
+    ap.add_argument("--boat", type=float, nargs="?", const=BOAT[1], help="wordless only: a sailboat on Lake Monona; optionally its height in points")
     ap.add_argument("--mat", action="store_true", help="also draw mockup.png, the sheet in a mat")
     a = ap.parse_args()
     if not a.wordless and not a.fonts:
