@@ -3,7 +3,10 @@
     python src/screenprint.py --result results/central-chance-2 --base results/base-central-1 --fonts <dir> --out <dir>
     python src/screenprint.py --result results/central-chance-2 --base results/base-central-1 --wordless --out <dir>
 
-Writes separations.pdf (one film per ink, full size, 600 dpi, solid black where the ink goes), proof.png (the inks laid over each other),
+Each ink's layer is finished first, with everything blocked or drawn in it, and only then turned into dots.
+
+Writes separations.pdf (one film per ink, full size, 600 dpi, 100% black in CMYK where the ink goes), for the small print tones.pdf (the same
+layers before the dots, as tones of that black), proof.png (the inks laid over each other),
 layers.png and, with --mat, mockup.png (the sheet in a mat). Fonts: Barlow Condensed (OFL) Bold, SemiBold, Medium, MediumItalic from google/fonts.
 
 Orange: nearly certain view; bigger dots for a better view, solid where the score is 75 or more. Purple: seen in 10 to 95% of the model's
@@ -84,26 +87,35 @@ def sheet_tones(z, q=4):
     return out
 
 
-def dots(tone, angle, q=4, lpi=LPI, whole=False):
-    """Round halftone dots at 600 dpi: True where ink goes. The dot at a cell's centre covers the wanted share of the cell.
-    whole: one tone per dot, so every dot is a clean circle; otherwise edges in the map cut through dots."""
+def finish(tone, gaps, line, q=4):
+    """One ink's finished layer at 600 dpi, 0 (no ink) to 255 (solid): the tones, less what is blocked, plus what is drawn solid."""
+    v = np.repeat(np.repeat((tone.clip(0, 1) * 255).round().astype(np.uint8), q, 0), q, 1)
+    h, w = v.shape
+    v[gaps[:h, :w]] = 0
+    v[line[:h, :w]] = 255
+    return v
+
+
+def dots(layer, angle, lpi=LPI, whole=False):
+    """The halftone of a finished layer: True where ink goes. Solid stays solid, blank stays blank, and the rest becomes round dots.
+    whole: each dot takes the tone at its own centre, so no edge cuts through a dot; otherwise edges in the layer stay sharp."""
     g = (np.arange(256) + .5) / 256 * 2 * math.pi
-    level = np.quantile(np.cos(g)[:, None] + np.cos(g), 1 - np.linspace(0, 1, 257)).astype(np.float32)
+    level = np.quantile(np.cos(g)[:, None] + np.cos(g), 1 - np.linspace(0, 1, 256)).astype(np.float32)
     k, a = 2 * math.pi * lpi / DPI, math.radians(angle)
-    H, W = tone.shape[0] * q, tone.shape[1] * q
+    H, W = layer.shape
     out = np.zeros((H, W), bool)
     x = np.arange(W, dtype=np.float32)
     def rows(r0):
         r1 = min(r0 + 600, H)
         y = np.arange(r0, r1, dtype=np.float32)[:, None]
+        own = t = layer[r0:r1]
         if whole:
             u, w = (np.round(k / 2 / math.pi * e) * 2 * math.pi / k for e in (math.cos(a) * x + math.sin(a) * y, math.cos(a) * y - math.sin(a) * x))
-            cx, cy = (((e / q).astype(np.int32)) for e in (math.cos(a) * u - math.sin(a) * w, math.sin(a) * u + math.cos(a) * w))
-            t = tone[cy.clip(0, tone.shape[0] - 1), cx.clip(0, tone.shape[1] - 1)]
-        else:
-            t = np.repeat(np.repeat(tone[r0 // q:r1 // q], q, 0), q, 1)
+            cx, cy = (e.round().astype(np.int32) for e in (math.cos(a) * u - math.sin(a) * w, math.sin(a) * u + math.cos(a) * w))
+            t = layer[cy.clip(0, H - 1), cx.clip(0, W - 1)]
+            t = np.where(t == 255, own, t)                     # a dot centred on solid line work must not swell past its edge
         v = np.cos(k * (math.cos(a) * x + math.sin(a) * y)) + np.cos(k * (math.cos(a) * y - math.sin(a) * x))
-        out[r0:r1] = (t > 0) & (v >= level[(t * 256).round().astype(np.int16)])
+        out[r0:r1] = (own == 255) | (t > 0) & (v >= level[t])
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(rows, range(0, H, 600)))
     return out
@@ -309,7 +321,7 @@ SMALL, IMAGE, CHUNK = 12.0, 10.0, 8
 
 
 #        lines, centre of the name as a share of the map from its lower left corner, type size
-LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.096, .084), 17))
+LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 27), (("Lake", "Wingra"), (.089, .084), 17))
 
 
 def lake_names(c, gap=False):
@@ -509,24 +521,16 @@ def small(a, base, z, q=4):
             c.save()
         mo, mp, line, gaps = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black", "gaps"))
     at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
-    plates = {}
+    layers = {}
     for name, v, k in zip(("orange", "purple"), map_tones(z, m, DPI / q / a.lpi * .22), (mo, mp)):
         if name == "orange":                                   # keep the avenues whole: big dots would break them up
             v = ndi.grey_dilation(v, round(DPI / q / a.lpi * .45))
-        v = np.where(v < .1, 0, v)                             # no stray pinpricks
-        t = np.zeros((n(size), n(size)), np.float32); t[at:at + m, at:at + m] = v
-        ink = dots(t, INKS[name][1], lpi=a.lpi, whole=True)
-        inside = np.zeros_like(ink); inside[at * q:(at + m) * q, at * q:(at + m) * q] = True
+        t = np.zeros((n(size), n(size)), np.float32); t[at:at + m, at:at + m] = np.where(v < .1, 0, v)     # no stray pinpricks
         if name == "orange":
-            ink |= behind_capitol(base, ink.shape)
-        if a.ducks:                                            # a dot that a duck would slice goes whole
-            o = round((EDGE + (SMALL - IMAGE) / 2) * DPI)
-            pond = np.s_[-o - round(.12 * IMAGE * DPI):-o, o:o + round(.17 * IMAGE * DPI)]
-            lab = ndi.label(ink[pond])[0]
-            ink[pond] &= ~np.isin(lab, np.setdiff1d(lab[gaps[pond]], 0))
-        plates[name] = ink & inside & ~gaps | k
-    plates["black"] = line
-    return plates
+            t[behind_capitol(base, (n(size) * q,) * 2)[q // 2::q, q // 2::q]] = 1
+        layers[name] = finish(t, gaps, k)
+    layers["black"] = finish(np.zeros((n(size), n(size)), np.float32), gaps, line)
+    return layers
 
 
 def main():
@@ -545,10 +549,10 @@ def main():
         ap.error("--fonts is needed for the lettering")
     a.out.mkdir(parents=True, exist_ok=True)
     if a.wordless:
-        plates = small(a, {n: P.load(a.base, n) for n in ("water", "buildings")}, results.load(a.result))
+        layers = small(a, {n: P.load(a.base, n) for n in ("water", "buildings")}, results.load(a.result))
     else:
-        plates = large(a)
-    save(plates, a)
+        layers = large(a)
+    save(layers, a)
 
 
 def large(a):
@@ -562,22 +566,48 @@ def large(a):
             c = canvas.Canvas(str(d / f"{n}.pdf"), pagesize=(FW * IN, FH * IN)); marks(c, n, i); c.save()
         with ThreadPoolExecutor(4) as ex:
             line, gaps, mo, mp = ex.map(film, [d / f"{n}.pdf" for n in ("black", "gaps", "orange", "purple")])
-    plates = {}
-    for n, t, m in zip(("orange", "purple"), sheet_tones(results.load(a.result)), (mo, mp)):
-        v = dots(t, INKS[n][1])
-        v[gaps[:v.shape[0], :v.shape[1]]] = False
-        plates[n] = v | m[:v.shape[0], :v.shape[1]]
-    plates["black"] = line[:v.shape[0], :v.shape[1]]
-    return plates
+    layers = {n: finish(t, gaps, m) for n, t, m in zip(("orange", "purple"), sheet_tones(results.load(a.result)), (mo, mp))}
+    layers["black"] = finish(np.zeros([v // 4 for v in layers["orange"].shape], np.float32), gaps, line)
+    return layers
 
 
-def save(plates, a):
+def films(pages, out, dpi=DPI):
+    """Each page an image that prints in black ink alone: CMYK 0, 0, 0, 100. True/False pages are films; 0-255 pages are tones of that black."""
     import img2pdf
-    films = []
+    import pikepdf
+    data = []
+    for v in pages:
+        b = io.BytesIO()
+        Image.fromarray(~v if v.dtype == bool else 255 - v).save(b, "TIFF", dpi=(dpi, dpi), **({"compression": "group4"} if v.dtype == bool else {}))
+        data.append(b.getvalue())
+    with pikepdf.open(io.BytesIO(img2pdf.convert(data))) as pdf:
+        for page, v in zip(pdf.pages, pages):
+            (key, im), = page.Resources.XObject.items()
+            if v.dtype == bool:                                # a stencil: paint pure black through it, leave the rest of the page bare
+                im.ImageMask = True
+                del im["/ColorSpace"]
+                page.contents_add(b"0 0 0 1 k", prepend=True)
+            else:
+                k = np.zeros((*v.shape, 4), np.uint8); k[..., 3] = v
+                im.write(k.tobytes()); im.ColorSpace = pikepdf.Name.DeviceCMYK; im.BitsPerComponent = 8
+                for extra in ("/Decode", "/DecodeParms"):
+                    if extra in im:
+                        del im[extra]
+        pdf.save(out, compress_streams=True)
+
+
+def save(layers, a):
+    plates = {n: dots(v, INKS[n][1], a.lpi if a.wordless else LPI, a.wordless) if INKS[n][1] else v == 255 for n, v in layers.items()}
+    if a.wordless:                                             # dots stop at the frame; the cut is under its black line
+        o = round((EDGE + (SMALL - IMAGE) / 2) * DPI)
+        for n in ("orange", "purple"):
+            inside = np.zeros_like(plates[n]); inside[o:-o, o:-o] = True
+            plates[n] &= inside | (layers[n] == 255)
     for n, v in plates.items():
-        b = io.BytesIO(); Image.fromarray(~v).save(b, "TIFF", compression="group4", dpi=(DPI, DPI)); films.append(b.getvalue())
         print(n, f"covers {100 * v.mean():.0f}% of the film")
-    (a.out / "separations.pdf").write_bytes(img2pdf.convert(films))
+    films(list(plates.values()), a.out / "separations.pdf")
+    if a.wordless:                                             # the layers before any dots, at half the resolution
+        films([(shrink(v, 2) + .5).astype(np.uint8) for v in layers.values()], a.out / "tones.pdf", DPI // 2)
     full = picture(lay(plates)); full.save(a.out / "proof.png", dpi=(150, 150))
     w, h, g = 1000, round(1000 * full.height / full.width), 40
     four = Image.new("RGB", (4 * w + 5 * g, h + 2 * g), "#8d8a86")

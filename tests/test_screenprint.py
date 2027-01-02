@@ -15,7 +15,21 @@ import screenprint as S  # noqa: E402
 @pytest.mark.parametrize("ink", ("orange", "purple"))
 @pytest.mark.parametrize("whole", (False, True))
 def test_dots_cover_the_wanted_share(tone, ink, whole):
-    assert abs(S.dots(np.full((300, 300), tone, np.float32), S.INKS[ink][1], whole=whole).mean() - tone) < .015
+    layer = np.full((1200, 1200), round(tone * 255), np.uint8)
+    assert abs(S.dots(layer, S.INKS[ink][1], whole=whole).mean() - tone) < .015
+
+
+def test_dots_are_made_from_the_finished_layer():
+    tone, gaps, line = np.full((300, 300), .5, np.float32), np.zeros((1200, 1200), bool), np.zeros((1200, 1200), bool)
+    gaps[300:900, 300:900] = True
+    line[590:610, 400:800] = True
+    layer = S.finish(tone, gaps, line)
+    ink = S.dots(layer, 52.5, lpi=8, whole=True)
+    assert ink[line].all()                                     # line work stays solid
+    r = 40                                                     # a dot may lean into the gap by its own radius, no more
+    inner = ink[300 + r:900 - r, 300 + r:900 - r].copy()
+    inner[590 - 300 - r:610 - 300 - r] = False
+    assert not inner.any()
 
 
 def test_each_ink_keeps_to_its_meaning():
