@@ -124,17 +124,18 @@ def dots(layer, angle, lpi=LPI, whole=False):
 def marks(c, name, i, size=None):
     """Registration targets, trim marks and the film's label, in film coordinates. size: a wordless sheet's film, in inches;
     its films are told apart by one, two or three pips."""
-    W, H, e = (size or FW) * IN, (size or FH) * IN, EDGE * IN
+    W, H, e = (size or FW) * IN, (size or FH) * IN, (RIM if size else EDGE) * IN
+    f = .5 if size else 1                                      # smaller marks on the small film
     c.setStrokeColor(HexColor("#000000")); c.setFillColor(HexColor("#000000")); c.setLineWidth(.6)
     for x, y in ((W / 2, e / 2), (W / 2, H - e / 2), (e / 2, H / 2), (W - e / 2, H / 2)):
-        c.circle(x, y, 9); c.circle(x, y, 4.5)
-        c.line(x - 17, y, x + 17, y); c.line(x, y - 17, x, y + 17)
+        c.circle(x, y, 9 * f); c.circle(x, y, 4.5 * f)
+        c.line(x - 17 * f, y, x + 17 * f, y); c.line(x, y - 17 * f, x, y + 17 * f)
     for x, sx in ((e, -1), (W - e, 1)):
         for y, sy in ((e, -1), (H - e, 1)):
-            c.line(x + sx * 9, y, x + sx * 42, y); c.line(x, y + sy * 9, x, y + sy * 42)
+            c.line(x + sx * 9 * f, y, x + sx * 42 * f, y); c.line(x, y + sy * 9 * f, x, y + sy * 42 * f)
     if size:
         for n in range(i + 1):
-            c.circle(e + 60 + 60 * i + 12 * n, 36, 4, stroke=0, fill=1)
+            c.circle(e + 60 + 60 * i + 12 * n, e / 2, 4, stroke=0, fill=1)
         return
     c.setFont("M", 12)
     angle = INKS[name][1]
@@ -318,6 +319,7 @@ def mockup(plates, out, board=3.2, shift=((3, -2), (-2, 2))):
 
 # The wordless print: a 12 inch square sheet, a few big dots to the inch, and buildings merged into blocks.
 SMALL, IMAGE, CHUNK = 12.0, 10.0, 8
+RIM = .375                                                     # film outside the sheet: 12.75 inches in all, which a 13 inch wide printer can fill
 
 
 #        lines, centre of the name as a share of the map from its lower left corner, type size
@@ -326,7 +328,7 @@ LAKES = ((("Lake Mendota",), (.215, .905), 27), (("Lake Monona",), (.79, .33), 2
 
 def lake_names(c, gap=False):
     """The three lakes, slightly letterspaced, over a stroke that blocks every ink. gap: draw the blocked shape alone, solid."""
-    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    o, k = (RIM + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
     c.setLineJoin(1); c.setFillColor(HexColor("#000000"))
     for words, (u, v), fs in LAKES:
         space, lead = fs * .07, fs * 1.08
@@ -347,7 +349,7 @@ DUCKS = (((.070, .059), 48, True), ((.028, .018), 24, True), ((.130, .020), 32, 
 def city(c, gap=False):
     """The city's name, in black over a stroke that blocks every ink."""
     word, (u, v), width, tilt = CITY
-    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    o, k = (RIM + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
     fs = 100 * width / pdfmetrics.stringWidth(word, "C", 100)
     space = fs * .07                                           # slightly letterspaced
     width += space * (len(word) - 1)
@@ -361,7 +363,7 @@ def city(c, gap=False):
 
 def ducks(c, part):
     """Mallards in three inks. part: black, orange (bills), purple (the wing patch) or gap (what the map's own dots keep clear of)."""
-    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
+    o, k = (RIM + (SMALL - IMAGE) / 2) * IN, IMAGE * IN
     black, white = HexColor("#000000"), HexColor("#ffffff")
     def path(start, *curves):
         q = c.beginPath(); q.moveTo(*start)
@@ -404,7 +406,7 @@ BOAT = ((.80, .27), 68, -7)
 def sailboat(c, part, height=None):
     """A small sloop in the same manner as the ducks: black hull and mainsail, purple jib. part: as for ducks."""
     (u, v), size, lean = BOAT
-    o, k, size = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN, height or size
+    o, k, size = (RIM + (SMALL - IMAGE) / 2) * IN, IMAGE * IN, height or size
     black, white = HexColor("#000000"), HexColor("#ffffff")
     def path(start, *curves):
         q = c.beginPath(); q.moveTo(*start)
@@ -442,10 +444,10 @@ def sailboat(c, part, height=None):
 def blocks(base, out, names=False, title=False, birds=False, boat=None):
     """The black plate: blocks of buildings, one shore line, the frame, and the lakes' names if wanted."""
     import shapely
-    size = SMALL + 2 * EDGE
+    size = SMALL + 2 * RIM
     c = canvas.Canvas(str(out), pagesize=(size * IN, size * IN))
     marks(c, "black", 2, size)
-    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN / (P.X1 - P.X0)
+    o, k = (RIM + (SMALL - IMAGE) / 2) * IN, IMAGE * IN / (P.X1 - P.X0)
     def shape(g, **how):
         q = c.beginPath()
         for p in P.polys(g):
@@ -485,7 +487,7 @@ def behind_capitol(base, shape):
     import shapely
     tip = shapely.Point(P.TX, P.TY)
     g = shapely.unary_union([r["g"] for r in base["buildings"] if r["g"].contains(tip)]).convex_hull.buffer(100)
-    o, k = (EDGE + (SMALL - IMAGE) / 2) * DPI, IMAGE * DPI / (P.X1 - P.X0)
+    o, k = (RIM + (SMALL - IMAGE) / 2) * DPI, IMAGE * DPI / (P.X1 - P.X0)
     from PIL import ImageDraw
     m = Image.new("1", shape[::-1])
     ImageDraw.Draw(m).polygon([(o + (x - P.X0) * k, o + (P.Y1 - y) * k) for x, y in g.exterior.coords], fill=1)
@@ -493,7 +495,7 @@ def behind_capitol(base, shape):
 
 
 def small(a, base, z, q=4):
-    size = SMALL + 2 * EDGE
+    size = SMALL + 2 * RIM
     n = lambda inches: round(inches * DPI / q)
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
@@ -520,7 +522,7 @@ def small(a, base, z, q=4):
                 sailboat(c, name, a.boat)
             c.save()
         mo, mp, line, gaps = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black", "gaps"))
-    at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
+    at, m = n(RIM + (SMALL - IMAGE) / 2), n(IMAGE)
     layers = {}
     for name, v, k in zip(("orange", "purple"), map_tones(z, m, DPI / q / a.lpi * .22), (mo, mp)):
         if name == "orange":                                   # keep the avenues whole: big dots would break them up
@@ -599,7 +601,7 @@ def films(pages, out, dpi=DPI):
 def save(layers, a):
     plates = {n: dots(v, INKS[n][1], a.lpi if a.wordless else LPI, a.wordless) if INKS[n][1] else v == 255 for n, v in layers.items()}
     if a.wordless:                                             # dots stop at the frame; the cut is under its black line
-        o = round((EDGE + (SMALL - IMAGE) / 2) * DPI)
+        o = round((RIM + (SMALL - IMAGE) / 2) * DPI)
         for n in ("orange", "purple"):
             inside = np.zeros_like(plates[n]); inside[o:-o, o:-o] = True
             plates[n] &= inside | (layers[n] == 255)
@@ -609,6 +611,9 @@ def save(layers, a):
     if a.wordless:                                             # the layers before any dots, at half the resolution
         films([(shrink(v, 2) + .5).astype(np.uint8) for v in layers.values()], a.out / "tones.pdf", DPI // 2)
     full = picture(lay(plates)); full.save(a.out / "proof.png", dpi=(150, 150))
+    if a.wordless:                                             # the finished sheet, trimmed
+        o = round(RIM * DPI / 4)
+        full.crop((o, o, o + round(SMALL * DPI / 4), o + round(SMALL * DPI / 4))).save(a.out / "print.png", dpi=(150, 150))
     w, h, g = 1000, round(1000 * full.height / full.width), 40
     four = Image.new("RGB", (4 * w + 5 * g, h + 2 * g), "#8d8a86")
     for i, im in enumerate([picture(lay({n: v})) for n, v in plates.items()] + [full]):

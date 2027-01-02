@@ -175,6 +175,7 @@ legend. Two versions are kept, each with proof, layers, tones and films in [`pos
 `--city <font file>` writes a small Madison over Lake Monona, and `--mat` draws the sheet in a mat.
 Each ink's layer is finished first, lettering gaps and drawings included (`tones.pdf`), and the dots are made from that (`separations.pdf`). Both are
 CMYK with black ink only: the films are 0, 0, 0, 100. Page 1 is orange, 2 purple, 3 black.
+The small films are 12.75 inches square, marks included, to fit a 13 inch wide printer. Print them at actual size. `*-print.png` is the trimmed sheet.
 
 It is a picture, not a map to navigate by: orange is spread slightly so the avenues hold together, and filled in
 behind the Capitol, where nothing was tested. The films are told apart by one, two or three pips.
