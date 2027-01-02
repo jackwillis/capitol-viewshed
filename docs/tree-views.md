@@ -162,6 +162,10 @@ python src/poster.py --base results/base-central-1 --result results/central-chan
 
 `src/wide_ground.py poster` takes `--result results/madison-ground-2 --base results/base-madison-1` in the same way.
 
+`src/screenprint.py` turns the same saved result into a three-ink screenprint: [films](posters/screenprint/separations.pdf) (24 by 30 inch sheet on
+26 by 32 inch film, 600 dpi, 30 lines per inch), [the layers](posters/screenprint/layers.jpg) and [a mat mockup](posters/screenprint/mockup.jpg).
+A prototype: no test print has been made. It needs the Barlow Condensed fonts from google/fonts (Open Font License).
+
 Finer detail cannot be had from saved results. Blending between tested spots was tried: it drew false "maybe" outlines along every sharp edge, because
 halfway between yes and no looks like maybe. Real detail takes testing more spots (a smaller `--stride`), which needs the half-metre scene. Packed
 without loss, that scene is about 255 MB for the central map.
