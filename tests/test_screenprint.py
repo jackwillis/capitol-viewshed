@@ -13,8 +13,9 @@ import screenprint as S  # noqa: E402
 
 @pytest.mark.parametrize("tone", (0, .12, .5, .8, 1))
 @pytest.mark.parametrize("ink", ("orange", "purple"))
-def test_dots_cover_the_wanted_share(tone, ink):
-    assert abs(S.dots(np.full((300, 300), tone, np.float32), S.INKS[ink][1]).mean() - tone) < .015
+@pytest.mark.parametrize("whole", (False, True))
+def test_dots_cover_the_wanted_share(tone, ink, whole):
+    assert abs(S.dots(np.full((300, 300), tone, np.float32), S.INKS[ink][1], whole=whole).mean() - tone) < .015
 
 
 def test_each_ink_keeps_to_its_meaning():

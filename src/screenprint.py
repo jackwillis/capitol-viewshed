@@ -1,6 +1,7 @@
 """Three-ink screenprint separations of the downtown chance map, drawn from saved results.
 
     python src/screenprint.py --result results/central-chance-2 --base results/base-central-1 --fonts <dir> --out <dir>
+    python src/screenprint.py --result results/central-chance-2 --base results/base-central-1 --wordless --out <dir>
 
 Writes separations.pdf (one film per ink, full size, 600 dpi, solid black where the ink goes), proof.png (the inks laid over each other),
 layers.png and mockup.png (the sheet in a mat). Fonts: Barlow Condensed (OFL) Bold, SemiBold, Medium, MediumItalic from google/fonts.
@@ -44,11 +45,8 @@ def tones(p, score):
     return orange.astype(np.float32), purple.astype(np.float32)
 
 
-def sheet_tones(z, q=4):
-    """Both colour inks over the whole film, one value per q x q dots."""
-    n = lambda inches: round(inches * DPI / q)
-    out = [np.zeros((n(FH), n(FW)), np.float32) for _ in range(2)]
-    m = n(MS / IN)
+def map_tones(z, m, blur=1.0):
+    """Both colour inks over the map square, m x m values."""
     f = Transformer.from_crs(7599, 6345, always_xy=True)
     step = (P.X1 - P.X0) / m
     xs = P.X0 + (np.arange(m) + .5) * step
@@ -56,14 +54,23 @@ def sheet_tones(z, q=4):
     for i in range(m):
         ux, uy = f.transform(xs, np.full(m, P.Y1 - (i + .5) * step))
         r[i], c[i] = np.floor((z["origin"][1] - uy) / z["step"]), np.floor((ux - z["origin"][0]) / z["step"])
-    hole = z["hole"][r, c]
-    near = ndi.distance_transform_edt(hole, return_distances=True, return_indices=True)
+    near = ndi.distance_transform_edt(z["hole"][r, c], return_distances=True, return_indices=True)
     under = near[0] <= 2                                       # run a little under the black, so a small shift leaves no white gap
     at = tuple(near[1])
-    y0, x0 = n(EDGE + (PH - MY - MS) / IN), n(EDGE + MX / IN)
-    for o, t in zip(out, tones(np.nan_to_num(z["chance"]), np.nan_to_num(z["score"]))):
+    for t in tones(np.nan_to_num(z["chance"]), np.nan_to_num(z["score"])):
         v = np.where(under, t[r, c][at], 0)
-        o[y0:y0 + m, x0:x0 + m] = np.where(v >= .999, 1, ndi.gaussian_filter(v, 1.0)) * (ndi.gaussian_filter(v, 1.0) > .04)
+        g = ndi.gaussian_filter(v, blur)
+        yield np.where(v >= .999, 1, g) * (g > .04)
+
+
+def sheet_tones(z, q=4):
+    """Both colour inks over the whole film, one value per q x q dots."""
+    n = lambda inches: round(inches * DPI / q)
+    out = [np.zeros((n(FH), n(FW)), np.float32) for _ in range(2)]
+    m = n(MS / IN)
+    y0, x0 = n(EDGE + (PH - MY - MS) / IN), n(EDGE + MX / IN)
+    for o, v in zip(out, map_tones(z, m)):
+        o[y0:y0 + m, x0:x0 + m] = v
     w, h = n(RAMP[0] / IN), n(RAMP[1] / IN)
     u = (np.arange(w) + .5) / w
     for x, (p, s) in ((COLS[0], (np.ones(w), 100 * u)), (COLS[1], (.1 + .8499 * u, np.zeros(w)))):
@@ -77,8 +84,9 @@ def sheet_tones(z, q=4):
     return out
 
 
-def dots(tone, angle, q=4, lpi=LPI):
-    """Round halftone dots at 600 dpi: True where ink goes. The dot at a cell's centre covers the wanted share of the cell."""
+def dots(tone, angle, q=4, lpi=LPI, whole=False):
+    """Round halftone dots at 600 dpi: True where ink goes. The dot at a cell's centre covers the wanted share of the cell.
+    whole: one tone per dot, so every dot is a clean circle; otherwise edges in the map cut through dots."""
     g = (np.arange(256) + .5) / 256 * 2 * math.pi
     level = np.quantile(np.cos(g)[:, None] + np.cos(g), 1 - np.linspace(0, 1, 257)).astype(np.float32)
     k, a = 2 * math.pi * lpi / DPI, math.radians(angle)
@@ -87,8 +95,13 @@ def dots(tone, angle, q=4, lpi=LPI):
     x = np.arange(W, dtype=np.float32)
     def rows(r0):
         r1 = min(r0 + 600, H)
-        t = np.repeat(np.repeat(tone[r0 // q:r1 // q], q, 0), q, 1)
         y = np.arange(r0, r1, dtype=np.float32)[:, None]
+        if whole:
+            u, w = (np.round(k / 2 / math.pi * e) * 2 * math.pi / k for e in (math.cos(a) * x + math.sin(a) * y, math.cos(a) * y - math.sin(a) * x))
+            cx, cy = (((e / q).astype(np.int32)) for e in (math.cos(a) * u - math.sin(a) * w, math.sin(a) * u + math.cos(a) * w))
+            t = tone[cy.clip(0, tone.shape[0] - 1), cx.clip(0, tone.shape[1] - 1)]
+        else:
+            t = np.repeat(np.repeat(tone[r0 // q:r1 // q], q, 0), q, 1)
         v = np.cos(k * (math.cos(a) * x + math.sin(a) * y)) + np.cos(k * (math.cos(a) * y - math.sin(a) * x))
         out[r0:r1] = (t > 0) & (v >= level[(t * 256).round().astype(np.int16)])
     with ThreadPoolExecutor(4) as ex:
@@ -96,9 +109,10 @@ def dots(tone, angle, q=4, lpi=LPI):
     return out
 
 
-def marks(c, name, i):
-    """Registration targets, trim marks and the film's label, in film coordinates."""
-    W, H, e = FW * IN, FH * IN, EDGE * IN
+def marks(c, name, i, size=None):
+    """Registration targets, trim marks and the film's label, in film coordinates. size: a wordless sheet's film, in inches;
+    its films are told apart by one, two or three pips."""
+    W, H, e = (size or FW) * IN, (size or FH) * IN, EDGE * IN
     c.setStrokeColor(HexColor("#000000")); c.setFillColor(HexColor("#000000")); c.setLineWidth(.6)
     for x, y in ((W / 2, e / 2), (W / 2, H - e / 2), (e / 2, H / 2), (W - e / 2, H / 2)):
         c.circle(x, y, 9); c.circle(x, y, 4.5)
@@ -106,6 +120,10 @@ def marks(c, name, i):
     for x, sx in ((e, -1), (W - e, 1)):
         for y, sy in ((e, -1), (H - e, 1)):
             c.line(x + sx * 9, y, x + sx * 42, y); c.line(x, y + sy * 9, x, y + sy * 42)
+    if size:
+        for n in range(i + 1):
+            c.circle(e + 60 + 60 * i + 12 * n, 36, 4, stroke=0, fill=1)
+        return
     c.setFont("M", 12)
     angle = INKS[name][1]
     c.drawString(e + 290 + i * 205, 30, f"{i + 1}  {name.upper()}" + (f"  {LPI} lines/in, {angle}°" if angle else "  line work"))
@@ -258,14 +276,14 @@ def picture(a):
     return Image.fromarray((a.clip(0, 1) * 255 + .5).astype(np.uint8))
 
 
-def mockup(plates, out):
+def mockup(plates, out, board=3.2, shift=((3, -2), (-2, 2))):
     """The untrimmed sheet under a mat. The colours are moved about a hundredth of an inch, as a hand-pulled print would be."""
-    im = lay(plates, {"orange": (3, -2), "purple": (-2, 2)})
+    im = lay(plates, dict(zip(("orange", "purple"), shift)))
     d = DPI // 4
     rng = np.random.default_rng(4)
     grain = ndi.gaussian_filter(rng.standard_normal(im.shape[:2]).astype(np.float32), 1.2)
     im *= (1 + .012 * grain / grain.std())[..., None]
-    lip, board, wall = int(.16 * d), int(3.2 * d), int(1.6 * d)
+    lip, board, wall = int(.16 * d), int(board * d), int(board / 2 * d)
     cut = int(.12 * d)
     im = im[cut:-cut, cut:-cut]
     h, w = im.shape[:2]
@@ -286,12 +304,84 @@ def mockup(plates, out):
     picture(full).resize((W // 2, H // 2), Image.LANCZOS).save(out)
 
 
+# The wordless print: a 12 inch square sheet, a few big dots to the inch, and buildings merged into blocks.
+SMALL, IMAGE, CHUNK = 12.0, 10.0, 8
+
+
+def blocks(base, out):
+    """The black plate without a word: blocks of buildings, one shore line, the frame."""
+    import shapely
+    size = SMALL + 2 * EDGE
+    c = canvas.Canvas(str(out), pagesize=(size * IN, size * IN))
+    marks(c, "black", 2, size)
+    o, k = (EDGE + (SMALL - IMAGE) / 2) * IN, IMAGE * IN / (P.X1 - P.X0)
+    def shape(g, **how):
+        q = c.beginPath()
+        for p in P.polys(g):
+            for ring in (p.exterior, *p.interiors):
+                v = [(o + (x - P.X0) * k, o + (y - P.Y0) * k) for x, y in ring.coords]
+                q.moveTo(*v[0]); [q.lineTo(*u) for u in v[1:]]; q.close()
+        c.drawPath(q, **how)
+    c.saveState()
+    q = c.beginPath(); q.rect(o, o, IMAGE * IN, IMAGE * IN); c.clipPath(q, stroke=0)
+    area = box(P.X0, P.Y0, P.X1, P.Y1)
+    sea = shapely.unary_union([r["g"] for r in base["water"] if r["class"] in ("lake", "lagoon", "river", "bay") and r["g"].area > 2e5])
+    sea = sea.buffer(8).buffer(-8).union(area.buffer(600).difference(area.buffer(-.5)))
+    c.setLineWidth(2.8); c.setLineJoin(1); shape(sea.simplify(12), stroke=1, fill=0)
+    tip = shapely.Point(P.TX, P.TY)
+    dome = [r["g"] for r in base["buildings"] if r["g"].contains(tip)]
+    rest = shapely.unary_union([r["g"] for r in base["buildings"] if not r["g"].contains(tip)])
+    rest = rest.buffer(24, join_style=2).buffer(-40, join_style=2).buffer(18, join_style=2)
+    c.setLineWidth(0)
+    shape(shapely.MultiPolygon([p for p in P.polys(rest) if p.area > 7000]).simplify(9), stroke=0, fill=1)
+    for g in dome:
+        shape(g.buffer(6, join_style=2), stroke=0, fill=1)
+    c.restoreState()
+    c.setLineWidth(3); c.rect(o, o, IMAGE * IN, IMAGE * IN)
+    c.save()
+
+
+def small(a, base, z, q=4):
+    size = SMALL + 2 * EDGE
+    n = lambda inches: round(inches * DPI / q)
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        blocks(base, d / "black.pdf")
+        for i, name in enumerate(("orange", "purple")):
+            c = canvas.Canvas(str(d / f"{name}.pdf"), pagesize=(size * IN, size * IN)); marks(c, name, i, size); c.save()
+        mo, mp, line = (film(d / f"{name}.pdf") for name in ("orange", "purple", "black"))
+    at, m = n(EDGE + (SMALL - IMAGE) / 2), n(IMAGE)
+    plates = {}
+    for name, v, k in zip(("orange", "purple"), map_tones(z, m, DPI / q / a.lpi * .22), (mo, mp)):
+        if name == "orange":                                   # keep the avenues whole: big dots would break them up
+            v = ndi.grey_dilation(v, round(DPI / q / a.lpi * .45))
+        v = np.where(v < .1, 0, v)                             # no stray pinpricks
+        t = np.zeros((n(size), n(size)), np.float32); t[at:at + m, at:at + m] = v
+        ink = dots(t, INKS[name][1], lpi=a.lpi, whole=True)
+        inside = np.zeros_like(ink); inside[at * q:(at + m) * q, at * q:(at + m) * q] = True
+        plates[name] = ink & inside | k
+    plates["black"] = line
+    return plates
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--result", type=Path, required=True); ap.add_argument("--base", type=Path, required=True)
-    ap.add_argument("--fonts", type=Path, required=True); ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--fonts", type=Path); ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--wordless", action="store_true", help="the 12 inch square with no words and big dots")
+    ap.add_argument("--lpi", type=float, default=CHUNK, help="rows of dots per inch, wordless only")
     a = ap.parse_args()
+    if not a.wordless and not a.fonts:
+        ap.error("--fonts is needed for the lettering")
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.wordless:
+        plates = small(a, {n: P.load(a.base, n) for n in ("water", "buildings")}, results.load(a.result))
+    else:
+        plates = large(a)
+    save(plates, a)
+
+
+def large(a):
     for n, f in (("B", "Bold"), ("R", "Medium"), ("I", "MediumItalic"), ("M", "SemiBold")):
         pdfmetrics.registerFont(TTFont(n, a.fonts / f"BarlowCondensed-{f}.ttf"))
     base = {n: P.load(a.base, n) for n in ("water", "roads", "buildings", "landuse")}
@@ -308,6 +398,10 @@ def main():
         v[gaps[:v.shape[0], :v.shape[1]]] = False
         plates[n] = v | m[:v.shape[0], :v.shape[1]]
     plates["black"] = line[:v.shape[0], :v.shape[1]]
+    return plates
+
+
+def save(plates, a):
     import img2pdf
     films = []
     for n, v in plates.items():
@@ -315,12 +409,12 @@ def main():
         print(n, f"covers {100 * v.mean():.0f}% of the film")
     (a.out / "separations.pdf").write_bytes(img2pdf.convert(films))
     full = picture(lay(plates)); full.save(a.out / "proof.png", dpi=(150, 150))
-    w, h, g = 1000, round(1000 * FH / FW), 40
+    w, h, g = 1000, round(1000 * full.height / full.width), 40
     four = Image.new("RGB", (4 * w + 5 * g, h + 2 * g), "#8d8a86")
     for i, im in enumerate([picture(lay({n: v})) for n, v in plates.items()] + [full]):
         four.paste(im.resize((w, h), Image.LANCZOS), (g + i * (w + g), g))
     four.save(a.out / "layers.png")
-    mockup(plates, a.out / "mockup.png")
+    mockup(plates, a.out / "mockup.png", *((2.2,) if a.wordless else ()))
 
 
 if __name__ == "__main__":

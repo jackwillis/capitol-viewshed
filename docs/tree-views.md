@@ -166,6 +166,11 @@ python src/poster.py --base results/base-central-1 --result results/central-chan
 26 by 32 inch film, 600 dpi, 30 lines per inch), [the layers](posters/screenprint/layers.jpg) and [a mat mockup](posters/screenprint/mockup.jpg).
 A prototype: no test print has been made. It needs the Barlow Condensed fonts from google/fonts (Open Font License).
 
+`--wordless` makes a smaller, bolder one: a 10 inch map on a 12 inch square sheet, 8 dots to the inch, buildings merged into blocks, no words
+([films](posters/screenprint/wordless-separations.pdf), [layers](posters/screenprint/wordless-layers.jpg), [mockup](posters/screenprint/wordless-mockup.jpg)).
+It is a picture, not a map to navigate by: orange is spread slightly so the avenues hold together. The films are told apart by one, two or three pips.
+The map data still needs its credit (© OpenStreetMap contributors, Overture Maps Foundation), on the back or beside the print.
+
 Finer detail cannot be had from saved results. Blending between tested spots was tried: it drew false "maybe" outlines along every sharp edge, because
 halfway between yes and no looks like maybe. Real detail takes testing more spots (a smaller `--stride`), which needs the half-metre scene. Packed
 without loss, that scene is about 255 MB for the central map.
