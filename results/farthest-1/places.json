@@ -1,0 +1,288 @@
+{
+ "hills_only_farthest": {
+  "tip": {
+   "miles": 35.99,
+   "lat": 42.71255,
+   "lon": -88.87403
+  },
+  "quarter": {
+   "miles": 34.53,
+   "lat": 42.71041,
+   "lon": -88.91793
+  },
+  "half": {
+   "miles": 30.23,
+   "lat": 42.70666,
+   "lon": -89.06148
+  },
+  "all": {
+   "miles": 28.6,
+   "lat": 43.45679,
+   "lon": -89.60304
+  }
+ },
+ "close_up": [
+  {
+   "near": [
+    43.45414,
+    -89.604514
+   ],
+   "looked": 1681,
+   "clear": {
+    "tip": 145,
+    "quarter": 130,
+    "half": 0,
+    "all": 0
+   },
+   "farthest": {
+    "lat": 43.454436,
+    "lon": -89.604626,
+    "share": 0.3,
+    "lowest_ft": 1148.31,
+    "cut_at": 23750.0,
+    "miles": 28.48,
+    "bearing": 337.09,
+    "eye_ft": 1431.79
+   },
+   "best": {
+    "lat": 43.454221,
+    "lon": -89.604626,
+    "share": 0.45,
+    "lowest_ft": 1128.22,
+    "cut_at": 22430.0,
+    "miles": 28.46,
+    "bearing": 337.07,
+    "eye_ft": 1430.28
+   }
+  },
+  {
+   "near": [
+    43.455047,
+    -89.573651
+   ],
+   "looked": 1681,
+   "clear": {
+    "tip": 78,
+    "quarter": 0,
+    "half": 0,
+    "all": 0
+   },
+   "farthest": {
+    "lat": 43.455154,
+    "lon": -89.573651,
+    "share": 0.05,
+    "lowest_ft": 1203.42,
+    "cut_at": 21580.4,
+    "miles": 27.95,
+    "bearing": 340.07,
+    "eye_ft": 1408.17
+   },
+   "best": {
+    "lat": 43.454886,
+    "lon": -89.572984,
+    "share": 0.2,
+    "lowest_ft": 1174.74,
+    "cut_at": 23318.0,
+    "miles": 27.92,
+    "bearing": 340.12,
+    "eye_ft": 1410.53
+   }
+  },
+  {
+   "near": [
+    43.429678,
+    -89.643794
+   ],
+   "looked": 1681,
+   "clear": {
+    "tip": 175,
+    "quarter": 171,
+    "half": 32,
+    "all": 0
+   },
+   "farthest": {
+    "lat": 43.429947,
+    "lon": -89.643646,
+    "share": 0.4,
+    "lowest_ft": 1135.02,
+    "cut_at": 22965.2,
+    "miles": 27.8,
+    "bearing": 331.99,
+    "eye_ft": 1485.99
+   },
+   "best": {
+    "lat": 43.429758,
+    "lon": -89.64372,
+    "share": 0.55,
+    "lowest_ft": 1104.25,
+    "cut_at": 23004.8,
+    "miles": 27.79,
+    "bearing": 331.97,
+    "eye_ft": 1489.89
+   }
+  },
+  {
+   "near": [
+    43.027753,
+    -89.846723
+   ],
+   "looked": 1681,
+   "clear": {
+    "tip": 49,
+    "quarter": 48,
+    "half": 0,
+    "all": 0
+   },
+   "farthest": {
+    "lat": 43.027753,
+    "lon": -89.846797,
+    "share": 0.4,
+    "lowest_ft": 1135.06,
+    "cut_at": 20645.6,
+    "miles": 23.64,
+    "bearing": 262.28,
+    "eye_ft": 1602.59
+   },
+   "best": {
+    "lat": 43.02778,
+    "lon": -89.84676,
+    "share": 0.4,
+    "lowest_ft": 1133.36,
+    "cut_at": 20640.8,
+    "miles": 23.64,
+    "bearing": 262.29,
+    "eye_ft": 1603.94
+   }
+  }
+ ],
+ "public_roads_and_trails": {
+  "part": "quarter",
+  "down_to_miles": 20.22,
+  "places": [
+   {
+    "lat": 43.027748,
+    "lon": -89.848065,
+    "road": null,
+    "kind": "unclassified",
+    "points": 11,
+    "share": 0.65,
+    "lowest_ft": 1090.31,
+    "cut_at": 20751.2,
+    "miles": 23.71,
+    "bearing": 262.3,
+    "eye_ft": 1652.03,
+    "best": {
+     "lat": 43.027748,
+     "lon": -89.848065,
+     "share": 0.65,
+     "miles": 23.71
+    }
+   }
+  ]
+ },
+ "searches": [
+  {
+   "part": "tip",
+   "tried": 73472,
+   "of": 4564826,
+   "down_to_miles": 25.75,
+   "squares": 826,
+   "megabytes": 3735,
+   "blocked_within_half_mile_of_the_eye": 0.827,
+   "places": [
+    {
+     "miles": 28.46,
+     "bearing": 337.08,
+     "lat": 43.45414,
+     "lon": -89.604514,
+     "gap_ft": 6.3,
+     "spots": 2,
+     "x": -9974728.922898907,
+     "y": 5381354.114465743
+    },
+    {
+     "miles": 27.94,
+     "bearing": 340.06,
+     "lat": 43.455047,
+     "lon": -89.573651,
+     "gap_ft": 1.1,
+     "spots": 10,
+     "x": -9971293.205826337,
+     "y": 5381493.126443132
+    },
+    {
+     "miles": 27.79,
+     "bearing": 331.96,
+     "lat": 43.429678,
+     "lon": -89.643794,
+     "gap_ft": 6.3,
+     "spots": 3,
+     "x": -9979101.517676597,
+     "y": 5377603.558057533
+    }
+   ]
+  },
+  {
+   "part": "quarter",
+   "tried": 66048,
+   "of": 4003185,
+   "down_to_miles": 22.01,
+   "squares": 969,
+   "megabytes": 4273,
+   "blocked_within_half_mile_of_the_eye": 0.821,
+   "places": [
+    {
+     "miles": 28.46,
+     "bearing": 337.08,
+     "lat": 43.45414,
+     "lon": -89.604514,
+     "gap_ft": 6.3,
+     "spots": 2,
+     "x": -9974728.922898907,
+     "y": 5381354.114465743
+    },
+    {
+     "miles": 27.79,
+     "bearing": 331.96,
+     "lat": 43.429678,
+     "lon": -89.643794,
+     "gap_ft": 6.3,
+     "spots": 3,
+     "x": -9979101.517676597,
+     "y": 5377603.558057533
+    },
+    {
+     "miles": 23.64,
+     "bearing": 262.28,
+     "lat": 43.027753,
+     "lon": -89.846723,
+     "gap_ft": 3.4,
+     "spots": 2,
+     "x": -10001691.430514405,
+     "y": 5316197.090886749
+    }
+   ]
+  },
+  {
+   "part": "half",
+   "tried": 43776,
+   "of": 3386372,
+   "down_to_miles": 20.32,
+   "squares": 1356,
+   "megabytes": 5902,
+   "blocked_within_half_mile_of_the_eye": 0.797,
+   "places": [
+    {
+     "miles": 27.79,
+     "bearing": 331.96,
+     "lat": 43.429678,
+     "lon": -89.643794,
+     "gap_ft": 2.0,
+     "spots": 1,
+     "x": -9979101.517676597,
+     "y": 5377603.558057533
+    }
+   ]
+  }
+ ]
+}

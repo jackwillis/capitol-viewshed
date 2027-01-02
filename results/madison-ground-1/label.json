@@ -1,0 +1,27 @@
+{
+ "name": "madison-ground-1",
+ "kind": "ground",
+ "made": "2027-01-01",
+ "note": "Bare ground only, eight miles out",
+ "code": "80ea8733e879e29635ca9ffff38935d34c3872b8",
+ "sources": "USGS 3DEP 1/3 arc-second elevation, tiles n44w090 and n43w090",
+ "checked_on_the_ground": false,
+ "grid": {
+  "epsg": 7599,
+  "left": 777668.98,
+  "top": 526332.6,
+  "cell": 20.0,
+  "rows": 4350,
+  "columns": 4350
+ },
+ "no_answer": 255,
+ "settings": {},
+ "full_precision_file_sha256": "36a3caf3f55a53a3a9382b5d9cb42e5b0a8247b3a086a462589f644c21013605",
+ "layers": {
+  "share.tif": {
+   "unit": "percent of the dome's height the bare ground leaves open",
+   "bytes": 1433488,
+   "sha256": "c9fe470a7ae9109c7113f325e60336988e25b1dc6bd8ea86f30bff4ccec34127"
+  }
+ }
+}

@@ -1,0 +1,21 @@
+spot,lat,lon,street,near,in_park,metres_to_dome,compass_to_dome
+1,43.079499,-89.377023,East Washington Avenue,North Blount Street,False,790,229
+2,43.080015,-89.377085,North Blount Street,East Washington Avenue,False,826,226
+3,43.080487,-89.374586,South Livingston Street,East Main Street,False,1012,232
+4,43.079931,-89.373857,South Livingston Street,East Main Street,False,1022,237
+5,43.083284,-89.37107,South Brearly Street,East Main Street,False,1431,230
+6,43.078151,-89.367818,Spaight Street,South Paterson Street,False,1386,256
+7,43.077983,-89.368102,Spaight Street,South Paterson Street,False,1358,256
+8,43.079297,-89.371813,South Livingston Street,Williamson Street,True,1129,245
+9,43.079059,-89.37242,South Livingston Street,Williamson Street,False,1073,245
+10,43.076302,-89.375537,Williamson Street,John Nolen Drive,False,725,257
+11,43.075472,-89.380582,East Main Street,South Webster Street,False,304,255
+12,43.070125,-89.384617,West Wilson Street,South Hamilton Street,False,509,6
+13,43.070243,-89.390716,North Bassett Street,West Washington Avenue,False,727,49
+14,43.069936,-89.391234,West Washington Avenue,North Bassett Street,False,781,49
+15,43.068824,-89.392287,South Bedford Street,West Washington Avenue,False,929,47
+16,43.068852,-89.39266,North Bedford Street,West Washington Avenue,False,948,48
+17,43.064705,-89.398052,West Washington Avenue,La Mariposa Lane,False,1584,47
+18,43.065325,-89.397851,West Washington Avenue,La Mariposa Lane,False,1525,49
+19,43.074931,-89.39852,North Lake Street,State Street,True,1169,93
+20,43.074801,-89.390625,State Street,North Henry Street,False,526,93

@@ -1,0 +1,27 @@
+{
+ "name": "farthest-1",
+ "kind": "farthest",
+ "made": "2027-01-02",
+ "note": "Strict: everything the laser hit is solid, wires and bare branches included. A 25 m grid, so small gaps can be missed. Laser scans from 2017 to 2022. Searched down to 25.75 miles for the tip, 22.0 for a quarter, 20.3 for half; roads and trails to the distance in places.json.",
+ "checked_on_the_ground": false,
+ "code": "961167bae40f654e3a11923611f43928ce6b69c2",
+ "sources": "USGS 3DEP 1 arc-second elevation; USGS 3DEP point clouds on AWS: WI_12County_4_B22, WI_12County_3_B22, WI_StWide_3_Richland_2021, WI_StWide_6_Juneau_2021, WI_8County_Rock_2020, WI_8County_Columbia_2020, WI_8County_Sauk_2020, WI_8County_Grant_2020, WI_Jefferson_2019, WI_Lafayette_2019, WI_Adams_2019, WI_FondduLac_2018, WI_GreenLake_2018, WI_DaneCo_2017; roads and trails from Overture Maps 2026-12-16.0",
+ "license": "roads and trails: ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation",
+ "layers": {
+  "hills.tif": {
+   "unit": "twentieths of the dome's height the bare ground leaves open",
+   "bytes": 137271,
+   "sha256": "ade2ee0ebbda072f38134613b62347b8d586b35da56562080d79a8caa95674d6"
+  },
+  "places.json": {
+   "unit": "everything found",
+   "bytes": 5054,
+   "sha256": "0df3a19ab8ba499ba21c518b997a47017f69fccdd63f129fabbc23f5c3708765"
+  },
+  "places.geojson": {
+   "unit": "points, longitude and latitude",
+   "bytes": 2206,
+   "sha256": "883496b7f783baaf8152691420171d3e882d8bd5c288a352c26ca956534b6ece"
+  }
+ }
+}

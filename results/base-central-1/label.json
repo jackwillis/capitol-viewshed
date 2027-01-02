@@ -1,0 +1,33 @@
+{
+ "name": "base-central-1",
+ "kind": "base",
+ "note": "For the central maps",
+ "sources": "Overture Maps 2026-12-16.0",
+ "license": "ODbL 1.0. \u00a9 OpenStreetMap contributors, Overture Maps Foundation; some buildings from Microsoft, some places from Esri Community Maps",
+ "layers": {
+  "buildings.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 8962,
+   "bytes": 1036889,
+   "sha256": "f5d3eb9047077f8cd3e8612196382c15ecde6b2a2c367d98285e254115d71cbd"
+  },
+  "landuse.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 3502,
+   "bytes": 756518,
+   "sha256": "792a128b3403c8b01302908d05ff40ca4424b8b7178564536e9d687d5ef00bef"
+  },
+  "roads.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 9106,
+   "bytes": 702091,
+   "sha256": "4a7a6c0c578f21ea814bf9b11ba0b64fd160f3fb3ffb07625ab9a6e5e4b670d2"
+  },
+  "water.json.gz": {
+   "unit": "WKB in longitude and latitude, base64",
+   "rows": 57,
+   "bytes": 84146,
+   "sha256": "f9c846585d48e6f4b7101b630dd237d1d572abfd15243b0ba9f8ee6f59d2cae4"
+  }
+ }
+}

@@ -1,0 +1,140 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.87403,
+     42.71255
+    ]
+   },
+   "properties": {
+    "what": "hills only: farthest for tip",
+    "miles": 35.99,
+    "share": null
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -88.91793,
+     42.71041
+    ]
+   },
+   "properties": {
+    "what": "hills only: farthest for quarter",
+    "miles": 34.53,
+    "share": null
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.06148,
+     42.70666
+    ]
+   },
+   "properties": {
+    "what": "hills only: farthest for half",
+    "miles": 30.23,
+    "share": null
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.60304,
+     43.45679
+    ]
+   },
+   "properties": {
+    "what": "hills only: farthest for all",
+    "miles": 28.6,
+    "share": null
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.604626,
+     43.454221
+    ]
+   },
+   "properties": {
+    "what": "clear of trees and buildings",
+    "miles": 28.46,
+    "share": 0.45
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.572984,
+     43.454886
+    ]
+   },
+   "properties": {
+    "what": "clear of trees and buildings",
+    "miles": 27.92,
+    "share": 0.2
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.64372,
+     43.429758
+    ]
+   },
+   "properties": {
+    "what": "clear of trees and buildings",
+    "miles": 27.79,
+    "share": 0.55
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.84676,
+     43.02778
+    ]
+   },
+   "properties": {
+    "what": "clear of trees and buildings",
+    "miles": 23.64,
+    "share": 0.4
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.848065,
+     43.027748
+    ]
+   },
+   "properties": {
+    "what": "clear, on a public road or trail",
+    "miles": 23.71,
+    "share": 0.65
+   }
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "name": "central-shaky-1",
+ "kind": "shaky",
+ "made": "2027-01-01",
+ "note": "Where the answer holds up; the photo-spot predictions come from the same seven runs",
+ "code": "2e44b985c6aeb2851d70e5631f6938e2af6dc065",
+ "sources": "USGS 3DEP WI_5County_B24 point cloud and 0.5 m ground (April 2024); Overture Maps 2026-12-16.0 (ODbL)",
+ "checked_on_the_ground": false,
+ "grid": {
+  "epsg": 6345,
+  "left": 303789.0,
+  "top": 4772902.0,
+  "cell": 2.0,
+  "rows": 1773,
+  "columns": 1773
+ },
+ "no_answer": 255,
+ "settings": {
+  "trees": {
+   "rings": [
+    {
+     "from": 0,
+     "to": 0.25,
+     "cells": 241427,
+     "pulses": 779232,
+     "reached_ground": 0.8229256498706419,
+     "touched_nothing": 0.19660511888628804,
+     "thickness_m": 9.744868528934017
+    },
+    {
+     "from": 0.25,
+     "to": 0.5,
+     "cells": 704495,
+     "pulses": 2225473,
+     "reached_ground": 0.851929904339437,
+     "touched_nothing": 0.22126756873707298,
+     "thickness_m": 8.959044286381264
+    },
+    {
+     "from": 0.5,
+     "to": 0.75,
+     "cells": 1053583,
+     "pulses": 3264074,
+     "reached_ground": 0.873004104686352,
+     "touched_nothing": 0.26870928784090065,
+     "thickness_m": 7.831105824842905
+    },
+    {
+     "from": 0.75,
+     "to": 1,
+     "cells": 1025659,
+     "pulses": 3131335,
+     "reached_ground": 0.8917956718140985,
+     "touched_nothing": 0.34337622771118387,
+     "thickness_m": 6.510992712764267
+    },
+    {
+     "from": 1,
+     "to": 1.25,
+     "cells": 535085,
+     "pulses": 1617979,
+     "reached_ground": 0.8953367132700734,
+     "touched_nothing": 0.4053445687490381,
+     "thickness_m": 5.611073824438602
+    },
+    {
+     "from": 1.25,
+     "to": 1.6,
+     "cells": 187013,
+     "pulses": 561196,
+     "reached_ground": 0.8836752222040072,
+     "touched_nothing": 0.4289125367964134,
+     "thickness_m": 5.144378752635163
+    }
+   ],
+   "kappa_per_m": {
+    "low": 0.024057523551905435,
+    "high": 0.32558737603605636,
+    "mid": 0.08850325399210199
+   },
+   "crowns": 39596,
+   "sigma": 1.0,
+   "tree_share": 0.09858187279595618
+  },
+  "objects": {
+   "slant_error_per_m_median": 0.0008907983710196021,
+   "slant_error_per_m_worst": 0.005692904324219518,
+   "weight": 4,
+   "learned_hit_share": {
+    "attached edge below": 0.138,
+    "attached edge top": 0.516,
+    "attached inside below": 0.247,
+    "attached inside top": 0.721,
+    "large edge below": 0.17,
+    "large edge top": 0.616,
+    "large inside below": 0.467,
+    "large inside top": 0.759,
+    "vehicle edge below": 0.125,
+    "vehicle edge top": 0.517,
+    "vehicle inside below": 0.259,
+    "vehicle inside top": 0.743,
+    "deck edge below": 0.188,
+    "deck edge top": 0.7,
+    "deck inside below": 0.482,
+    "deck inside top": 0.81,
+    "thin edge below": 0.09,
+    "thin edge top": 0.455,
+    "thin inside below": 0.25,
+    "thin inside top": 0.734,
+    "other edge below": 0.187,
+    "other edge top": 0.603,
+    "other inside below": 0.418,
+    "other inside top": 0.766
+   },
+   "types": {
+    "attached": {
+     "cells": 489516,
+     "objects": 25342,
+     "mean_odds": 0.562,
+     "layers_no_pulse": 0.441
+    },
+    "large": {
+     "cells": 61838,
+     "objects": 882,
+     "mean_odds": 0.846,
+     "layers_no_pulse": 0.755
+    },
+    "vehicle": {
+     "cells": 397121,
+     "objects": 9303,
+     "mean_odds": 0.523,
+     "layers_no_pulse": 0.217
+    },
+    "deck": {
+     "cells": 34646,
+     "objects": 526,
+     "mean_odds": 0.301,
+     "layers_no_pulse": 0.642
+    },
+    "thin": {
+     "cells": 481895,
+     "objects": 111879,
+     "mean_odds": 0.246,
+     "layers_no_pulse": 0.262
+    },
+    "other": {
+     "cells": 44105,
+     "objects": 888,
+     "mean_odds": 0.527,
+     "layers_no_pulse": 0.374
+    }
+   },
+   "cross_check": [
+    {
+     "from": 0,
+     "layers": 143550,
+     "said": 0.062,
+     "other_line_hit_share": 0.04
+    },
+    {
+     "from": 0.1,
+     "layers": 33523,
+     "said": 0.144,
+     "other_line_hit_share": 0.161
+    },
+    {
+     "from": 0.2,
+     "layers": 115017,
+     "said": 0.304,
+     "other_line_hit_share": 0.276
+    },
+    {
+     "from": 0.4,
+     "layers": 83507,
+     "said": 0.496,
+     "other_line_hit_share": 0.409
+    },
+    {
+     "from": 0.6,
+     "layers": 50167,
+     "said": 0.677,
+     "other_line_hit_share": 0.601
+    },
+    {
+     "from": 0.8,
+     "layers": 12965,
+     "said": 0.839,
+     "other_line_hit_share": 0.754
+    },
+    {
+     "from": 0.9,
+     "layers": 209,
+     "said": 0.914,
+     "other_line_hit_share": 0.771
+    }
+   ]
+  }
+ },
+ "full_precision_file_sha256": "cbb34cf70dfd656b8f76e651d1512c93030fd9779dc55b6f338ddd0f6b67d34e",
+ "layers": {
+  "kind.tif": {
+   "unit": "0 no in every mix, 1 leaning no, 2 leaning yes, 3 yes in every mix",
+   "bytes": 176565,
+   "sha256": "6307fdfc5c1ea97fd1f0d110d8533269b71b9ed154441cd482eb3a184dafb9ed"
+  },
+  "share-usual.tif": {
+   "unit": "percent of the dome that shows, usual",
+   "bytes": 527222,
+   "sha256": "39f47c7825f5b700082feebd9437140a6cdda4bda000694743ddfb30fe7c449d"
+  },
+  "share-thin-trees.tif": {
+   "unit": "percent of the dome that shows, thin trees",
+   "bytes": 544765,
+   "sha256": "24c9dd5dc5fde967bff8f21273d6c48a9ae5ad12b0cf97f1a742a84f32d23ffd"
+  },
+  "share-thick-trees.tif": {
+   "unit": "percent of the dome that shows, thick trees",
+   "bytes": 491700,
+   "sha256": "b477ebef1db88dbd81482b26818e54226c84d83d31861e58ded77cfda674ee5f"
+  },
+  "share-objects-gone.tif": {
+   "unit": "percent of the dome that shows, objects gone",
+   "bytes": 529961,
+   "sha256": "c0ee36041b5ff44549f9e59863690ae57b4064b95c384729bbabcc2ba9731532"
+  },
+  "share-objects-solid.tif": {
+   "unit": "percent of the dome that shows, objects solid",
+   "bytes": 500610,
+   "sha256": "d22f7204c5d42aeb165b03bb138060c979f7a3cd49247a8fbf32609ecbb78b44"
+  },
+  "share-kindest.tif": {
+   "unit": "percent of the dome that shows, kindest",
+   "bytes": 544694,
+   "sha256": "c78e38dbceedec76288e163971ce41bd452d4524ed15c406ee8030c4febdeaf4"
+  },
+  "share-harshest.tif": {
+   "unit": "percent of the dome that shows, harshest",
+   "bytes": 470359,
+   "sha256": "960e131cce4e90063069543b6256eeb4b35931b0a84a581bd09f18545e11a76b"
+  }
+ }
+}
